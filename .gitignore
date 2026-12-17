@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build outputs (repo-root folders only; vendor/vditor/dist must stay tracked)
+/release/
+/dist/
+/out/
+
+# Test / local artifacts
+tests/.artifacts/
+/coverage/
+*.log
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

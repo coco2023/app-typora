@@ -1,0 +1,15 @@
+---
+title: App Typora 文档
+status: active
+updated: 2026-12-17
+canonical: this file
+---
+
+# App Typora 文档
+
+- [Typora 功能研究与 App Typora 实现对照](typora-feature-study.md)：Typora 能力拆解、逐项实现状态和已知差异。
+- [Typora 同类项目与竞品矩阵](competitor-matrix.md)：竞品参照、项目定位和未来功能规划建议。
+- 界面截图：[mockups/screenshot.png](mockups/screenshot.png)
+- 导出预览：[mockups/export-preview.png](mockups/export-preview.png)
+
+项目的使用、构建和打包说明见仓库根目录的 [README.md](../README.md)。

@@ -1,0 +1,2901 @@
+"use strict";
+
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const api = window.api;
+  const APP_ORIGIN = location.origin && location.origin !== "null" ? location.origin : "app://local";
+  const VENDOR_CDN = APP_ORIGIN + "/vendor/vditor";
+
+  const DEFAULT_SETTINGS = {
+    theme: "light",
+    fontSize: 16,
+    editorWidth: 820,
+    autoSave: false,
+    focusMode: false,
+    typewriterMode: false,
+  };
+
+  const MARKDOWN_CONFIG = {
+    autoSpace: false,
+    callout: true,
+    inlineMath: true,
+    paragraphBeginningSpace: false,
+    fixTermTypo: false,
+    toc: false,
+    footnotes: true,
+    imageCaption: false,
+    codeBlockPreview: true,
+    mathBlockPreview: true,
+    sanitize: true,
+    linkBase: "",
+    listStyle: false,
+    mark: true,
+    gfmAutoLink: true,
+    sup: true,
+    sub: true,
+  };
+
+  const ICON = {
+    chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>',
+    image: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>',
+    math: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5H6l6 7-6 7h12"/></svg>',
+    mermaid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="6" height="4" rx="1"/><rect x="15" y="14" width="6" height="4" rx="1"/><path d="M9 6h4v10h2"/></svg>',
+    table: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M9 4v16"/></svg>',
+  };
+
+  const els = {
+    sidebar: $("#sidebar"),
+    sidebarToggle: $("#sidebar-toggle"),
+    docTitle: $("#doc-title"),
+    docFolder: $("#doc-folder"),
+    dirtyDot: $("#dirty-dot"),
+    btnOpen: $("#btn-open"),
+    btnSave: $("#btn-save"),
+    btnExport: $("#btn-export"),
+    exportMenu: $("#export-menu"),
+    modeSwitch: $("#mode-switch"),
+    btnFocus: $("#btn-focus"),
+    btnTypewriter: $("#btn-typewriter"),
+    btnTheme: $("#btn-theme"),
+    btnSettings: $("#btn-settings"),
+    tabFiles: $("#tab-files"),
+    tabOutline: $("#tab-outline"),
+    filesPanel: $("#files-panel"),
+    outlinePanel: $("#outline-panel"),
+    emptyFolder: $("#empty-folder"),
+    folderView: $("#folder-view"),
+    folderName: $("#folder-name"),
+    btnChooseFolder: $("#btn-choose-folder"),
+    btnNewFile: $("#btn-new-file"),
+    btnNewFolder: $("#btn-new-folder"),
+    btnRefreshTree: $("#btn-refresh-tree"),
+    fileTree: $("#file-tree"),
+    recentList: $("#recent-list"),
+    btnClearRecent: $("#btn-clear-recent"),
+    outlineList: $("#outline-list"),
+    editorHost: $("#editor-host"),
+    editor: $("#editor"),
+    findbar: $("#findbar"),
+    findInput: $("#find-input"),
+    findCount: $("#find-count"),
+    findPrev: $("#find-prev"),
+    findNext: $("#find-next"),
+    findCase: $("#find-case"),
+    findRegex: $("#find-regex"),
+    findExpand: $("#find-expand"),
+    findClose: $("#find-close"),
+    replaceRow: $("#replace-row"),
+    replaceInput: $("#replace-input"),
+    replaceOne: $("#replace-one"),
+    replaceAll: $("#replace-all"),
+    statusDoc: $("#status-doc"),
+    statusPosition: $("#status-position"),
+    statusCount: $("#status-count"),
+    statusSave: $("#status-save"),
+    settingsModal: $("#settings-modal"),
+    settingsCloseX: $("#settings-close-x"),
+    settingsDone: $("#settings-done"),
+    settingsReset: $("#settings-reset"),
+    themeChoices: $("#theme-choices"),
+    setFontSize: $("#set-font-size"),
+    outFontSize: $("#out-font-size"),
+    setEditorWidth: $("#set-editor-width"),
+    outEditorWidth: $("#out-editor-width"),
+    setAutosave: $("#set-autosave"),
+    setFocus: $("#set-focus"),
+    setTypewriter: $("#set-typewriter"),
+    modalRoot: $("#modal-root"),
+    toastRoot: $("#toast-root"),
+    contextMenu: $("#context-menu"),
+  };
+
+  const state = {
+    settings: { ...DEFAULT_SETTINGS },
+    recentFiles: [],
+    lastFolder: null,
+    initialInfo: null,
+    version: "",
+    rootFolder: null,
+    currentFilePath: null,
+    untitledName: "未命名.md",
+    savedContent: "",
+    currentEol: "\n",
+    currentBom: false,
+    dirty: false,
+    mode: "ir",
+    sidebarVisible: true,
+    sidebarTab: "files",
+    headings: [],
+    findOpen: false,
+    find: {
+      query: "",
+      matches: [],
+      current: -1,
+      error: false,
+      rootType: null,
+      caseSensitive: false,
+      regex: false,
+    },
+    suppressDepth: 0,
+    dirtyGraceUntil: 0,
+    saving: false,
+    busyExport: false,
+  };
+
+  let editor = null;
+  let editorReady = false;
+  let syncTimer = null;
+  let outlineTimer = null;
+  let findRefreshTimer = null;
+  let focusTimer = null;
+  let toastCounter = 0;
+  let activeDialog = null;
+  let contextMenuDismiss = null;
+  let treeToken = 0;
+
+  const treeCache = new Map();
+  const expandedDirs = new Set();
+
+  const WELCOME_MARKDOWN = `# 欢迎使用 App Typora
+
+这是一个免费、离线的 Markdown 编辑器，核心体验参考 Typora：**即时渲染**、专注写作、纯文本存储。
+
+## 快速开始
+
+- 直接输入 Markdown，标题和强调会即时呈现。
+- 按 \`Ctrl+S\` 保存；图片可通过工具栏的图片按钮插入，并复制到文档旁的 \`assets/\` 目录。
+- 在左侧「文件」中打开文件夹，在「大纲」中快速跳转标题。
+- 视图菜单可以切换 **即时渲染 / 源代码 / 分屏预览**，以及聚焦模式（F8）和打字机模式（F9）。
+- 点击「导出」可生成保留公式和图表的 HTML 或 PDF。
+
+> 提示：在即时渲染模式下，按住 **Ctrl 单击链接** 可以在应用内打开本地 Markdown 文件，或用系统浏览器打开网页。
+
+## 代码块
+
+\`\`\`js
+function greet(name) {
+  return "Hello, " + name + "!";
+}
+\`\`\`
+
+## 表格
+
+| 功能 | 状态 | 说明 |
+| --- | --- | --- |
+| 即时渲染 | 已支持 | 类似 Typora 的写作体验 |
+| 公式 | 已支持 | KaTeX |
+| 流程图 | 已支持 | Mermaid |
+| 导出 | 已支持 | HTML / PDF |
+
+## 数学公式
+
+行内公式：$E = mc^2$。
+
+$$
+\\int_0^1 x^2 \\, dx = \\frac{1}{3}
+$$
+
+## Mermaid 流程图
+
+\`\`\`mermaid
+graph TD
+  A[开始写作] --> B{需要图表?}
+  B -->|是| C[插入 Mermaid 代码块]
+  B -->|否| D[专注文字]
+  C --> E[导出 PDF / HTML]
+  D --> E
+\`\`\`
+
+## 任务清单
+
+- [x] 免费、离线使用
+- [x] 打开文件和文件夹
+- [x] 大纲、查找与替换
+- [ ] 写下你的下一篇文档
+
+祝你写作愉快。
+`;
+
+  /* ---------------------------------------------------------------- */
+  /* Basic helpers                                                    */
+  /* ---------------------------------------------------------------- */
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function debounceTimer(timer, fn, delay) {
+    return setTimeout(fn, delay);
+  }
+
+  function showToast(message, type = "info", duration = 2600) {
+    const node = document.createElement("div");
+    node.className = "toast" + (type === "error" ? " error" : type === "success" ? " success" : "");
+    node.textContent = message;
+    node.dataset.toastId = String(++toastCounter);
+    els.toastRoot.appendChild(node);
+    window.setTimeout(() => {
+      node.style.opacity = "0";
+      node.style.transform = "translateY(4px)";
+      node.style.transition = "opacity .16s ease, transform .16s ease";
+      window.setTimeout(() => node.remove(), 220);
+    }, duration);
+  }
+
+  function baseName(filePath) {
+    const value = String(filePath || "");
+    const parts = value.split(/[\\/]/).filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : value;
+  }
+
+  function dirName(filePath) {
+    const value = String(filePath || "");
+    const index = Math.max(value.lastIndexOf("\\"), value.lastIndexOf("/"));
+    return index > 0 ? value.slice(0, index) : "";
+  }
+
+  function joinFsPath(root, child) {
+    if (!root) return child;
+    const separator = root.includes("\\") && !root.includes("/") ? "\\" : "\\";
+    return String(root).replace(/[\\/]+$/, "") + separator + String(child).replace(/^[\\/]+/, "");
+  }
+
+  function normalizeCompare(filePath) {
+    return String(filePath || "").replace(/\//g, "\\").replace(/\\+$/g, "").toLowerCase();
+  }
+
+  function isSamePath(a, b) {
+    return !!a && !!b && normalizeCompare(a) === normalizeCompare(b);
+  }
+
+  function isPathInside(parent, child) {
+    if (!parent || !child) return false;
+    const p = normalizeCompare(parent);
+    const c = normalizeCompare(child);
+    return c === p || c.startsWith(p + "\\");
+  }
+
+  function pathIsMarkdown(filePath) {
+    return /\.(md|markdown|mdown|mkd|mdwn|txt)$/i.test(String(filePath || ""));
+  }
+
+  function ensureMdExtension(filePath) {
+    const name = baseName(filePath);
+    if (/\.[^./\\]+$/.test(name)) return filePath;
+    return filePath + ".md";
+  }
+
+  function replaceExtension(filePath, newExtension) {
+    const dir = dirName(filePath);
+    const name = baseName(filePath);
+    const index = name.lastIndexOf(".");
+    const stem = index > 0 ? name.slice(0, index) : name;
+    return dir ? joinFsPath(dir, stem + newExtension) : stem + newExtension;
+  }
+
+  function stemName(filePath) {
+    const name = baseName(filePath || "");
+    const index = name.lastIndexOf(".");
+    return index > 0 ? name.slice(0, index) : name;
+  }
+
+  function docTitleName() {
+    return state.currentFilePath ? stemName(state.currentFilePath) : stemName(state.untitledName);
+  }
+
+  function displayName() {
+    return state.currentFilePath ? baseName(state.currentFilePath) : state.untitledName;
+  }
+
+  function pathToDocUrl(folderPath) {
+    const normalized = String(folderPath || "").replace(/\\/g, "/").replace(/\/+$/, "");
+    const segments = normalized.split("/").filter(Boolean);
+    return "doc://local/" + segments.map((segment) => encodeURIComponent(segment)).join("/") + "/";
+  }
+
+  function docUrlToFsPath(urlString) {
+    try {
+      const url = new URL(urlString);
+      if (url.protocol !== "doc:" || url.hostname !== "local") return null;
+      const decoded = decodeURIComponent(url.pathname).replace(/^\/+/, "").replace(/\//g, "\\");
+      if (!/^[a-zA-Z]:\\/.test(decoded)) return null;
+      return decoded;
+    } catch {
+      return null;
+    }
+  }
+
+  function setBaseHref(href) {
+    let base = document.querySelector("base");
+    if (!base) {
+      base = document.createElement("base");
+      document.head.prepend(base);
+    }
+    base.href = href;
+  }
+
+  function setBaseForCurrentDocument() {
+    const folder = state.currentFilePath ? dirName(state.currentFilePath) : state.rootFolder;
+    setBaseHref(folder ? pathToDocUrl(folder) : APP_ORIGIN + "/");
+  }
+
+  function isMarkdownFilename(name) {
+    return /\.(md|markdown|mdown|mkd|mdwn|txt)$/i.test(name);
+  }
+
+  function isEditableRoot(node) {
+    return !!node && (node.tagName === "TEXTAREA" || node.isContentEditable);
+  }
+
+  function readEditorSelection() {
+    if (!editor) return "";
+    try {
+      if (editor.getCurrentMode() === "sv") {
+        const textarea = editor.vditor.sv.element;
+        return textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+      }
+      return editor.getSelection();
+    } catch {
+      return "";
+    }
+  }
+
+  function setSuppressed(fn) {
+    state.suppressDepth += 1;
+    try {
+      return fn();
+    } finally {
+      window.setTimeout(() => {
+        state.suppressDepth = Math.max(0, state.suppressDepth - 1);
+      }, 90);
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Theme and editor settings                                        */
+  /* ---------------------------------------------------------------- */
+
+  function themeSpec(theme = state.settings.theme) {
+    if (theme === "dark") {
+      return { editorTheme: "dark", contentTheme: "dark", codeTheme: "atom-one-dark", mode: "dark" };
+    }
+    return { editorTheme: "classic", contentTheme: "light", codeTheme: "github", mode: "light" };
+  }
+
+  function updateThemeChoices() {
+    $$(".theme-choice", els.themeChoices).forEach((button) => {
+      button.classList.toggle("active", button.dataset.themeChoice === state.settings.theme);
+    });
+  }
+
+  function applyTheme(theme, { persist = true } = {}) {
+    if (!["light", "dark", "sepia"].includes(theme)) theme = "light";
+    state.settings.theme = theme;
+    document.documentElement.dataset.theme = theme;
+    updateThemeChoices();
+    const spec = themeSpec(theme);
+    if (editor) {
+      editor.setTheme(spec.editorTheme, spec.contentTheme, spec.codeTheme, VENDOR_CDN + "/dist/css/content-theme");
+    }
+    api.setNativeTheme(theme === "dark" ? "dark" : "light").catch(() => {});
+    if (persist) api.updateSettings({ theme }).catch(() => {});
+    if (state.settings.focusMode) scheduleFocusDim();
+  }
+
+  function updateSettingsControls() {
+    els.setFontSize.value = String(state.settings.fontSize);
+    els.outFontSize.textContent = state.settings.fontSize + "px";
+    els.setEditorWidth.value = String(state.settings.editorWidth);
+    els.outEditorWidth.textContent = state.settings.editorWidth + "px";
+    els.setAutosave.checked = !!state.settings.autoSave;
+    els.setFocus.checked = !!state.settings.focusMode;
+    els.setTypewriter.checked = !!state.settings.typewriterMode;
+    els.btnFocus.setAttribute("aria-pressed", String(!!state.settings.focusMode));
+    els.btnTypewriter.setAttribute("aria-pressed", String(!!state.settings.typewriterMode));
+    updateThemeChoices();
+  }
+
+  function applyTypography({ persist = true } = {}) {
+    const fontSize = Math.min(22, Math.max(13, Math.round(Number(state.settings.fontSize) || 16)));
+    const editorWidth = Math.min(1100, Math.max(600, Math.round(Number(state.settings.editorWidth) || 820)));
+    state.settings.fontSize = fontSize;
+    state.settings.editorWidth = editorWidth;
+    document.documentElement.style.setProperty("--editor-font-size", fontSize + "px");
+    document.documentElement.style.setProperty("--editor-width", editorWidth + "px");
+    updateSettingsControls();
+    if (editor) {
+      editor.vditor.options.preview.maxWidth = editorWidth;
+      // Apply the width immediately, then once more after layout settles. Relying
+      // only on requestAnimationFrame can leave the content padded at the old width
+      // when the window is not visible or the frame is throttled.
+      window.dispatchEvent(new Event("resize"));
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    }
+    if (persist) api.updateSettings({ fontSize, editorWidth }).catch(() => {});
+  }
+
+  function clearFocusDim() {
+    if (!editor) return;
+    $$(".focus-dimmed", els.editor).forEach((node) => node.classList.remove("focus-dimmed"));
+  }
+
+  function getEditingRoot() {
+    if (!editor) return null;
+    const mode = editor.getCurrentMode();
+    if (mode === "ir") return editor.vditor.ir.element;
+    if (mode === "wysiwyg") return editor.vditor.wysiwyg.element;
+    return null;
+  }
+
+  function applyFocusDim() {
+    if (!state.settings.focusMode) {
+      clearFocusDim();
+      return;
+    }
+    const mode = editor ? editor.getCurrentMode() : null;
+    if (mode !== "ir" && mode !== "wysiwyg") {
+      clearFocusDim();
+      return;
+    }
+    const root = getEditingRoot();
+    if (!root) return;
+    const selection = window.getSelection();
+    if (!selection || !selection.anchorNode || !root.contains(selection.anchorNode)) {
+      // Keep the last dimmed block while the user is in a menu or the find bar.
+      return;
+    }
+    let node = selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement;
+    if (!node) return;
+    let top = node;
+    while (top.parentElement && top.parentElement !== root) top = top.parentElement;
+    if (top.parentElement !== root) return;
+    for (const child of Array.from(root.children)) {
+      child.classList.toggle("focus-dimmed", child !== top);
+    }
+  }
+
+  function scheduleFocusDim() {
+    window.clearTimeout(focusTimer);
+    focusTimer = window.setTimeout(applyFocusDim, 60);
+  }
+
+  function applyFocusMode(enabled, { persist = true } = {}) {
+    state.settings.focusMode = !!enabled;
+    document.body.classList.toggle("focus-mode", state.settings.focusMode);
+    els.setFocus.checked = state.settings.focusMode;
+    els.btnFocus.setAttribute("aria-pressed", String(state.settings.focusMode));
+    if (state.settings.focusMode) scheduleFocusDim();
+    else clearFocusDim();
+    if (persist) api.updateSettings({ focusMode: state.settings.focusMode }).catch(() => {});
+  }
+
+  function applyTypewriterMode(enabled, { persist = true } = {}) {
+    state.settings.typewriterMode = !!enabled;
+    if (editor) editor.vditor.options.typewriterMode = state.settings.typewriterMode;
+    els.setTypewriter.checked = state.settings.typewriterMode;
+    els.btnTypewriter.setAttribute("aria-pressed", String(state.settings.typewriterMode));
+    if (persist) api.updateSettings({ typewriterMode: state.settings.typewriterMode }).catch(() => {});
+  }
+
+  function applyAllSettings({ persist = true } = {}) {
+    document.documentElement.dataset.theme = state.settings.theme;
+    applyTypography({ persist: false });
+    applyFocusMode(state.settings.focusMode, { persist: false });
+    applyTypewriterMode(state.settings.typewriterMode, { persist: false });
+    updateSettingsControls();
+    if (editor) applyTheme(state.settings.theme, { persist: false });
+    if (persist) api.updateSettings(state.settings).catch(() => {});
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Document title, dirty state and status                           */
+  /* ---------------------------------------------------------------- */
+
+  function refreshDocumentChrome() {
+    const name = displayName();
+    const folder = state.currentFilePath ? dirName(state.currentFilePath) : state.rootFolder || "";
+    els.docTitle.textContent = name;
+    els.docTitle.title = state.currentFilePath || name;
+    els.docFolder.textContent = folder;
+    els.docFolder.title = folder;
+    els.statusDoc.textContent = name;
+    els.statusDoc.title = state.currentFilePath || name;
+    els.dirtyDot.hidden = !state.dirty;
+    document.title = (state.dirty ? "● " : "") + name + " - App Typora";
+    if (state.dirty) {
+      els.statusSave.textContent = "未保存的更改";
+      els.statusSave.classList.add("dirty");
+    } else if (state.currentFilePath) {
+      els.statusSave.textContent = "已保存";
+      els.statusSave.classList.remove("dirty");
+    } else {
+      els.statusSave.textContent = "新文档";
+      els.statusSave.classList.remove("dirty");
+    }
+    if (api && api.updateState) api.updateState(state.dirty, state.currentFilePath);
+  }
+
+  function setDirty(value) {
+    if (state.dirty === value) {
+      refreshDocumentChrome();
+      return;
+    }
+    state.dirty = value;
+    refreshDocumentChrome();
+  }
+
+  function setCurrentFilePath(filePath) {
+    state.currentFilePath = filePath || null;
+    refreshDocumentChrome();
+  }
+
+  function countText(markdown) {
+    const text = String(markdown || "");
+    const plain = text
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/`[^`]*`/g, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]*>/g, " ");
+    const cjk = (plain.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g) || []).length;
+    const latinText = plain.replace(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g, " ");
+    const latin = (latinText.match(/[A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*/g) || []).length;
+    return {
+      words: cjk + latin,
+      chars: Array.from(text).length,
+      lines: text ? text.split(/\r?\n/).length : 1,
+    };
+  }
+
+  function updateWordCount(markdown) {
+    const result = countText(markdown);
+    els.statusCount.textContent = `字数 ${result.words} · 字符 ${result.chars}`;
+  }
+
+  function updateCursorStatus() {
+    if (!editor) return;
+    if (editor.getCurrentMode() === "sv") {
+      const textarea = editor.vditor.sv.element;
+      const line = textarea.value.slice(0, textarea.selectionStart).split("\n").length;
+      els.statusPosition.textContent = `第 ${line} 行`;
+    } else {
+      els.statusPosition.textContent = editor.getCurrentMode() === "wysiwyg" ? "所见即所得" : "即时渲染";
+    }
+  }
+
+  function scheduleEditorSync(delay = 160) {
+    window.clearTimeout(syncTimer);
+    syncTimer = window.setTimeout(syncEditorState, delay);
+  }
+
+  function syncEditorState() {
+    if (!editor) return;
+    const markdown = editor.getValue();
+    // Vditor/execCommand operations can update getValue() a few milliseconds after
+    // the visible DOM changes. Do not let an early sync clear the dirty flag.
+    if (Date.now() >= (state.dirtyGraceUntil || 0)) {
+      setDirty(markdown !== state.savedContent);
+    }
+    updateWordCount(markdown);
+    scheduleOutline(markdown);
+    updateCursorStatus();
+    if (state.findOpen) scheduleFindRefresh();
+  }
+
+  function markDirtyForProgrammaticEdit(graceMs = 600) {
+    state.dirtyGraceUntil = Math.max(state.dirtyGraceUntil || 0, Date.now() + graceMs);
+    setDirty(true);
+    scheduleEditorSync(graceMs);
+  }
+
+  function onEditorInputCallback() {
+    if (state.suppressDepth > 0) return;
+    scheduleEditorSync(160);
+    if (state.findOpen) scheduleFindRefresh();
+  }
+
+  function onDomInput(event) {
+    if (state.suppressDepth > 0) return;
+    if (!els.editor.contains(event.target)) return;
+    // Native input events are the authoritative "user edited" signal. Vditor's
+    // deferred input callback is used only to refresh statistics and outline, so
+    // programmatic loads and mode switches do not flash the dirty indicator.
+    setDirty(true);
+    scheduleEditorSync(160);
+    if (state.findOpen) scheduleFindRefresh();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Outline                                                          */
+  /* ---------------------------------------------------------------- */
+
+  function stripHeadingMarkup(value) {
+    return String(value || "")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/[*_~]/g, "")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+  }
+
+  function parseHeadings(markdown) {
+    const lines = String(markdown || "").split(/\r?\n/);
+    const headings = [];
+    let inFence = false;
+    let fenceMarker = "";
+    let inFrontMatter = false;
+    let frontMatterEnded = false;
+    let offset = 0;
+
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index];
+      const lineStart = offset;
+      offset += line.length + 1;
+
+      if (index === 0 && line.trim() === "---") {
+        inFrontMatter = true;
+        continue;
+      }
+      if (inFrontMatter) {
+        if (line.trim() === "---" || line.trim() === "...") {
+          inFrontMatter = false;
+          frontMatterEnded = true;
+        }
+        continue;
+      }
+      if (frontMatterEnded) frontMatterEnded = false;
+
+      const fenceMatch = line.match(/^\s*(```+|~~~+)/);
+      if (fenceMatch) {
+        const marker = fenceMatch[1].slice(0, 3);
+        if (!inFence) {
+          inFence = true;
+          fenceMarker = marker;
+        } else if (marker === fenceMarker) {
+          inFence = false;
+        }
+        continue;
+      }
+      if (inFence) continue;
+
+      const headingMatch = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+      if (headingMatch) {
+        const text = stripHeadingMarkup(headingMatch[2]);
+        if (text) {
+          headings.push({
+            level: headingMatch[1].length,
+            text,
+            line: index,
+            start: lineStart,
+          });
+        }
+      }
+    }
+    return headings;
+  }
+
+  function scheduleOutline(markdown) {
+    window.clearTimeout(outlineTimer);
+    outlineTimer = window.setTimeout(() => {
+      state.headings = parseHeadings(markdown);
+      renderOutline();
+    }, 180);
+  }
+
+  function renderOutline() {
+    els.outlineList.innerHTML = "";
+    if (!state.headings.length) {
+      const empty = document.createElement("div");
+      empty.className = "outline-empty";
+      empty.textContent = "当前文档还没有标题。输入 # 加空格即可创建标题。";
+      els.outlineList.appendChild(empty);
+      return;
+    }
+    state.headings.forEach((heading, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `outline-item level-${heading.level}`;
+      button.textContent = heading.text;
+      button.title = heading.text;
+      button.dataset.headingIndex = String(index);
+      els.outlineList.appendChild(button);
+    });
+  }
+
+  function scrollTextareaToPosition(textarea, position) {
+    const before = textarea.value.slice(0, position);
+    const line = before.split("\n").length;
+    const style = window.getComputedStyle(textarea);
+    const lineHeight = parseFloat(style.lineHeight) || 22;
+    textarea.scrollTop = Math.max(0, (line - 1) * lineHeight - textarea.clientHeight / 2 + lineHeight);
+  }
+
+  function jumpToHeading(index) {
+    const heading = state.headings[index];
+    if (!heading || !editor) return;
+    const mode = editor.getCurrentMode();
+    if (mode === "sv") {
+      const textarea = editor.vditor.sv.element;
+      const position = Math.min(textarea.value.length, heading.start);
+      textarea.focus();
+      textarea.setSelectionRange(position, position);
+      scrollTextareaToPosition(textarea, position);
+      updateCursorStatus();
+      return;
+    }
+    const root = getEditingRoot();
+    if (!root) return;
+    const domHeadings = Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6"));
+    const target = domHeadings[index];
+    if (target) {
+      target.scrollIntoView({ block: "start", behavior: "smooth" });
+      const container = findScrollContainer(root);
+      if (container) {
+        const rect = target.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        if (rect.top < containerRect.top + 8) container.scrollTop -= containerRect.top + 24 - rect.top;
+      }
+    }
+    scheduleFocusDim();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Generic dialogs and context menu                                 */
+  /* ---------------------------------------------------------------- */
+
+  function closeActiveDialog() {
+    if (activeDialog) {
+      const dialog = activeDialog;
+      activeDialog = null;
+      dialog.finish(null, { fromEscape: true });
+    }
+  }
+
+  function showChoices({ title, message, buttons, cancelValue = "cancel" }) {
+    return new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      const buttonHtml = buttons
+        .map((button) => {
+          const className = button.primary ? "primary-btn" : button.danger ? "danger-btn" : "ghost-btn";
+          return `<button type="button" class="${className}" data-value="${escapeHtml(button.value)}">${escapeHtml(button.label)}</button>`;
+        })
+        .join("");
+      els.modalRoot.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal dialog-modal" role="dialog" aria-modal="true">
+            <div class="modal-header"><h2>${escapeHtml(title)}</h2></div>
+            <div class="modal-body"><p class="dialog-message">${escapeHtml(message)}</p></div>
+            <div class="modal-footer">${buttonHtml}</div>
+          </div>
+        </div>`;
+      const backdrop = els.modalRoot.firstElementChild;
+      const primary = backdrop.querySelector(".primary-btn") || backdrop.querySelector("button");
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKey, true);
+        els.modalRoot.innerHTML = "";
+        activeDialog = null;
+        if (previousFocus && previousFocus.isConnected) {
+          try {
+            previousFocus.focus();
+          } catch {
+            // Ignore focus restoration failures.
+          }
+        }
+        resolve(value);
+      };
+      const onKey = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(cancelValue);
+        } else if (event.key === "Enter" && document.activeElement && document.activeElement.tagName !== "BUTTON") {
+          event.preventDefault();
+          primary?.click();
+        }
+      };
+      activeDialog = { finish };
+      document.addEventListener("keydown", onKey, true);
+      $$("button[data-value]", backdrop).forEach((button) => {
+        button.addEventListener("click", () => finish(button.dataset.value));
+      });
+      backdrop.addEventListener("mousedown", (event) => {
+        if (event.target === backdrop) finish(cancelValue);
+      });
+      window.requestAnimationFrame(() => primary?.focus());
+    });
+  }
+
+  function showPrompt({ title, label, value = "", placeholder = "", confirmText = "确定", validate }) {
+    return new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      els.modalRoot.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal dialog-modal" role="dialog" aria-modal="true">
+            <div class="modal-header"><h2>${escapeHtml(title)}</h2></div>
+            <div class="modal-body">
+              <div class="prompt-field">
+                <label class="prompt-label" for="prompt-input">${escapeHtml(label)}</label>
+                <input id="prompt-input" class="prompt-input" type="text" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off" spellcheck="false">
+                <div id="prompt-error" class="prompt-error"></div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="ghost-btn" data-action="cancel">取消</button>
+              <button type="button" class="primary-btn" data-action="confirm">${escapeHtml(confirmText)}</button>
+            </div>
+          </div>
+        </div>`;
+      const backdrop = els.modalRoot.firstElementChild;
+      const input = $("#prompt-input", backdrop);
+      const error = $("#prompt-error", backdrop);
+      const confirmButton = $('[data-action="confirm"]', backdrop);
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKey, true);
+        els.modalRoot.innerHTML = "";
+        activeDialog = null;
+        if (previousFocus && previousFocus.isConnected) {
+          try {
+            previousFocus.focus();
+          } catch {
+            // Ignore focus restoration failures.
+          }
+        }
+        resolve(result);
+      };
+      const submit = () => {
+        const raw = input.value.trim();
+        let validationError = "";
+        if (validate) validationError = validate(raw) || "";
+        if (!validationError && !raw) validationError = "名称不能为空";
+        if (validationError) {
+          error.textContent = validationError;
+          input.focus();
+          return;
+        }
+        finish(raw);
+      };
+      const onKey = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(null);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          submit();
+        }
+      };
+      activeDialog = { finish };
+      document.addEventListener("keydown", onKey, true);
+      confirmButton.addEventListener("click", submit);
+      $('[data-action="cancel"]', backdrop).addEventListener("click", () => finish(null));
+      backdrop.addEventListener("mousedown", (event) => {
+        if (event.target === backdrop) finish(null);
+      });
+      input.addEventListener("input", () => {
+        error.textContent = "";
+      });
+      window.requestAnimationFrame(() => {
+        input.focus();
+        const dot = input.value.lastIndexOf(".");
+        if (dot > 0) input.setSelectionRange(0, dot);
+        else input.select();
+      });
+    });
+  }
+
+  function showInfoModal(title, bodyHtml, { wide = false } = {}) {
+    return new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      els.modalRoot.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal ${wide ? "info-modal" : "dialog-modal"}" role="dialog" aria-modal="true">
+            <div class="modal-header">
+              <h2>${escapeHtml(title)}</h2>
+              <button type="button" class="modal-x" data-action="close" aria-label="关闭">×</button>
+            </div>
+            <div class="modal-body info-body">${bodyHtml}</div>
+            <div class="modal-footer"><button type="button" class="primary-btn" data-action="close">关闭</button></div>
+          </div>
+        </div>`;
+      const backdrop = els.modalRoot.firstElementChild;
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKey, true);
+        els.modalRoot.innerHTML = "";
+        activeDialog = null;
+        if (previousFocus && previousFocus.isConnected) {
+          try {
+            previousFocus.focus();
+          } catch {
+            // Ignore focus restoration failures.
+          }
+        }
+        resolve();
+      };
+      const onKey = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish();
+        }
+      };
+      activeDialog = { finish };
+      document.addEventListener("keydown", onKey, true);
+      $$('[data-action="close"]', backdrop).forEach((button) => button.addEventListener("click", finish));
+      backdrop.addEventListener("mousedown", (event) => {
+        if (event.target === backdrop) finish();
+      });
+      window.requestAnimationFrame(() => {
+        const button = $('[data-action="close"]', backdrop);
+        if (button) button.focus();
+      });
+    });
+  }
+
+  function showShortcuts() {
+    const row = (label, keys) => `<div class="shortcut-row"><span>${label}</span><kbd>${keys}</kbd></div>`;
+    showInfoModal(
+      "键盘快捷键",
+      `<div class="shortcut-grid">
+        <div class="shortcut-group">
+          <h3>文件</h3>
+          ${row("新建", "Ctrl+N")}
+          ${row("打开文件", "Ctrl+O")}
+          ${row("打开文件夹", "Ctrl+Shift+O")}
+          ${row("保存", "Ctrl+S")}
+          ${row("另存为", "Ctrl+Shift+S")}
+          ${row("导出 HTML", "Ctrl+Shift+E")}
+          ${row("导出 PDF", "Ctrl+Alt+P")}
+          <h3>编辑</h3>
+          ${row("查找", "Ctrl+F")}
+          ${row("替换", "Ctrl+H")}
+          ${row("查找下一个 / 上一个", "F3 / Shift+F3")}
+        </div>
+        <div class="shortcut-group">
+          <h3>视图</h3>
+          ${row("即时渲染", "Ctrl+Alt+1")}
+          ${row("源代码模式", "Ctrl+Alt+2")}
+          ${row("分屏预览", "Ctrl+Alt+3")}
+          ${row("切换侧栏", "Ctrl+Shift+L")}
+          ${row("聚焦模式", "F8")}
+          ${row("打字机模式", "F9")}
+          ${row("设置", "Ctrl+,")}
+          <h3>编辑器中</h3>
+          ${row("加粗 / 斜体 / 链接", "Ctrl+B / I / K")}
+          ${row("打开链接", "Ctrl+单击")}
+        </div>
+      </div>`,
+      { wide: true }
+    );
+  }
+
+  function showAbout() {
+    showInfoModal(
+      "关于 App Typora",
+      `<div class="about-hero">
+        <img src="${APP_ORIGIN}/assets/icon.png" alt="">
+        <div>
+          <h3>App Typora</h3>
+          <p>版本 ${escapeHtml(state.version || "0.1.0")} · 免费、离线的 Typora 风格 Markdown 编辑器</p>
+        </div>
+      </div>
+      <p>本应用以 Typora 的写作体验为灵感，独立实现了即时渲染、文件树、大纲、聚焦/打字机模式、查找替换以及 HTML/PDF 导出等核心功能。</p>
+      <p>编辑器内核使用开源项目 Vditor（MIT），桌面壳使用 Electron（MIT）。App Typora 自身代码以 MIT 许可发布。</p>
+      <p>本项目与 Typora 官方及其开发者无关，也不是 Typora 的替代品或衍生版本。</p>`,
+      { wide: true }
+    );
+  }
+
+  function hideContextMenu() {
+    if (contextMenuDismiss) {
+      document.removeEventListener("mousedown", contextMenuDismiss, true);
+      contextMenuDismiss = null;
+    }
+    els.contextMenu.hidden = true;
+    els.contextMenu.innerHTML = "";
+  }
+
+  function showContextMenu(clientX, clientY, items) {
+    hideContextMenu();
+    for (const item of items) {
+      if (item.separator) {
+        const separator = document.createElement("div");
+        separator.className = "context-sep";
+        els.contextMenu.appendChild(separator);
+        continue;
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = item.label;
+      if (item.danger) button.classList.add("danger");
+      button.addEventListener("click", () => {
+        hideContextMenu();
+        item.action();
+      });
+      els.contextMenu.appendChild(button);
+    }
+    els.contextMenu.hidden = false;
+    const rect = els.contextMenu.getBoundingClientRect();
+    const left = Math.min(clientX, window.innerWidth - rect.width - 8);
+    const top = Math.min(clientY, window.innerHeight - rect.height - 8);
+    els.contextMenu.style.left = Math.max(6, left) + "px";
+    els.contextMenu.style.top = Math.max(6, top) + "px";
+
+    contextMenuDismiss = (event) => {
+      if (!els.contextMenu.contains(event.target)) hideContextMenu();
+    };
+    window.setTimeout(() => {
+      if (contextMenuDismiss) document.addEventListener("mousedown", contextMenuDismiss, true);
+    }, 0);
+  }
+
+  function hideExportMenu() {
+    els.exportMenu.hidden = true;
+    els.btnExport.setAttribute("aria-expanded", "false");
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Editor integration                                               */
+  /* ---------------------------------------------------------------- */
+
+  function editorToolbar() {
+    return [
+      "undo",
+      "redo",
+      "|",
+      "headings",
+      "bold",
+      "italic",
+      "strike",
+      "link",
+      "|",
+      "list",
+      "ordered-list",
+      "check",
+      "|",
+      "quote",
+      "code",
+      "inline-code",
+      "table",
+      "|",
+      {
+        name: "app-image",
+        tip: "插入图片",
+        icon: ICON.image,
+        click: (event) => {
+          if (event) event.preventDefault();
+          insertImageFlow();
+        },
+      },
+      {
+        name: "app-math",
+        tip: "插入数学公式块",
+        icon: ICON.math,
+        click: (event) => {
+          if (event) event.preventDefault();
+          insertMathBlock();
+        },
+      },
+      {
+        name: "app-mermaid",
+        tip: "插入 Mermaid 图表",
+        icon: ICON.mermaid,
+        click: (event) => {
+          if (event) event.preventDefault();
+          insertMermaidBlock();
+        },
+      },
+      "|",
+      "outdent",
+      "indent",
+      "|",
+      "fullscreen",
+      { name: "both", className: "app-hidden-tool" },
+      { name: "edit-mode", className: "app-hidden-tool" },
+    ];
+  }
+
+  function initEditor() {
+    const spec = themeSpec();
+    try {
+      editor = new Vditor("editor", {
+        height: "100%",
+        width: "100%",
+        cdn: VENDOR_CDN,
+        mode: "ir",
+        theme: spec.editorTheme,
+        icon: "ant",
+        lang: "zh_CN",
+        value: "",
+        placeholder: "开始写作…",
+        typewriterMode: state.settings.typewriterMode,
+        cache: { enable: false },
+        counter: { enable: false },
+        outline: { enable: false, position: "left" },
+        toolbar: editorToolbar(),
+        toolbarConfig: { hide: false, pin: true },
+        preview: {
+          delay: 220,
+          maxWidth: state.settings.editorWidth,
+          mode: "both",
+          theme: {
+            current: spec.contentTheme,
+            path: VENDOR_CDN + "/dist/css/content-theme",
+          },
+          hljs: {
+            enable: true,
+            lineNumber: false,
+            style: spec.codeTheme,
+            defaultLang: "",
+          },
+          math: {
+            engine: "KaTeX",
+            inlineDigit: true,
+          },
+          markdown: { ...MARKDOWN_CONFIG },
+          render: { media: { enable: false } },
+        },
+        link: { isOpen: false },
+        image: { isPreview: true },
+        after: () => {
+          editorReady = true;
+          afterEditorReady().catch((error) => {
+            console.error(error);
+            showToast("初始化编辑器时出错：" + (error?.message || error), "error", 5000);
+          });
+        },
+        input: () => {
+          onEditorInputCallback();
+        },
+        keydown: () => {},
+      });
+    } catch (error) {
+      console.error(error);
+      showToast("编辑器加载失败：" + (error?.message || error), "error", 6000);
+      return;
+    }
+
+    els.editor.addEventListener("input", onDomInput, true);
+    els.editor.addEventListener("click", onEditorClick, true);
+    els.editor.addEventListener("auxclick", onEditorClick, true);
+    els.editor.addEventListener("contextmenu", onEditorContextMenu, true);
+  }
+
+  async function afterEditorReady() {
+    applyAllSettings({ persist: false });
+    updateModeUI();
+    const info = state.initialInfo || {};
+
+    if (info.initialFolder) {
+      await openFolder(info.initialFolder, { silent: true });
+    } else if (state.lastFolder) {
+      await openFolder(state.lastFolder, { silent: true, quietFailure: true });
+    }
+
+    if (info.initialFile) {
+      await openFilePath(info.initialFile, { skipConfirm: true, addRecent: true, silent: true });
+    } else {
+      await createDocumentWithContent(WELCOME_MARKDOWN, { name: "欢迎使用.md", skipConfirm: true });
+    }
+
+    if (!info.initialFile) {
+      // Keep the welcome document as a clean, untitled draft.
+      setDirty(false);
+    }
+    focusEditor();
+    scheduleEditorSync(0);
+    updateWordCount(editor.getValue());
+    scheduleOutline(editor.getValue());
+  }
+
+  function focusEditor() {
+    if (!editor) return;
+    try {
+      editor.focus();
+    } catch {
+      // Ignore focus errors while Vditor is switching modes.
+    }
+  }
+
+  async function setEditorValue(markdown) {
+    if (!editor) return;
+    setSuppressed(() => {
+      editor.setValue(markdown, false);
+    });
+    // Let Vditor finish any deferred processing without marking the load dirty.
+    await sleep(120);
+    // Vditor/Lute canonicalizes Markdown on round-trip (table alignment, task-list
+    // casing, list spacing). Use that canonical text as the clean baseline so
+    // opening a document never shows a false "unsaved changes" marker.
+    state.dirtyGraceUntil = 0;
+    state.savedContent = editor.getValue();
+    setDirty(false);
+    scheduleEditorSync(0);
+  }
+
+  async function createDocumentWithContent(content, { name = "未命名.md", skipConfirm = false } = {}) {
+    if (!skipConfirm) {
+      const allowed = await confirmDiscardChanges();
+      if (!allowed) return false;
+    }
+    state.currentFilePath = null;
+    state.untitledName = name;
+    state.currentEol = "\n";
+    state.currentBom = false;
+    state.savedContent = content;
+    state.headings = [];
+    setBaseForCurrentDocument();
+    await setEditorValue(content);
+    closeFindBar({ focusEditor: false });
+    refreshDocumentChrome();
+    updateWordCount(content);
+    scheduleOutline(content);
+    if (editor) editor.focus();
+    return true;
+  }
+
+  async function newDocument({ welcome = false } = {}) {
+    return createDocumentWithContent(welcome ? WELCOME_MARKDOWN : "", {
+      name: welcome ? "欢迎使用.md" : "未命名.md",
+    });
+  }
+
+  async function confirmDiscardChanges() {
+    if (!state.dirty) return true;
+    const choice = await showChoices({
+      title: "未保存的更改",
+      message: `“${displayName()}” 有尚未保存的更改，是否先保存？`,
+      buttons: [
+        { value: "save", label: "保存", primary: true },
+        { value: "discard", label: "不保存" },
+        { value: "cancel", label: "取消" },
+      ],
+      cancelValue: "cancel",
+    });
+    if (choice === "save") {
+      return await saveDocument();
+    }
+    return choice === "discard";
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Saving and opening                                               */
+  /* ---------------------------------------------------------------- */
+
+  async function saveDocument({ saveAs = false, silent = false, forClose = false } = {}) {
+    if (!editor || state.saving) return false;
+    if (!saveAs && state.currentFilePath && !state.dirty) {
+      if (!silent) showToast("已保存", "success", 1000);
+      return true;
+    }
+    state.saving = true;
+    try {
+      const markdown = editor.getValue();
+      let filePath = state.currentFilePath;
+
+      if (saveAs || !filePath) {
+        const options = {
+          title: saveAs || filePath ? "另存为 Markdown 文件" : "保存 Markdown 文件",
+        };
+        if (filePath) {
+          options.defaultPath = replaceExtension(filePath, ".md");
+        } else if (state.rootFolder) {
+          options.defaultPath = joinFsPath(state.rootFolder, state.untitledName || "未命名.md");
+        } else {
+          options.defaultPath = state.untitledName === "欢迎使用.md" ? "欢迎使用.md" : "未命名.md";
+        }
+        const chosen = await api.saveFileDialog(options);
+        if (!chosen) return false;
+        filePath = ensureMdExtension(chosen);
+      }
+
+      const payloadContent = (state.currentBom ? "\uFEFF" : "") + markdown.replace(/\n/g, state.currentEol);
+      await api.writeFile(filePath, payloadContent);
+
+      state.currentFilePath = filePath;
+      state.savedContent = markdown;
+      setBaseForCurrentDocument();
+      refreshDocumentChrome();
+      addRecentFile(filePath);
+
+      const latest = editor.getValue();
+      setDirty(latest !== markdown);
+      if (state.rootFolder && isPathInside(state.rootFolder, filePath)) {
+        treeCache.clear();
+        await refreshTree();
+      } else if (!state.rootFolder) {
+        await openFolder(dirName(filePath), { silent: true });
+      }
+
+      if (!silent) showToast(forClose ? "已保存" : "已保存", "success", 1400);
+      return true;
+    } catch (error) {
+      showToast("保存失败：" + (error?.message || error), "error", 5000);
+      return false;
+    } finally {
+      state.saving = false;
+    }
+  }
+
+  function decodeDocumentContent(raw) {
+    let content = String(raw || "");
+    const bom = content.charCodeAt(0) === 0xfeff;
+    if (bom) content = content.slice(1);
+    const eol = content.includes("\r\n") ? "\r\n" : "\n";
+    content = content.replace(/\r\n?/g, "\n");
+    return { content, eol, bom };
+  }
+
+  async function openFilePath(filePath, { skipConfirm = false, addRecent = true, silent = false } = {}) {
+    if (!filePath) return false;
+    if (!skipConfirm) {
+      const allowed = await confirmDiscardChanges();
+      if (!allowed) return false;
+    }
+    try {
+      const result = await api.readFile(filePath);
+      const decoded = decodeDocumentContent(result.content);
+      state.currentFilePath = result.path;
+      state.savedContent = decoded.content;
+      state.currentEol = decoded.eol;
+      state.currentBom = decoded.bom;
+      setBaseForCurrentDocument();
+      await setEditorValue(decoded.content);
+      closeFindBar({ focusEditor: false });
+
+      let folderToOpen = null;
+      if (!state.rootFolder) {
+        folderToOpen = dirName(result.path);
+      }
+      if (folderToOpen) {
+        await openFolder(folderToOpen, { silent: true });
+      } else {
+        await ensureAncestorsExpanded(result.path);
+      }
+
+      refreshDocumentChrome();
+      addRecentFile(result.path);
+      const loadedMarkdown = editor.getValue();
+      updateWordCount(loadedMarkdown);
+      scheduleOutline(loadedMarkdown);
+      updateCursorStatus();
+      markActiveTreeFile();
+      if (!silent) showToast("已打开 " + baseName(result.path), "info", 1500);
+      return true;
+    } catch (error) {
+      showToast("打开失败：" + (error?.message || error), "error", 4500);
+      return false;
+    }
+  }
+
+  async function openFileDialog() {
+    const filePath = await api.openFileDialog();
+    if (filePath) await openFilePath(filePath);
+  }
+
+  async function openRecentFile(filePath) {
+    if (!filePath) return;
+    await openFilePath(filePath);
+  }
+
+  function pathFromDocOrFs(filePath) {
+    if (!filePath) return null;
+    if (filePath.startsWith("doc://")) {
+      const fromDoc = docUrlToFsPath(filePath);
+      if (fromDoc) return fromDoc;
+    }
+    if (filePath.startsWith("file:")) {
+      try {
+        const url = new URL(filePath);
+        if (url.protocol === "file:") {
+          return decodeURIComponent(url.pathname).replace(/^\/([a-zA-Z]:)/, "$1").replace(/\//g, "\\");
+        }
+      } catch {
+        return null;
+      }
+    }
+    if (/^[a-zA-Z]:[\\/]/.test(filePath)) return filePath;
+    return null;
+  }
+
+  function addRecentFile(filePath) {
+    if (!filePath) return;
+    if (!state.recentFiles.some((item) => isSamePath(item, filePath))) {
+      state.recentFiles = [filePath, ...state.recentFiles].slice(0, 12);
+      renderRecentFiles();
+    }
+    api.addRecent(filePath).catch(() => {});
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Folder tree                                                      */
+  /* ---------------------------------------------------------------- */
+
+  function setSidebarTab(tab) {
+    state.sidebarTab = tab === "outline" ? "outline" : "files";
+    const isFiles = state.sidebarTab === "files";
+    els.tabFiles.classList.toggle("active", isFiles);
+    els.tabOutline.classList.toggle("active", !isFiles);
+    els.tabFiles.setAttribute("aria-selected", String(isFiles));
+    els.tabOutline.setAttribute("aria-selected", String(!isFiles));
+    els.filesPanel.hidden = !isFiles;
+    els.outlinePanel.hidden = isFiles;
+  }
+
+  function toggleSidebar(force) {
+    const next = typeof force === "boolean" ? force : !state.sidebarVisible;
+    state.sidebarVisible = next;
+    els.sidebar.classList.toggle("collapsed", !next);
+    els.sidebarToggle.setAttribute("aria-expanded", String(next));
+    window.setTimeout(() => window.dispatchEvent(new Event("resize")), 220);
+  }
+
+  async function openFolderDialog() {
+    const folder = await api.openFolderDialog();
+    if (folder) await openFolder(folder);
+  }
+
+  async function openFolder(folder, { silent = false, quietFailure = false } = {}) {
+    if (!folder) return false;
+    const resolved = folder;
+    state.rootFolder = resolved;
+    expandedDirs.clear();
+    expandedDirs.add(resolved);
+    treeCache.clear();
+    els.emptyFolder.hidden = true;
+    els.folderView.hidden = false;
+    els.folderName.textContent = baseName(resolved);
+    els.folderName.title = resolved;
+    setSidebarTab("files");
+    if (!state.currentFilePath) setBaseForCurrentDocument();
+    try {
+      await api.setLastFolder(resolved);
+      await refreshTree({ clearCache: true });
+      renderRecentFiles();
+      markActiveTreeFile();
+      if (!silent) showToast("已打开文件夹 " + baseName(resolved), "info", 1600);
+      return true;
+    } catch (error) {
+      if (!quietFailure) showToast("无法读取文件夹：" + (error?.message || error), "error", 4500);
+      els.emptyFolder.hidden = false;
+      els.folderView.hidden = true;
+      state.rootFolder = null;
+      return false;
+    }
+  }
+
+  async function readDirectoryCached(dirPath, useCache = true) {
+    if (useCache && treeCache.has(dirPath)) return treeCache.get(dirPath);
+    const entries = await api.readDir(dirPath);
+    treeCache.set(dirPath, entries);
+    return entries;
+  }
+
+  function visibleTreeEntries(entries) {
+    return entries.filter((entry) => entry.isDirectory || isMarkdownFilename(entry.name));
+  }
+
+  async function ensureAncestorsExpanded(filePath) {
+    if (!state.rootFolder || !isPathInside(state.rootFolder, filePath)) return;
+    const dirs = [];
+    let current = dirName(filePath);
+    while (current && isPathInside(state.rootFolder, current) && !isSamePath(current, state.rootFolder)) {
+      dirs.push(current);
+      const parent = dirName(current);
+      if (!parent || isSamePath(parent, current)) break;
+      current = parent;
+    }
+    let changed = false;
+    for (const dir of dirs) {
+      if (!expandedDirs.has(dir)) {
+        expandedDirs.add(dir);
+        changed = true;
+      }
+    }
+    if (changed) await refreshTree();
+  }
+
+  async function refreshTree({ clearCache = false } = {}) {
+    if (!state.rootFolder) return;
+    if (clearCache) treeCache.clear();
+    const token = ++treeToken;
+    els.fileTree.innerHTML = "";
+    await renderDirectory(els.fileTree, state.rootFolder, 0, token);
+  }
+
+  async function renderDirectory(container, dirPath, depth, token) {
+    let entries;
+    try {
+      entries = await readDirectoryCached(dirPath);
+    } catch {
+      if (token !== treeToken) return;
+      const error = document.createElement("div");
+      error.className = "tree-empty";
+      error.textContent = "无法读取此文件夹";
+      container.appendChild(error);
+      return;
+    }
+    if (token !== treeToken) return;
+    const visible = visibleTreeEntries(entries);
+    if (!visible.length) {
+      if (depth === 0) {
+        const empty = document.createElement("div");
+        empty.className = "tree-empty";
+        empty.textContent = "此文件夹中没有 Markdown 文件";
+        container.appendChild(empty);
+      }
+      return;
+    }
+
+    for (const entry of visible) {
+      if (token !== treeToken) return;
+      const node = document.createElement("div");
+      node.className = "tree-node";
+      node.dataset.path = entry.path;
+      node.dataset.dir = String(entry.isDirectory);
+      node.dataset.depth = String(depth);
+
+      const row = document.createElement("div");
+      row.className = "tree-row";
+      row.style.paddingLeft = 4 + depth * 14 + "px";
+      row.setAttribute("role", "treeitem");
+      row.title = entry.path;
+
+      const twisty = document.createElement(entry.isDirectory ? "button" : "span");
+      if (entry.isDirectory) {
+        twisty.type = "button";
+        twisty.className = "tree-twisty";
+        twisty.setAttribute("aria-label", "展开或折叠文件夹");
+        twisty.innerHTML = ICON.chevron;
+      } else {
+        twisty.className = "tree-twisty empty";
+      }
+      row.appendChild(twisty);
+
+      const icon = document.createElement("span");
+      icon.className = "tree-icon " + (entry.isDirectory ? "folder" : "file");
+      icon.innerHTML = entry.isDirectory ? ICON.folder : ICON.file;
+      row.appendChild(icon);
+
+      const label = document.createElement("span");
+      label.className = "tree-label";
+      label.textContent = entry.name;
+      row.appendChild(label);
+      node.appendChild(row);
+
+      if (entry.isDirectory) {
+        const children = document.createElement("div");
+        children.className = "tree-children";
+        node.appendChild(children);
+        const isExpanded = expandedDirs.has(entry.path);
+        node.classList.toggle("expanded", isExpanded);
+        if (isExpanded) {
+          await renderDirectory(children, entry.path, depth + 1, token);
+          if (token !== treeToken) return;
+        }
+      } else if (isSamePath(entry.path, state.currentFilePath)) {
+        node.classList.add("active");
+      }
+      container.appendChild(node);
+    }
+  }
+
+  function markActiveTreeFile() {
+    $$(".tree-node", els.fileTree).forEach((node) => {
+      const isFile = node.dataset.dir !== "true";
+      node.classList.toggle("active", isFile && isSamePath(node.dataset.path, state.currentFilePath));
+    });
+  }
+
+  async function toggleDirectoryNode(node) {
+    const dirPath = node.dataset.path;
+    const children = $(".tree-children", node);
+    const depth = Number(node.dataset.depth || 0);
+    if (expandedDirs.has(dirPath)) {
+      expandedDirs.delete(dirPath);
+      node.classList.remove("expanded");
+      return;
+    }
+    expandedDirs.add(dirPath);
+    node.classList.add("expanded");
+    if (children && !children.dataset.loaded) {
+      children.innerHTML = "";
+      await renderDirectory(children, dirPath, depth + 1, treeToken);
+      children.dataset.loaded = "1";
+    }
+  }
+
+  function invalidatePathCache(targetPath) {
+    if (!targetPath) return;
+    const normalized = normalizeCompare(targetPath);
+    for (const key of Array.from(treeCache.keys())) {
+      if (normalizeCompare(key) === normalized) treeCache.delete(key);
+    }
+  }
+
+  function selectedTreeFolder() {
+    return state.rootFolder || "";
+  }
+
+  async function handleNewFile(parentDir) {
+    const targetParent = parentDir || selectedTreeFolder();
+    if (!targetParent) return;
+    const name = await showPrompt({
+      title: "新建 Markdown 文件",
+      label: "文件名",
+      value: "未命名.md",
+      placeholder: "例如：读书笔记.md",
+      confirmText: "创建",
+      validate: (value) => {
+        if (/[\\/:*?"<>|]/.test(value)) return '文件名不能包含 \\ / : * ? " < > |';
+        return "";
+      },
+    });
+    if (!name) return;
+    if (!(await confirmDiscardChanges())) return;
+    const fileName = /\.[^./\\]+$/.test(name) ? name : name + ".md";
+    try {
+      const title = stemName(fileName) || "未命名";
+      const result = await api.createFile(targetParent, fileName, `# ${title}\n\n`);
+      treeCache.delete(targetParent);
+      expandedDirs.add(targetParent);
+      await refreshTree();
+      await openFilePath(result.path, { skipConfirm: true });
+    } catch (error) {
+      showToast("创建失败：" + (error?.message || error), "error", 4000);
+    }
+  }
+
+  async function handleNewFolder(parentDir) {
+    const targetParent = parentDir || selectedTreeFolder();
+    if (!targetParent) return;
+    const name = await showPrompt({
+      title: "新建文件夹",
+      label: "文件夹名称",
+      value: "",
+      placeholder: "例如：项目资料",
+      confirmText: "创建",
+      validate: (value) => {
+        if (/[\\/:*?"<>|]/.test(value)) return '名称不能包含 \\ / : * ? " < > |';
+        return "";
+      },
+    });
+    if (!name) return;
+    try {
+      await api.createFolder(targetParent, name);
+      treeCache.delete(targetParent);
+      expandedDirs.add(targetParent);
+      await refreshTree();
+    } catch (error) {
+      showToast("创建失败：" + (error?.message || error), "error", 4000);
+    }
+  }
+
+  async function handleRename(targetPath) {
+    const oldName = baseName(targetPath);
+    const newName = await showPrompt({
+      title: "重命名",
+      label: "新名称",
+      value: oldName,
+      confirmText: "重命名",
+      validate: (value) => {
+        if (/[\\/:*?"<>|]/.test(value)) return '名称不能包含 \\ / : * ? " < > |';
+        return "";
+      },
+    });
+    if (!newName || newName === oldName) return;
+    try {
+      const result = await api.renameEntry(targetPath, newName);
+      const newPath = result.path;
+      const oldPrefix = normalizeCompare(targetPath);
+      const affectsCurrent = state.currentFilePath && isPathInside(targetPath, state.currentFilePath);
+      const affectsRoot = state.rootFolder && isPathInside(targetPath, state.rootFolder);
+
+      if (affectsCurrent) {
+        const suffix = state.currentFilePath.slice(targetPath.length).replace(/^[\\/]+/, "");
+        state.currentFilePath = suffix ? joinFsPath(newPath, suffix) : newPath;
+        setBaseForCurrentDocument();
+        addRecentFile(state.currentFilePath);
+      }
+      if (affectsRoot) {
+        const suffix = state.rootFolder.slice(targetPath.length).replace(/^[\\/]+/, "");
+        state.rootFolder = suffix ? joinFsPath(newPath, suffix) : newPath;
+        els.folderName.textContent = baseName(state.rootFolder);
+        els.folderName.title = state.rootFolder;
+      }
+      const remapSet = (set) => {
+        const mapped = new Set();
+        for (const item of set) {
+          if (isPathInside(targetPath, item)) {
+            const suffix = item.slice(targetPath.length).replace(/^[\\/]+/, "");
+            mapped.add(suffix ? joinFsPath(newPath, suffix) : newPath);
+          } else {
+            mapped.add(item);
+          }
+        }
+        return mapped;
+      };
+      const mappedExpanded = remapSet(expandedDirs);
+      expandedDirs.clear();
+      mappedExpanded.forEach((item) => expandedDirs.add(item));
+      if (affectsRoot || affectsCurrent) expandedDirs.add(state.rootFolder);
+
+      treeCache.clear();
+      refreshDocumentChrome();
+      await refreshTree({ clearCache: true });
+      if (oldPrefix) {
+        // Keep only the new current path in recents when a rename moved the open file.
+      }
+    } catch (error) {
+      showToast("重命名失败：" + (error?.message || error), "error", 4000);
+    }
+  }
+
+  async function handleTrash(targetPath) {
+    const name = baseName(targetPath);
+    const choice = await showChoices({
+      title: "移到回收站",
+      message: `确定要把“${name}”移到回收站吗？此操作可以在系统回收站中撤销。`,
+      buttons: [
+        { value: "delete", label: "移到回收站", danger: true },
+        { value: "cancel", label: "取消" },
+      ],
+      cancelValue: "cancel",
+    });
+    if (choice !== "delete") return;
+    try {
+      await api.trashEntry(targetPath);
+      if (state.currentFilePath && isPathInside(targetPath, state.currentFilePath)) {
+        await createDocumentWithContent("", { name: "未命名.md", skipConfirm: true });
+        setDirty(false);
+      }
+      if (state.rootFolder && isSamePath(targetPath, state.rootFolder)) {
+        state.rootFolder = null;
+        expandedDirs.clear();
+        treeCache.clear();
+        els.emptyFolder.hidden = false;
+        els.folderView.hidden = true;
+      } else {
+        const mapped = new Set();
+        for (const item of expandedDirs) {
+          if (!isPathInside(targetPath, item)) mapped.add(item);
+        }
+        expandedDirs.clear();
+        mapped.forEach((item) => expandedDirs.add(item));
+        treeCache.clear();
+        await refreshTree({ clearCache: true });
+      }
+      renderRecentFiles();
+    } catch (error) {
+      showToast("删除失败：" + (error?.message || error), "error", 4000);
+    }
+  }
+
+  function recentItemButton(filePath) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "recent-item";
+    button.title = filePath;
+    const icon = document.createElement("span");
+    icon.className = "tree-icon file";
+    icon.innerHTML = ICON.file;
+    const text = document.createElement("span");
+    text.className = "recent-text";
+    const name = document.createElement("span");
+    name.className = "recent-name";
+    name.textContent = baseName(filePath);
+    const pathLabel = document.createElement("span");
+    pathLabel.className = "recent-path";
+    pathLabel.textContent = dirName(filePath);
+    text.append(name, pathLabel);
+    button.append(icon, text);
+    button.addEventListener("click", () => openRecentFile(filePath));
+    return button;
+  }
+
+  function renderRecentFiles() {
+    els.recentList.innerHTML = "";
+    if (!state.recentFiles.length) {
+      const empty = document.createElement("div");
+      empty.className = "recent-empty";
+      empty.textContent = "还没有最近文件。打开或保存文档后会显示在这里。";
+      els.recentList.appendChild(empty);
+      return;
+    }
+    state.recentFiles.slice(0, 8).forEach((filePath) => {
+      els.recentList.appendChild(recentItemButton(filePath));
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Find and replace                                                 */
+  /* ---------------------------------------------------------------- */
+
+  function findRoot() {
+    if (!editor) return null;
+    const mode = editor.getCurrentMode();
+    if (mode === "sv") return editor.vditor.sv.element;
+    if (mode === "wysiwyg") return editor.vditor.wysiwyg.element;
+    return editor.vditor.ir.element;
+  }
+
+  function buildFindRegex(query, { regex = false, caseSensitive = false } = {}) {
+    const source = regex ? query : escapeRegExp(query);
+    return new RegExp(source, "g" + (caseSensitive ? "" : "i"));
+  }
+
+  function isNodeVisibleInRoot(node, root) {
+    let element = node.parentElement;
+    while (element && element !== root) {
+      const style = window.getComputedStyle(element);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+      element = element.parentElement;
+    }
+    return true;
+  }
+
+  function collectFindMatches(query, { regex = false, caseSensitive = false } = {}) {
+    const root = findRoot();
+    if (!root || !query) return { matches: [], rootType: null, error: false };
+    let pattern;
+    try {
+      pattern = buildFindRegex(query, { regex, caseSensitive });
+    } catch {
+      return { matches: [], rootType: null, error: true };
+    }
+
+    if (root.tagName === "TEXTAREA") {
+      const matches = [];
+      let match;
+      pattern.lastIndex = 0;
+      while ((match = pattern.exec(root.value))) {
+        if (!match[0]) {
+          pattern.lastIndex += 1;
+          continue;
+        }
+        matches.push({ start: match.index, end: match.index + match[0].length, text: match[0] });
+      }
+      return { matches, rootType: "sv", error: false };
+    }
+
+    const matches = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.length) return NodeFilter.FILTER_REJECT;
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        if (parent.closest(".vditor-ir__marker, .vditor-ir__marker--pre, .vditor-ir__marker--post, .vditor-wysiwyg__pre, .vditor-wysiwyg__post, .vditor-copy, script, style")) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!isNodeVisibleInRoot(node, root)) continue;
+      const text = node.nodeValue;
+      pattern.lastIndex = 0;
+      let match;
+      while ((match = pattern.exec(text))) {
+        if (!match[0]) {
+          pattern.lastIndex += 1;
+          continue;
+        }
+        try {
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          matches.push({ range, text: match[0] });
+        } catch {
+          // Ignore stale text nodes.
+        }
+      }
+    }
+    return { matches, rootType: "dom", error: false };
+  }
+
+  function findScrollContainer(node) {
+    let current = node;
+    while (current) {
+      const style = window.getComputedStyle(current);
+      if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight + 1) return current;
+      current = current.parentElement;
+    }
+    return null;
+  }
+
+  function scrollRangeIntoView(range, root) {
+    const container = findScrollContainer(root);
+    if (!container) {
+      const element = range.startContainer.parentElement;
+      if (element) element.scrollIntoView({ block: "center", inline: "nearest" });
+      return;
+    }
+    const rect = range.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    if (rect.top < containerRect.top + 48 || rect.bottom > containerRect.bottom - 48) {
+      container.scrollTop += rect.top - containerRect.top - container.clientHeight / 2;
+    }
+  }
+
+  function updateFindCount() {
+    if (state.find.error) {
+      els.findCount.textContent = "无效正则";
+      els.findInput.classList.add("invalid");
+      return;
+    }
+    els.findInput.classList.remove("invalid");
+    if (!state.find.matches.length) {
+      els.findCount.textContent = "0/0";
+    } else {
+      els.findCount.textContent = `${state.find.current + 1}/${state.find.matches.length}`;
+    }
+  }
+
+  function applyFindMatch(index, { scroll = true } = {}) {
+    const current = state.find.matches[index];
+    if (!current) return;
+    const root = findRoot();
+    if (!root) return;
+    if (current.range) {
+      const selection = window.getSelection();
+      if (!selection) return;
+      selection.removeAllRanges();
+      selection.addRange(current.range);
+      if (scroll) scrollRangeIntoView(current.range, root);
+    } else if (root.tagName === "TEXTAREA") {
+      root.setSelectionRange(current.start, current.end);
+      if (scroll) scrollTextareaToPosition(root, current.start);
+    }
+  }
+
+  function recomputeFind({ keepCurrent = false, select = true } = {}) {
+    const query = els.findInput.value;
+    state.find.query = query;
+    state.find.caseSensitive = els.findCase.getAttribute("aria-pressed") === "true";
+    state.find.regex = els.findRegex.getAttribute("aria-pressed") === "true";
+    if (!query) {
+      state.find.matches = [];
+      state.find.current = -1;
+      state.find.error = false;
+      updateFindCount();
+      return;
+    }
+    const result = collectFindMatches(query, {
+      regex: state.find.regex,
+      caseSensitive: state.find.caseSensitive,
+    });
+    state.find.matches = result.matches;
+    state.find.error = result.error;
+    state.find.rootType = result.rootType;
+    let nextIndex = 0;
+    if (keepCurrent && state.find.matches.length) {
+      nextIndex = Math.min(Math.max(state.find.current, 0), state.find.matches.length - 1);
+    }
+    state.find.current = state.find.matches.length ? nextIndex : -1;
+    updateFindCount();
+    if (select && state.find.current >= 0) applyFindMatch(state.find.current);
+  }
+
+  function scheduleFindRefresh() {
+    if (!state.findOpen) return;
+    window.clearTimeout(findRefreshTimer);
+    findRefreshTimer = window.setTimeout(() => recomputeFind({ keepCurrent: true, select: false }), 180);
+  }
+
+  function openFindBar(replace = false) {
+    state.findOpen = true;
+    els.findbar.hidden = false;
+    els.replaceRow.hidden = !replace;
+    els.findExpand.setAttribute("aria-pressed", String(replace));
+    const selected = readEditorSelection().replace(/\s+/g, " ").trim();
+    if (selected && selected.length <= 100 && document.activeElement !== els.findInput) {
+      els.findInput.value = selected;
+    }
+    window.requestAnimationFrame(() => {
+      const target = replace ? els.replaceInput : els.findInput;
+      target.focus();
+      if (!replace) els.findInput.select();
+    });
+    if (els.findInput.value.trim()) recomputeFind();
+    else updateFindCount();
+  }
+
+  function closeFindBar({ focusEditor: shouldFocus = true } = {}) {
+    if (!state.findOpen && els.findbar.hidden) return;
+    state.findOpen = false;
+    els.findbar.hidden = true;
+    window.clearTimeout(findRefreshTimer);
+    state.find.matches = [];
+    state.find.current = -1;
+    if (shouldFocus) focusEditor();
+  }
+
+  function findNext(direction) {
+    if (!state.findOpen) {
+      openFindBar(false);
+      return;
+    }
+    if (!els.findInput.value.trim()) return;
+    recomputeFind({ keepCurrent: true, select: false });
+    if (!state.find.matches.length) {
+      applyFindMatch(-1);
+      return;
+    }
+    let next = state.find.current + (direction < 0 ? -1 : 1);
+    if (next >= state.find.matches.length) next = 0;
+    if (next < 0) next = state.find.matches.length - 1;
+    state.find.current = next;
+    updateFindCount();
+    applyFindMatch(next);
+  }
+
+  function replaceCurrentMatch() {
+    if (!els.findInput.value.trim()) return;
+    recomputeFind({ keepCurrent: true, select: false });
+    if (state.find.error) {
+      showToast("正则表达式无效", "error");
+      return;
+    }
+    if (!state.find.matches.length) {
+      showToast("未找到匹配项", "info", 1500);
+      return;
+    }
+    const replacement = els.replaceInput.value;
+    const current = state.find.matches[state.find.current];
+    const root = findRoot();
+    if (!root || !current) return;
+    const oldIndex = state.find.current;
+
+    if (current.range) {
+      if (!root.isContentEditable) return;
+      root.focus();
+      applyFindMatch(oldIndex, { scroll: false });
+      editor.updateValue(escapeHtml(replacement).replace(/\n/g, "<br>"));
+    } else {
+      root.focus();
+      root.setRangeText(replacement, current.start, current.end, "select");
+      root.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    markDirtyForProgrammaticEdit(450);
+    window.setTimeout(() => {
+      recomputeFind({ keepCurrent: true, select: true });
+    }, 180);
+  }
+
+  function replaceAllMatches() {
+    const query = els.findInput.value;
+    if (!query) return;
+    const replacement = els.replaceInput.value;
+    const regex = state.find.regex;
+    const caseSensitive = els.findCase.getAttribute("aria-pressed") === "true";
+    let pattern;
+    try {
+      pattern = buildFindRegex(query, { regex, caseSensitive });
+    } catch {
+      showToast("正则表达式无效", "error");
+      return;
+    }
+    const markdown = editor.getValue();
+    pattern.lastIndex = 0;
+    let count = 0;
+    let match;
+    while ((match = pattern.exec(markdown))) {
+      if (!match[0]) {
+        pattern.lastIndex += 1;
+        continue;
+      }
+      count += 1;
+    }
+    if (!count) {
+      showToast("未找到匹配项", "info", 1500);
+      return;
+    }
+    let nextValue;
+    if (regex) {
+      nextValue = markdown.replace(pattern, replacement);
+    } else {
+      pattern.lastIndex = 0;
+      nextValue = markdown.replace(pattern, () => replacement);
+    }
+    if (nextValue === markdown) {
+      showToast("没有发生替换", "info", 1500);
+      return;
+    }
+    setSuppressed(() => {
+      editor.setValue(nextValue, false);
+    });
+    state.find.matches = [];
+    state.find.current = -1;
+    markDirtyForProgrammaticEdit(450);
+    window.setTimeout(() => recomputeFind({ keepCurrent: false, select: true }), 160);
+    showToast(`已替换 ${count} 处`, "success", 1600);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Editing mode                                                     */
+  /* ---------------------------------------------------------------- */
+
+  function readUiMode() {
+    if (!editor) return "ir";
+    const mode = editor.getCurrentMode();
+    if (mode === "sv") return editor.vditor.options.preview.mode === "both" ? "split" : "source";
+    return mode === "wysiwyg" ? "wysiwyg" : "ir";
+  }
+
+  function updateModeUI() {
+    if (!editor) return;
+    const mode = readUiMode();
+    state.mode = mode;
+    $$("button[data-mode]", els.modeSwitch).forEach((button) => {
+      button.classList.toggle("active", button.dataset.mode === mode);
+    });
+    updateCursorStatus();
+  }
+
+  function triggerHiddenMode(mode) {
+    const tools = editor.vditor.toolbar && editor.vditor.toolbar.elements;
+    const menu = tools && tools["edit-mode"];
+    if (!menu) return false;
+    const button = menu.querySelector(`button[data-mode="${mode}"]`);
+    if (!button) return false;
+    button.click();
+    return true;
+  }
+
+  async function setMode(mode) {
+    if (!editor || !["ir", "source", "split"].includes(mode)) return;
+    const current = editor.getCurrentMode();
+    const desiredPreviewMode = mode === "split" ? "both" : "editor";
+
+    if (mode === "ir") {
+      if (current !== "ir") triggerHiddenMode("ir");
+    } else if (current !== "sv") {
+      editor.vditor.options.preview.mode = desiredPreviewMode;
+      triggerHiddenMode("sv");
+      if (mode === "split") {
+        window.setTimeout(() => editor.renderPreview(), 30);
+      }
+    } else {
+      editor.setPreviewMode(desiredPreviewMode);
+    }
+
+    if (mode !== "ir") {
+      window.clearTimeout(findRefreshTimer);
+    }
+    window.setTimeout(() => {
+      updateModeUI();
+      clearFocusDim();
+      if (state.settings.focusMode) scheduleFocusDim();
+      if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
+      updateCursorStatus();
+    }, 80);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Insert helpers and links                                         */
+  /* ---------------------------------------------------------------- */
+
+  function afterProgrammaticInsert() {
+    markDirtyForProgrammaticEdit(600);
+    focusEditor();
+    if (state.findOpen) scheduleFindRefresh();
+  }
+
+  function insertMathBlock() {
+    if (!editor) return;
+    editor.insertMD("\n\n$$\nE = mc^2\n$$\n\n");
+    afterProgrammaticInsert();
+  }
+
+  function insertMermaidBlock() {
+    if (!editor) return;
+    editor.insertMD("\n\n```mermaid\ngraph TD\n  A[开始] --> B[结束]\n```\n\n");
+    afterProgrammaticInsert();
+  }
+
+  async function insertImageFlow() {
+    if (!editor) return;
+    if (!state.currentFilePath) {
+      const choice = await showChoices({
+        title: "插入图片",
+        message: "请先保存当前文档。插入的图片会复制到文档旁的 assets 文件夹，并以相对路径写入 Markdown。",
+        buttons: [
+          { value: "save", label: "先保存文档", primary: true },
+          { value: "cancel", label: "取消" },
+        ],
+        cancelValue: "cancel",
+      });
+      if (choice !== "save") return;
+      const saved = await saveDocument();
+      if (!saved) return;
+    }
+    const sourcePath = await api.pickImage();
+    if (!sourcePath) return;
+    try {
+      const baseDir = dirName(state.currentFilePath);
+      const imported = await api.importImage(sourcePath, baseDir);
+      const alt = String(imported.alt || "图片").replace(/[\[\]\r\n]/g, " ").trim() || "图片";
+      const markdown = `![${alt}](${imported.relativePath})`;
+      editor.insertMD("\n\n" + markdown + "\n\n");
+      afterProgrammaticInsert();
+      showToast("图片已复制到 assets 文件夹", "success", 1800);
+    } catch (error) {
+      showToast("插入图片失败：" + (error?.message || error), "error", 4500);
+    }
+  }
+
+  function onEditorContextMenu(event) {
+    const target = event.target;
+    if (target.closest(".vditor-toolbar") || target.closest(".vditor-panel") || target.closest(".vditor-hint")) return;
+    event.preventDefault();
+    if (api.showEditContextMenu) api.showEditContextMenu().catch(() => {});
+  }
+
+  async function openLink(href) {
+    if (!href) return;
+    if (href.startsWith("#")) return;
+    let localPath = null;
+    if (href.startsWith("doc://")) {
+      localPath = docUrlToFsPath(href);
+    } else if (href.startsWith("file:")) {
+      localPath = pathFromDocOrFs(href);
+    } else if (href.startsWith("app://")) {
+      return;
+    } else if (/^(https?:|mailto:)/i.test(href)) {
+      try {
+        await api.openExternal(href);
+      } catch (error) {
+        showToast("无法打开链接：" + (error?.message || error), "error", 4000);
+      }
+      return;
+    } else if (/^[a-zA-Z]:[\\/]/.test(href)) {
+      localPath = href;
+    }
+
+    if (localPath) {
+      if (isMarkdownFilename(localPath)) {
+        await openFilePath(localPath);
+      } else {
+        try {
+          await api.openPath(localPath);
+        } catch (error) {
+          showToast("无法打开文件：" + (error?.message || error), "error", 4000);
+        }
+      }
+    }
+  }
+
+  function onEditorClick(event) {
+    if (event.button !== undefined && event.button !== 0 && event.type === "click") return;
+    const anchor = event.target.closest ? event.target.closest("a") : null;
+    if (!anchor) return;
+    if (anchor.closest(".vditor-toolbar") || anchor.closest(".vditor-panel")) return;
+    const inPreview = !!anchor.closest(".vditor-preview");
+    const modified = event.ctrlKey || event.metaKey || event.altKey;
+    const isMiddle = event.type === "auxclick" && event.button === 1;
+    if (!inPreview && !modified && !isMiddle) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const href = anchor.getAttribute("href");
+    if (!href || href.startsWith("#")) return;
+    openLink(anchor.href || href);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Export                                                           */
+  /* ---------------------------------------------------------------- */
+
+  async function waitForArticleReady(container) {
+    const started = Date.now();
+    while (Date.now() - started < 9000) {
+      const mermaids = Array.from(container.querySelectorAll(".language-mermaid, .mermaid"));
+      const unprocessed = mermaids.filter((node) => node.getAttribute("data-processed") !== "true");
+      if (!unprocessed.length) break;
+      await sleep(100);
+    }
+    await sleep(250);
+  }
+
+  async function renderArticleHtml() {
+    const markdown = editor.getValue();
+    const spec = themeSpec();
+    const container = document.createElement("div");
+    container.className = "vditor-reset";
+    container.style.cssText = "position:absolute;left:-100000px;top:0;width:900px;visibility:hidden;pointer-events:none;";
+    document.body.appendChild(container);
+    try {
+      await Vditor.preview(container, markdown, {
+        mode: spec.mode,
+        lang: "zh_CN",
+        icon: "ant",
+        cdn: VENDOR_CDN,
+        theme: {
+          current: spec.contentTheme,
+          path: VENDOR_CDN + "/dist/css/content-theme",
+        },
+        hljs: {
+          enable: true,
+          lineNumber: false,
+          style: spec.codeTheme,
+        },
+        math: {
+          engine: "KaTeX",
+          inlineDigit: true,
+        },
+        markdown: { ...MARKDOWN_CONFIG },
+        render: { media: { enable: false } },
+        anchor: 0,
+      });
+      await waitForArticleReady(container);
+      // The preview's code copy buttons are editor chrome, not document content.
+      container.querySelectorAll(".vditor-copy").forEach((node) => node.remove());
+      return container.innerHTML;
+    } finally {
+      container.remove();
+    }
+  }
+
+  async function exportDocument(kind, { targetPath = null, silent = false } = {}) {
+    if (!editor || state.busyExport) return { canceled: true };
+    state.busyExport = true;
+    try {
+      if (!silent) showToast(kind === "pdf" ? "正在生成 PDF…" : "正在生成 HTML…", "info", 1800);
+      const html = await renderArticleHtml();
+      const baseDir = state.currentFilePath ? dirName(state.currentFilePath) : state.rootFolder || "";
+      const title = docTitleName();
+      let defaultPath;
+      if (state.currentFilePath) {
+        defaultPath = replaceExtension(state.currentFilePath, "." + kind);
+      } else if (state.rootFolder) {
+        defaultPath = joinFsPath(state.rootFolder, title + "." + kind);
+      }
+      const args = {
+        html,
+        baseDir,
+        title,
+        theme: state.settings.theme,
+        defaultPath,
+      };
+      if (targetPath) args.targetPath = targetPath;
+      const result = kind === "pdf" ? await api.exportPdf(args) : await api.exportHtml(args);
+      if (result && !result.canceled) {
+        if (!silent) showToast("已导出 " + baseName(result.path), "success", 2400);
+      }
+      return result || { canceled: true };
+    } catch (error) {
+      console.error(error);
+      showToast("导出失败：" + (error?.message || error), "error", 6000);
+      return { canceled: false, error: String(error) };
+    } finally {
+      state.busyExport = false;
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Settings modal                                                   */
+  /* ---------------------------------------------------------------- */
+
+  function syncSettingsModal() {
+    updateSettingsControls();
+  }
+
+  function openSettings() {
+    syncSettingsModal();
+    els.settingsModal.hidden = false;
+  }
+
+  function closeSettings() {
+    if (els.settingsModal.hidden) return;
+    els.settingsModal.hidden = true;
+    focusEditor();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Commands                                                         */
+  /* ---------------------------------------------------------------- */
+
+  function triggerToolbar(name) {
+    if (!editor) return;
+    const tools = editor.vditor.toolbar && editor.vditor.toolbar.elements;
+    const tool = tools && tools[name];
+    if (!tool) return;
+    const button = tool.querySelector("button");
+    if (button) button.click();
+  }
+
+  async function handleCommand(payload) {
+    if (!payload || !payload.command) return;
+    const { command } = payload;
+    const value = payload.payload;
+    const active = document.activeElement;
+    const activeIsInput = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA") && !els.editor.contains(active);
+
+    switch (command) {
+      case "new":
+        await newDocument();
+        break;
+      case "open":
+        await openFileDialog();
+        break;
+      case "open-folder":
+        await openFolderDialog();
+        break;
+      case "save":
+        await saveDocument();
+        break;
+      case "save-as":
+        await saveDocument({ saveAs: true });
+        break;
+      case "save-and-close":
+        if (await saveDocument({ silent: true, forClose: true })) await api.forceClose();
+        break;
+      case "export-html":
+        await exportDocument("html");
+        break;
+      case "export-pdf":
+        await exportDocument("pdf");
+        break;
+      case "open-recent":
+        if (value) await openRecentFile(value);
+        break;
+      case "undo":
+      case "redo":
+        if (activeIsInput) {
+          document.execCommand(command);
+        } else {
+          triggerToolbar(command);
+        }
+        break;
+      case "find":
+        openFindBar(false);
+        break;
+      case "replace":
+        openFindBar(true);
+        break;
+      case "find-next":
+        findNext(1);
+        break;
+      case "find-prev":
+        findNext(-1);
+        break;
+      case "mode-ir":
+        await setMode("ir");
+        break;
+      case "mode-source":
+        await setMode("source");
+        break;
+      case "mode-split":
+        await setMode("split");
+        break;
+      case "toggle-sidebar":
+        toggleSidebar();
+        break;
+      case "toggle-focus":
+        applyFocusMode(!state.settings.focusMode);
+        break;
+      case "toggle-typewriter":
+        applyTypewriterMode(!state.settings.typewriterMode);
+        break;
+      case "theme":
+        if (value) applyTheme(value);
+        break;
+      case "settings":
+        openSettings();
+        break;
+      case "welcome":
+        await newDocument({ welcome: true });
+        break;
+      case "shortcuts":
+        showShortcuts();
+        break;
+      case "about":
+        showAbout();
+        break;
+      default:
+        break;
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Event wiring                                                     */
+  /* ---------------------------------------------------------------- */
+
+  function bindEvents() {
+    els.sidebarToggle.addEventListener("click", () => toggleSidebar());
+    els.btnOpen.addEventListener("click", () => openFileDialog());
+    els.btnSave.addEventListener("click", () => saveDocument());
+    els.btnSettings.addEventListener("click", () => openSettings());
+    els.btnChooseFolder.addEventListener("click", () => openFolderDialog());
+    els.btnNewFile.addEventListener("click", () => handleNewFile(state.rootFolder));
+    els.btnNewFolder.addEventListener("click", () => handleNewFolder(state.rootFolder));
+    els.btnRefreshTree.addEventListener("click", async () => {
+      treeCache.clear();
+      await refreshTree({ clearCache: true });
+      markActiveTreeFile();
+    });
+    els.tabFiles.addEventListener("click", () => setSidebarTab("files"));
+    els.tabOutline.addEventListener("click", () => setSidebarTab("outline"));
+    els.btnClearRecent.addEventListener("click", async () => {
+      await api.clearRecent();
+      state.recentFiles = [];
+      renderRecentFiles();
+    });
+
+    els.btnExport.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = els.exportMenu.hidden;
+      els.exportMenu.hidden = !willOpen;
+      els.btnExport.setAttribute("aria-expanded", String(willOpen));
+    });
+    $$("*[data-export]", els.exportMenu).forEach((button) => {
+      button.addEventListener("click", () => {
+        hideExportMenu();
+        exportDocument(button.dataset.export);
+      });
+    });
+    document.addEventListener("mousedown", (event) => {
+      if (!els.exportMenu.hidden && !event.target.closest(".menu-anchor")) hideExportMenu();
+      if (!els.contextMenu.hidden && !els.contextMenu.contains(event.target)) hideContextMenu();
+    });
+
+    els.modeSwitch.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-mode]");
+      if (button) setMode(button.dataset.mode);
+    });
+    els.btnFocus.addEventListener("click", () => applyFocusMode(!state.settings.focusMode));
+    els.btnTypewriter.addEventListener("click", () => applyTypewriterMode(!state.settings.typewriterMode));
+    els.btnTheme.addEventListener("click", () => {
+      const order = ["light", "dark", "sepia"];
+      const next = order[(order.indexOf(state.settings.theme) + 1) % order.length];
+      applyTheme(next);
+      const labels = { light: "浅色主题", dark: "深色主题", sepia: "护眼主题" };
+      showToast(labels[next], "info", 1200);
+    });
+
+    els.fileTree.addEventListener("click", async (event) => {
+      const row = event.target.closest(".tree-row");
+      if (!row) return;
+      const node = row.closest(".tree-node");
+      if (!node) return;
+      if (node.dataset.dir === "true") {
+        await toggleDirectoryNode(node);
+      } else {
+        await openFilePath(node.dataset.path);
+      }
+    });
+    els.fileTree.addEventListener("contextmenu", (event) => {
+      const row = event.target.closest(".tree-row");
+      if (!row) return;
+      const node = row.closest(".tree-node");
+      if (!node) return;
+      event.preventDefault();
+      const targetPath = node.dataset.path;
+      const isDir = node.dataset.dir === "true";
+      const items = [];
+      if (isDir) {
+        items.push({ label: "新建 Markdown 文件", action: () => handleNewFile(targetPath) });
+        items.push({ label: "新建文件夹", action: () => handleNewFolder(targetPath) });
+        items.push({ separator: true });
+      } else {
+        items.push({ label: "打开", action: () => openFilePath(targetPath) });
+        items.push({ separator: true });
+      }
+      items.push({ label: "重命名", action: () => handleRename(targetPath) });
+      items.push({ label: "在资源管理器中显示", action: () => api.revealEntry(targetPath).catch(() => {}) });
+      items.push({ separator: true });
+      items.push({ label: "移到回收站", action: () => handleTrash(targetPath), danger: true });
+      showContextMenu(event.clientX, event.clientY, items);
+    });
+
+    els.outlineList.addEventListener("click", (event) => {
+      const button = event.target.closest(".outline-item");
+      if (!button) return;
+      jumpToHeading(Number(button.dataset.headingIndex));
+    });
+
+    els.findInput.addEventListener("input", () => {
+      window.clearTimeout(findRefreshTimer);
+      findRefreshTimer = window.setTimeout(() => recomputeFind({ keepCurrent: false, select: true }), 140);
+    });
+    els.findInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        findNext(event.shiftKey ? -1 : 1);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeFindBar();
+      }
+    });
+    els.replaceInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        replaceCurrentMatch();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeFindBar();
+      }
+    });
+    els.findNext.addEventListener("click", () => findNext(1));
+    els.findPrev.addEventListener("click", () => findNext(-1));
+    els.findClose.addEventListener("click", () => closeFindBar());
+    els.findCase.addEventListener("click", () => {
+      els.findCase.setAttribute("aria-pressed", els.findCase.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      recomputeFind({ keepCurrent: false, select: true });
+    });
+    els.findRegex.addEventListener("click", () => {
+      els.findRegex.setAttribute("aria-pressed", els.findRegex.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      recomputeFind({ keepCurrent: false, select: true });
+    });
+    els.findExpand.addEventListener("click", () => {
+      const willOpen = els.replaceRow.hidden;
+      els.replaceRow.hidden = !willOpen;
+      els.findExpand.setAttribute("aria-pressed", String(willOpen));
+      if (willOpen) {
+        els.replaceInput.focus();
+        els.replaceInput.select();
+      }
+    });
+    els.replaceOne.addEventListener("click", resolveReplaceClick);
+    els.replaceAll.addEventListener("click", replaceAllMatches);
+
+    els.settingsCloseX.addEventListener("click", closeSettings);
+    els.settingsDone.addEventListener("click", closeSettings);
+    els.settingsModal.addEventListener("mousedown", (event) => {
+      if (event.target === els.settingsModal) closeSettings();
+    });
+    els.themeChoices.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-theme-choice]");
+      if (!button) return;
+      applyTheme(button.dataset.themeChoice);
+      updateSettingsControls();
+    });
+    els.setFontSize.addEventListener("input", () => {
+      state.settings.fontSize = Number(els.setFontSize.value);
+      els.outFontSize.textContent = state.settings.fontSize + "px";
+      applyTypography({ persist: false });
+    });
+    els.setFontSize.addEventListener("change", () => applyTypography());
+    els.setEditorWidth.addEventListener("input", () => {
+      state.settings.editorWidth = Number(els.setEditorWidth.value);
+      els.outEditorWidth.textContent = state.settings.editorWidth + "px";
+      applyTypography({ persist: false });
+    });
+    els.setEditorWidth.addEventListener("change", () => applyTypography());
+    els.setAutosave.addEventListener("change", () => {
+      state.settings.autoSave = els.setAutosave.checked;
+      api.updateSettings({ autoSave: state.settings.autoSave }).catch(() => {});
+    });
+    els.setFocus.addEventListener("change", () => {
+      applyFocusMode(els.setFocus.checked);
+    });
+    els.setTypewriter.addEventListener("change", () => {
+      applyTypewriterMode(els.setTypewriter.checked);
+    });
+    els.settingsReset.addEventListener("click", () => {
+      state.settings = { ...DEFAULT_SETTINGS };
+      applyAllSettings({ persist: true });
+      updateSettingsControls();
+    });
+    els.settingsModal.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeSettings();
+      }
+    });
+
+    document.addEventListener("contextmenu", (event) => {
+      if (!els.contextMenu.hidden && !els.contextMenu.contains(event.target)) hideContextMenu();
+    });
+    document.addEventListener("selectionchange", () => {
+      if (state.settings.focusMode) scheduleFocusDim();
+      updateCursorStatus();
+    });
+    window.addEventListener("resize", () => {
+      if (!editor) return;
+      if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
+    });
+    window.addEventListener("keyup", (event) => {
+      if (event.key === "F8" || event.key === "F9" || event.key.startsWith("F")) return;
+      window.setTimeout(updateModeUI, 0);
+    });
+    window.addEventListener("focus", () => {
+      if (state.findOpen) scheduleFindRefresh();
+    });
+
+    // Renderer-side fallback for the most important accelerators. Native menus
+    // consume these keys in normal use; this also keeps them working in embedded
+    // webviews and automated UI tests where menu accelerators are not delivered.
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.defaultPrevented || event.repeat) return;
+        if (activeDialog || !els.settingsModal.hidden) return;
+        const ctrl = event.ctrlKey || event.metaKey;
+        const alt = event.altKey;
+        const shift = event.shiftKey;
+        const key = String(event.key || "").toLowerCase();
+        let command = null;
+
+        if (ctrl && !alt) {
+          if (shift) {
+            if (key === "o") command = "open-folder";
+            else if (key === "s") command = "save-as";
+            else if (key === "e") command = "export-html";
+            else if (key === "l") command = "toggle-sidebar";
+          } else {
+            if (key === "n") command = "new";
+            else if (key === "o") command = "open";
+            else if (key === "s") command = "save";
+            else if (key === "f") command = "find";
+            else if (key === "h") command = "replace";
+            else if (key === ",") command = "settings";
+          }
+        } else if (ctrl && alt && !shift) {
+          if (key === "1") command = "mode-ir";
+          else if (key === "2") command = "mode-source";
+          else if (key === "3") command = "mode-split";
+          else if (key === "p") command = "export-pdf";
+        } else if (!ctrl && !alt) {
+          if (shift && key === "f3") command = "find-prev";
+          else if (!shift && key === "f3") command = "find-next";
+          else if (!shift && key === "f8") command = "toggle-focus";
+          else if (!shift && key === "f9") command = "toggle-typewriter";
+        }
+
+        if (command) {
+          event.preventDefault();
+          event.stopPropagation();
+          handleCommand({ command });
+        }
+      },
+      true
+    );
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (!els.contextMenu.hidden) {
+        hideContextMenu();
+        return;
+      }
+      if (!els.exportMenu.hidden) {
+        hideExportMenu();
+        return;
+      }
+      if (!els.settingsModal.hidden) {
+        closeSettings();
+        return;
+      }
+      if (activeDialog) return;
+      if (state.findOpen) {
+        closeFindBar();
+      }
+    });
+  }
+
+  // The replace-one button can be used while the find input still has focus; this
+  // wrapper keeps the source selection intact and avoids a second implementation.
+  async function resolveReplaceClick() {
+    replaceCurrentMatch();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Auto save and startup                                            */
+  /* ---------------------------------------------------------------- */
+
+  function startAutoSave() {
+    window.setInterval(async () => {
+      if (!state.settings.autoSave) return;
+      if (!state.currentFilePath || !state.dirty || state.saving) return;
+      await saveDocument({ silent: true });
+    }, 20000);
+  }
+
+  async function init() {
+    bindEvents();
+    api.onCommand(handleCommand);
+    api.onRecentChanged((files) => {
+      state.recentFiles = Array.isArray(files) ? files : [];
+      renderRecentFiles();
+    });
+
+    let info = {};
+    try {
+      info = await api.getInitialState();
+    } catch (error) {
+      console.error(error);
+    }
+    state.initialInfo = info;
+    state.lastFolder = info.lastFolder || null;
+    state.recentFiles = Array.isArray(info.recentFiles) ? info.recentFiles : [];
+    state.settings = { ...DEFAULT_SETTINGS, ...(info.settings || {}) };
+    state.version = info.version || "0.1.0";
+
+    document.documentElement.dataset.theme = state.settings.theme;
+    applyTypography({ persist: false });
+    applyAllSettings({ persist: false });
+    syncSettingsModal();
+    renderRecentFiles();
+    setSidebarTab("files");
+    initEditor();
+    startAutoSave();
+
+    if (info.isTest) {
+      window.__appTest = {
+        getState: () => ({
+          currentFilePath: state.currentFilePath,
+          dirty: state.dirty,
+          mode: state.mode,
+          dirtyState: state.dirty,
+          settings: { ...state.settings },
+          lineCount: editor ? editor.getValue().split("\n").length : 0,
+          markdown: editor ? editor.getValue() : "",
+          savedContent: state.savedContent,
+          headings: state.headings.map((item) => ({ ...item })),
+          htmlReady: !!editor,
+        }),
+        openFile: (filePath) => openFilePath(filePath, { skipConfirm: true, silent: true }),
+        openFolder: (folder) => openFolder(folder, { silent: true }),
+        save: (saveAs = false) => saveDocument({ saveAs, silent: true }),
+        newDocument: (options = {}) => newDocument(options),
+        setMode,
+        setTheme: (theme) => applyTheme(theme),
+        exportDocument: (kind, targetPath) => exportDocument(kind, { targetPath, silent: true }),
+        renderArticleHtml,
+        openFind: (replace = false) => openFindBar(replace),
+        findNext,
+      };
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,128 @@
+# App Typora
+
+一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
+
+> 本项目是独立实现，不是 Typora 官方的替代品或源码移植。Typora 是 Typora 官方团队的商业产品；本项目与官方无关。
+
+GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
+
+![App Typora 主界面](docs/mockups/screenshot.png)
+
+## 能做什么
+
+- **即时渲染**：类似 Typora 的 Live Preview，在当前光标处直接看到排版结果。
+- **三种工作视图**：即时渲染、源代码模式、分屏预览，随时切换。
+- **文件与文件夹**：打开 Markdown、打开文件夹、新建文件/文件夹、重命名、移到回收站、在资源管理器中显示。
+- **大纲**：侧栏列出标题层级，点击跳转。
+- **Markdown**：GFM、表格、任务列表、代码高亮、脚注、Front Matter、行内与块级公式、Mermaid 流程图。
+- **公式与图表**：本地 KaTeX 与 Mermaid，无需联网。
+- **图片**：工具栏插入图片并复制到文档旁的 `assets/` 目录，以相对路径写入。
+- **查找与替换**：区分大小写、正则、替换当前匹配、全部替换。
+- **主题**：浅色、深色、护眼；可调字号和正文宽度。
+- **专注工具**：打字机模式（当前行居中）与聚焦模式（淡化其他段落）。
+- **导出**：单文件 HTML 与 A4 PDF，保留公式、图表和本地图片。
+- **本地保存**：直接读写磁盘上的 Markdown 文件，保留 LF/CRLF 与 UTF-8 BOM；支持最近文件和可选的自动保存。
+
+更完整的 Typora 能力拆解、逐项对照和已知差异见 [Typora 功能研究与实现对照](docs/typora-feature-study.md)；同类项目和后续功能规划见 [竞品矩阵](docs/competitor-matrix.md) 与 [文档索引](docs/README.md)。
+
+## 获取与运行
+
+### 直接使用打包版
+
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/`；无需安装，也无需额外的 Node.js 环境。
+
+- 系统：Windows 10/11 x64
+- 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
+- 这是一个免安装的便携版；如系统提示未知发布者，这是未签名的本地构建，不是应用内购买或联网验证。
+
+### 从源码运行
+
+需要 Node.js 22.12 或更高版本，以及 pnpm 11。
+
+```powershell
+pnpm install
+pnpm start
+```
+
+如果安装阶段 Electron 二进制没有自动下载，可以显式执行：
+
+```powershell
+node node_modules/electron/install.js
+```
+
+构建 Windows 便携包：
+
+```powershell
+pnpm package
+```
+
+产物会写入工作区的 `data/app-typora/release/`：
+
+- `AppTypora-win32-x64/AppTypora.exe`
+- `App-Typora-<版本>-win-x64.zip`
+
+运行自动化测试：
+
+```powershell
+pnpm test
+```
+
+测试使用 Playwright 驱动真实 Electron 进程；当前覆盖即时渲染、源码/分屏切换、文件树、查找替换、编辑保存、图片/公式插入、主题、聚焦/打字机、宽度设置、HTML/PDF 导出等路径，并且可以用环境变量 `APPTYPORA_TEST_EXE` 指向打包后的可执行文件再跑一遍。
+
+## 常用快捷键
+
+| 操作 | 快捷键 |
+| --- | --- |
+| 新建 / 打开文件 / 保存 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` |
+| 另存为 | `Ctrl+Shift+S` |
+| 打开文件夹 | `Ctrl+Shift+O` |
+| 导出 HTML / PDF | `Ctrl+Shift+E` / `Ctrl+Alt+P` |
+| 查找 / 替换 | `Ctrl+F` / `Ctrl+H` |
+| 查找下一个 / 上一个 | `F3` / `Shift+F3` |
+| 即时渲染 / 源代码 / 分屏 | `Ctrl+Alt+1` / `Ctrl+Alt+2` / `Ctrl+Alt+3` |
+| 切换侧栏 | `Ctrl+Shift+L` |
+| 聚焦模式 / 打字机模式 | `F8` / `F9` |
+| 设置 | `Ctrl+,` |
+
+在即时渲染模式下，按住 `Ctrl` 再单击链接会打开本地 Markdown 文件或外部网页；切换到分屏预览后，左侧的预览区域也可以直接点击链接。图片可以通过编辑器工具栏的图片按钮插入。
+
+## 已知差异与限制
+
+这是一款聚焦核心写作体验的免费编辑器，不是 Typora 的全功能复刻。当前最值得注意的边界是：
+
+- 没有工作区全文搜索（只搜索当前文件）。
+- 没有自定义 CSS 主题导入；内置三套主题。
+- 不支持粘贴或拖拽图片；图片通过工具栏按钮插入。
+- 不导出图片，不提供 Pandoc 的 docx/EPUB/LaTeX 导出或导入。
+- 不监听外部文件修改；文件在应用外被改动后需要重新打开。
+- Vditor/Lute 会在编辑后规范化 Markdown（例如表格对齐、列表空行、任务列表大小写）。打开文档时会用规范化结果作为“未修改”基线，避免误报未保存；但真正编辑并保存后，文件可能出现格式重排。
+- 聚焦模式是“淡化当前段落以外的块”的近似实现，不是逐行精确复刻 Typora。
+- 只打包了 Windows x64 便携版，没有安装器、自动更新或代码签名。
+
+完整列表和后续优先级见 [功能对照表](docs/typora-feature-study.md#4-功能对照表) 与 [竞品矩阵中的规划参考](docs/competitor-matrix.md#功能规划参考)。
+
+## 技术结构
+
+| 路径 | 说明 |
+| --- | --- |
+| `src/main/main.js` | Electron 主进程：窗口、菜单、本地协议、IPC、文件与文件夹操作、导出 |
+| `src/main/export.js` | HTML 导出文档生成、KaTeX 字体与本地图片内嵌、PDF 渲染 |
+| `src/preload/preload.js` | `contextBridge` 白名单 API |
+| `src/renderer/` | 应用界面：顶栏、侧栏文件树、大纲、查找替换、设置、Vditor 集成 |
+| `vendor/vditor/` | 随应用打包的 Vditor 4.0.1 资源（MIT） |
+| `scripts/` | Vditor 资源复制、图标生成、Windows 打包 |
+| `tests/smoke.mjs` | Playwright 端到端冒烟测试 |
+| `docs/` | Typora 功能研究、竞品矩阵、功能规划、截图 |
+
+渲染内核使用 [Vditor](https://github.com/Vanessa219/vditor)（MIT）；桌面壳使用 [Electron](https://www.electronjs.org/)（MIT）。项目自身以 MIT 许可发布，详见 [LICENSE](LICENSE)。
+
+## 数据与隐私
+
+- 应用不包含遥测、登录、云同步或付费验证。
+- 设置和最近文件保存在 Electron 的 userData 目录（通常位于 `%APPDATA%` 下的应用目录）中的 `state.json`。
+- 文档始终是普通的本地 Markdown 文件；`assets/` 中保存通过工具栏插入的图片副本。
+- 页面资源全部来自本地打包文件；只有打开外部链接、加载远程图片或使用第三方网页时才需要联网。
+
+## 许可与声明
+
+MIT License。Vditor 与 Electron 的许可文件保留在各自目录中。Typora 是其权利人的商标；本项目与 Typora 官方没有关联、赞助或背书关系，也未使用 Typora 的源代码。
