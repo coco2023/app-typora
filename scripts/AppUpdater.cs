@@ -10,7 +10,7 @@ using System.Threading;
 
 // Compiled with the Windows .NET Framework compiler. Never takes a target directory from IPC.
 internal static class AppUpdater {
-    static readonly string job = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+    static readonly string job = CanonicalPath(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'));
     static readonly string root = Path.GetDirectoryName(job);
     static readonly string current = Path.Combine(root, "current");
     static readonly string id = Path.GetFileName(job);
@@ -20,8 +20,8 @@ internal static class AppUpdater {
     const string modulus = "__MODULUS__";
     const string installed = "__VERSION__";
 
-    static void Require(bool ok) {
-        if (!ok) throw new InvalidDataException("Invalid update");
+    static void Require(bool ok, string reason) {
+        if (!ok) throw new InvalidDataException("Invalid update: " + reason);
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -51,7 +51,7 @@ internal static class AppUpdater {
 
     static void Extract(string version) {
         Require(Regex.IsMatch(version, @"^\d{1,9}\.\d{1,9}\.\d{1,9}$") &&
-            new Version(version) > new Version(installed));
+            new Version(version) > new Version(installed), "invalid target version");
         using (var stream = File.Open(Path.Combine(job, "package.zip"), FileMode.Open, FileAccess.Read, FileShare.Read))
         using (var rsa = new RSACryptoServiceProvider(new CspParameters(24)))
         using (var sha = SHA256.Create()) {
@@ -59,28 +59,30 @@ internal static class AppUpdater {
             rsa.ImportParameters(new RSAParameters { Modulus = Convert.FromBase64String(modulus), Exponent = new byte[]{1,0,1} });
             var digest = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
             var payload = "AppTypora-win-x64\n" + version + "\n" + stream.Length + "\n" + digest;
-            Require(rsa.VerifyData(Encoding.UTF8.GetBytes(payload), "SHA256", File.ReadAllBytes(Path.Combine(job, "signature"))));
+            Require(rsa.VerifyData(Encoding.UTF8.GetBytes(payload), "SHA256", File.ReadAllBytes(Path.Combine(job, "signature"))),
+                "signature verification failed");
             stream.Position = 0;
             const string prefix = "AppTypora-win32-x64/current/";
-            Require(!Directory.Exists(stage));
+            Require(!Directory.Exists(stage), "staging directory already exists");
             Directory.CreateDirectory(stage);
             using (var zip = new ZipArchive(stream, ZipArchiveMode.Read)) {
                 long remain = 3L * 1024 * 1024 * 1024;
                 foreach (var item in zip.Entries) {
                     var name = item.FullName.Replace('\\','/');
                     if (name == "AppTypora-win32-x64/" || name == prefix) continue;
-                    Require(name.StartsWith(prefix, StringComparison.Ordinal) && !name.Contains(":"));
-                    var dest = Path.GetFullPath(Path.Combine(stage, name.Substring(prefix.Length)));
-                    Require(dest.StartsWith(stage + "\\", StringComparison.OrdinalIgnoreCase));
+                    Require(name.StartsWith(prefix, StringComparison.Ordinal) && !name.Contains(":"), "unexpected archive entry: " + name);
+                    var dest = CanonicalPath(Path.Combine(stage, name.Substring(prefix.Length)));
+                    Require(dest.StartsWith(stage + "\\", StringComparison.OrdinalIgnoreCase), "archive path escapes staging directory: " + name);
                     if (name.EndsWith("/")) continue;
                     remain -= item.Length;
-                    Require(remain >= 0);
+                    Require(remain >= 0, "archive is too large");
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     item.ExtractToFile(dest, false);
                 }
             }
         }
-        Require(File.Exists(Path.Combine(stage, "AppTypora.exe")) && File.Exists(Path.Combine(stage, "AppUpdater.exe")));
+        Require(File.Exists(Path.Combine(stage, "AppTypora.exe")) && File.Exists(Path.Combine(stage, "AppUpdater.exe")),
+            "archive is missing AppTypora.exe or AppUpdater.exe");
     }
 
     static void Move(string source, string target) {
@@ -110,7 +112,7 @@ internal static class AppUpdater {
             }
             if (parent != null) {
                 using (parent) {
-                    Require(IsCurrentAppProcess(parent));
+                    Require(IsCurrentAppProcess(parent), "unexpected parent process");
                     File.WriteAllText(Path.Combine(job, "waiting"), "ok");
                     if (!parent.WaitForExit(90000)) return 3;
                 }
