@@ -53,12 +53,17 @@ try {
   await click("立即更新");
   await click("稍后重启");
   await page.click("#update-check");
+  await client.evaluate(({dialog})=>{
+    dialog.showMessageBox=async()=>({response:2,checkboxChecked:false});
+  });
   await click("立即重启");
-  await click("取消");
+  await page.locator("#update-actions").getByText("关闭",{exact:true}).click();
   assert.equal(fs.readFileSync(document,"utf8"),"original");
   await page.click("#update-check");
+  await client.evaluate(({dialog})=>{
+    dialog.showMessageBox=async()=>({response:0,checkboxChecked:false});
+  });
   await click("立即重启");
-  await click("保存并重启");
   const job=fs.readdirSync(root).find(n=>n.startsWith("update-"));
   assert.ok(job);
   for(let i=0;i<350;i++){
