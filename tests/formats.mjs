@@ -92,6 +92,7 @@ try {
     }
     console.log(ext, "preview and write protection: OK");
   }
+  await page.locator(".workspace-root > .tree-row").click();
   await page.locator('#file-tree .tree-label:text-is("sample.xlsx")').click();
   await page.locator(".sheet td").first().waitFor();
   await page.locator('#recent-list .recent-name:text-is("sample.pdf")').click();

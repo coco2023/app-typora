@@ -67,10 +67,7 @@
     outlinePanel: $("#outline-panel"),
     emptyFolder: $("#empty-folder"),
     folderView: $("#folder-view"),
-    folderName: $("#folder-name"),
     btnChooseFolder: $("#btn-choose-folder"),
-    btnNewFile: $("#btn-new-file"),
-    btnNewFolder: $("#btn-new-folder"),
     btnRefreshTree: $("#btn-refresh-tree"),
     fileTree: $("#file-tree"),
     recentList: $("#recent-list"),
@@ -115,10 +112,9 @@
   const state = {
     settings: { ...DEFAULT_SETTINGS },
     recentFiles: [],
-    lastFolder: null,
     initialInfo: null,
     version: "",
-    rootFolder: null,
+    get rootFolder() { return roots[0]?.path || null; },
     currentFilePath: null,
     untitledName: "未命名.md",
     savedContent: "",
@@ -154,10 +150,7 @@
   let toastCounter = 0;
   let activeDialog = null;
   let contextMenuDismiss = null;
-  let treeToken = 0;
-
-  const treeCache = new Map();
-  const expandedDirs = new Set();
+  const roots = [];
 
   const WELCOME_MARKDOWN = `# 欢迎使用 App Typora
 
@@ -167,7 +160,7 @@
 
 - 直接输入 Markdown，标题和强调会即时呈现。
 - 按 \`Ctrl+S\` 保存；图片可通过工具栏的图片按钮插入，并复制到文档旁的 \`assets/\` 目录。
-- 在左侧「文件」中打开文件夹，在「大纲」中快速跳转标题。
+- 在左侧「文件」中添加工作区，在「大纲」中快速跳转标题。
 - 视图菜单可以切换 **即时渲染 / 源代码 / 分屏预览**，以及聚焦模式（F8）和打字机模式（F9）。
 - 点击「导出」可生成保留公式和图表的 HTML 或 PDF。
 
@@ -910,7 +903,7 @@ graph TD
     });
   }
 
-  function showPrompt({ title, label, value = "", placeholder = "", confirmText = "确定", validate }) {
+  function showPrompt({ title, label, value = "", placeholder = "", confirmText = "确定", validate, allowEmpty = false }) {
     return new Promise((resolve) => {
       const previousFocus = document.activeElement;
       els.modalRoot.innerHTML = `
@@ -954,7 +947,7 @@ graph TD
         const raw = input.value.trim();
         let validationError = "";
         if (validate) validationError = validate(raw) || "";
-        if (!validationError && !raw) validationError = "名称不能为空";
+        if (!validationError && !raw && !allowEmpty) validationError = "名称不能为空";
         if (validationError) {
           error.textContent = validationError;
           input.focus();
@@ -1051,7 +1044,7 @@ graph TD
           <h3>文件</h3>
           ${row("新建", "Ctrl+N")}
           ${row("打开文件", "Ctrl+O")}
-          ${row("打开文件夹", "Ctrl+Shift+O")}
+          ${row("添加工作区", "Ctrl+Shift+O")}
           ${row("保存", "Ctrl+S")}
           ${row("另存为", "Ctrl+Shift+S")}
           ${row("导出 HTML", "Ctrl+Shift+E")}
@@ -1086,7 +1079,7 @@ graph TD
         <img src="${APP_ORIGIN}/assets/icon.png" alt="">
         <div>
           <h3>App Typora</h3>
-          <p>版本 ${escapeHtml(state.version || "0.2.0")} · 离线 Markdown 与纯文本编辑器</p>
+          <p>版本 ${escapeHtml(state.version || "0.3.0")} · 离线 Markdown 与纯文本编辑器</p>
         </div>
       </div>
       <p>支持本地预览 Word、PDF、Excel 与 CSV，独立实现了即时渲染、文件树、大纲、聚焦/打字机模式、查找替换以及 HTML/PDF 导出等核心功能。</p>
@@ -1276,11 +1269,9 @@ graph TD
     updateModeUI();
     const info = state.initialInfo || {};
 
-    if (info.initialFolder) {
-      await openFolder(info.initialFolder, { silent: true });
-    } else if (state.lastFolder) {
-      await openFolder(state.lastFolder, { silent: true, quietFailure: true });
-    }
+    for (const item of info.workspaces || []) roots.push(workspace(item.path, item.alias));
+    renderRoots();
+    if (info.initialFolder) await openFolder(info.initialFolder, { silent: true });
 
     if (info.initialFile) {
       const opened = await openFilePath(info.initialFile, { skipConfirm: true, silent: true });
@@ -1335,6 +1326,7 @@ graph TD
     }
     opening++;
     state.currentFilePath = null;
+    markActiveTreeFile();
     showDocument("markdown");
     state.untitledName = name;
     state.currentEol = "\n";
@@ -1388,7 +1380,8 @@ graph TD
     state.saving = true;
     try {
       const markdown = currentValue();
-      let filePath = state.currentFilePath;
+      const previousPath = state.currentFilePath;
+      let filePath = previousPath;
 
       if (saveAs || !filePath) {
         const options = {
@@ -1426,12 +1419,8 @@ graph TD
 
       const latest = currentValue();
       setDirty(latest !== markdown);
-      if (state.rootFolder && isPathInside(state.rootFolder, filePath)) {
-        treeCache.clear();
-        await refreshTree();
-      } else if (!state.rootFolder) {
-        await openFolder(dirName(filePath), { silent: true });
-      }
+      if (rootFor(filePath) && (saveAs || !isSamePath(previousPath, filePath))) await refreshTree();
+      markActiveTreeFile();
 
       if (!silent) showToast(forClose ? "已保存" : "已保存", "success", 1400);
       return true;
@@ -1488,16 +1477,6 @@ graph TD
         setDirty(false);
       }
       closeFindBar({ focusEditor: false });
-
-      let folderToOpen = null;
-      if (!state.rootFolder) {
-        folderToOpen = dirName(result.path);
-      }
-      if (folderToOpen) {
-        await openFolder(folderToOpen, { silent: true });
-      } else {
-        await ensureAncestorsExpanded(result.path);
-      }
 
       refreshDocumentChrome();
       addRecentFile(result.path);
@@ -1581,190 +1560,244 @@ graph TD
     if (folder) await openFolder(folder);
   }
 
-  async function openFolder(folder, { silent = false, quietFailure = false } = {}) {
+  function workspace(path, alias = "") {
+    return { path, alias, expanded: new Set() };
+  }
+
+  function rootFor(filePath) {
+    return roots.find(root => isPathInside(root.path, filePath));
+  }
+
+  async function saveRoots() {
+    await api.setWorkspaces(roots.map(({ path, alias }) => ({ path, alias })));
+  }
+
+  async function openFolder(folder, { silent = false } = {}) {
     if (!folder) return false;
-    const resolved = folder;
-    state.rootFolder = resolved;
-    expandedDirs.clear();
-    expandedDirs.add(resolved);
-    treeCache.clear();
-    els.emptyFolder.hidden = true;
-    els.folderView.hidden = false;
-    els.folderName.textContent = baseName(resolved);
-    els.folderName.title = resolved;
     setSidebarTab("files");
+    if (!silent) toggleSidebar(true);
+    let root = roots.find(item => isSamePath(item.path, folder));
+    if (!root) {
+      root = workspace(folder);
+      roots.push(root);
+      await saveRoots();
+      renderRoots();
+    }
+    if (!silent) root.node?.scrollIntoView({ block: "nearest" });
+    return true;
+  }
+
+  function renderRoots() {
+    els.emptyFolder.hidden = !!roots.length;
+    els.folderView.hidden = !roots.length;
+    const nodes = roots.map(root => {
+      if (!root.node) {
+        root.node = treeNode({ path: root.path, name: root.alias || baseName(root.path) || root.path,
+          isDirectory: true }, 0, root);
+      }
+      return root.node;
+    });
+    els.fileTree.replaceChildren(...nodes);
     if (!state.currentFilePath) setBaseForCurrentDocument();
-    try {
-      await api.setLastFolder(resolved);
-      await refreshTree({ clearCache: true });
-      renderRecentFiles();
-      markActiveTreeFile();
-      if (!silent) showToast("已打开文件夹 " + baseName(resolved), "info", 1600);
-      return true;
-    } catch (error) {
-      if (!quietFailure) showToast("无法读取文件夹：" + (error?.message || error), "error", 4500);
-      els.emptyFolder.hidden = false;
-      els.folderView.hidden = true;
-      state.rootFolder = null;
-      return false;
-    }
+    markActiveTreeFile();
+    refreshDocumentChrome();
   }
 
-  async function readDirectoryCached(dirPath, useCache = true) {
-    if (useCache && treeCache.has(dirPath)) return treeCache.get(dirPath);
-    const entries = await api.readDir(dirPath);
-    treeCache.set(dirPath, entries);
-    return entries;
-  }
+  function treeNode(entry, depth, root) {
+    const node = document.createElement("div");
+    node.className = "tree-node";
+    node.dataset.path = entry.path;
+    node.dataset.dir = String(entry.isDirectory);
+    node.dataset.depth = String(depth);
 
-  function visibleTreeEntries(entries) {
-    return entries.filter((entry) => entry.isDirectory || formats.kind(entry.name));
-  }
+    const row = document.createElement("div");
+    row.className = "tree-row";
+    row.style.paddingLeft = 4 + depth * 14 + "px";
+    row.setAttribute("role", "treeitem");
+    row.title = entry.path;
 
-  async function ensureAncestorsExpanded(filePath) {
-    if (!state.rootFolder || !isPathInside(state.rootFolder, filePath)) return;
-    const dirs = [];
-    let current = dirName(filePath);
-    while (current && isPathInside(state.rootFolder, current) && !isSamePath(current, state.rootFolder)) {
-      dirs.push(current);
-      const parent = dirName(current);
-      if (!parent || isSamePath(parent, current)) break;
-      current = parent;
+    const twisty = document.createElement(entry.isDirectory ? "button" : "span");
+    if (entry.isDirectory) {
+      twisty.type = "button";
+      twisty.className = "tree-twisty";
+      twisty.setAttribute("aria-label", "展开或折叠文件夹");
+      twisty.innerHTML = ICON.chevron;
+    } else {
+      twisty.className = "tree-twisty empty";
     }
-    let changed = false;
-    for (const dir of dirs) {
-      if (!expandedDirs.has(dir)) {
-        expandedDirs.add(dir);
-        changed = true;
-      }
+    row.appendChild(twisty);
+
+    const icon = document.createElement("span");
+    icon.className = "tree-icon " + (entry.isDirectory ? "folder" : "file");
+    if (!entry.isDirectory) icon.dataset.kind = formats.kind(entry.name);
+    icon.innerHTML = entry.isDirectory ? ICON.folder : ICON.file;
+    row.appendChild(icon);
+
+    const label = document.createElement("span");
+    label.className = "tree-label";
+    label.textContent = entry.name;
+    row.appendChild(label);
+    node.appendChild(row);
+    node.workspace = root;
+    if (!depth) {
+      node.classList.add("workspace-root");
+      row.draggable = true;
     }
-    if (changed) await refreshTree();
-  }
-
-  async function refreshTree({ clearCache = false } = {}) {
-    if (!state.rootFolder) return;
-    if (clearCache) treeCache.clear();
-    const token = ++treeToken;
-    els.fileTree.innerHTML = "";
-    await renderDirectory(els.fileTree, state.rootFolder, 0, token);
-  }
-
-  async function renderDirectory(container, dirPath, depth, token) {
-    let entries;
-    try {
-      entries = await readDirectoryCached(dirPath);
-    } catch {
-      if (token !== treeToken) return;
-      const error = document.createElement("div");
-      error.className = "tree-empty";
-      error.textContent = "无法读取此文件夹";
-      container.appendChild(error);
-      return;
+    if (entry.isDirectory) {
+      const children = document.createElement("div");
+      children.className = "tree-children";
+      node.appendChild(children);
+      row.setAttribute("aria-expanded", "false");
+    } else {
+      node.classList.toggle("active", isSamePath(entry.path, state.currentFilePath));
     }
-    if (token !== treeToken) return;
-    const visible = visibleTreeEntries(entries);
-    if (!visible.length) {
-      if (depth === 0) {
-        const empty = document.createElement("div");
-        empty.className = "tree-empty";
-        empty.textContent = "此文件夹中没有 Markdown 文件";
-        container.appendChild(empty);
-      }
-      return;
-    }
-
-    for (const entry of visible) {
-      if (token !== treeToken) return;
-      const node = document.createElement("div");
-      node.className = "tree-node";
-      node.dataset.path = entry.path;
-      node.dataset.dir = String(entry.isDirectory);
-      node.dataset.depth = String(depth);
-
-      const row = document.createElement("div");
-      row.className = "tree-row";
-      row.style.paddingLeft = 4 + depth * 14 + "px";
-      row.setAttribute("role", "treeitem");
-      row.title = entry.path;
-
-      const twisty = document.createElement(entry.isDirectory ? "button" : "span");
-      if (entry.isDirectory) {
-        twisty.type = "button";
-        twisty.className = "tree-twisty";
-        twisty.setAttribute("aria-label", "展开或折叠文件夹");
-        twisty.innerHTML = ICON.chevron;
-      } else {
-        twisty.className = "tree-twisty empty";
-      }
-      row.appendChild(twisty);
-
-      const icon = document.createElement("span");
-      icon.className = "tree-icon " + (entry.isDirectory ? "folder" : "file");
-      if (!entry.isDirectory) icon.dataset.kind = formats.kind(entry.name);
-      icon.innerHTML = entry.isDirectory ? ICON.folder : ICON.file;
-      row.appendChild(icon);
-
-      const label = document.createElement("span");
-      label.className = "tree-label";
-      label.textContent = entry.name;
-      row.appendChild(label);
-      node.appendChild(row);
-
-      if (entry.isDirectory) {
-        const children = document.createElement("div");
-        children.className = "tree-children";
-        node.appendChild(children);
-        const isExpanded = expandedDirs.has(entry.path);
-        node.classList.toggle("expanded", isExpanded);
-        if (isExpanded) {
-          await renderDirectory(children, entry.path, depth + 1, token);
-          if (token !== treeToken) return;
-        }
-      } else if (isSamePath(entry.path, state.currentFilePath)) {
-        node.classList.add("active");
-      }
-      container.appendChild(node);
-    }
+    return node;
   }
 
   function markActiveTreeFile() {
-    $$(".tree-node", els.fileTree).forEach((node) => {
-      const isFile = node.dataset.dir !== "true";
-      node.classList.toggle("active", isFile && isSamePath(node.dataset.path, state.currentFilePath));
-    });
+    $("#btn-locate").disabled = !rootFor(state.currentFilePath);
+    for (const node of $$('.tree-node[data-dir="false"]', els.fileTree)) {
+      node.classList.toggle("active", isSamePath(node.dataset.path, state.currentFilePath));
+    }
+  }
+
+  // Only expanded branches read the disk. Ignore late responses after a collapse or refresh.
+  async function loadBranch(node) {
+    const root = node.workspace;
+    const path = node.dataset.path;
+    const expanded = root.expanded.has(normalizeCompare(path));
+    const children = node.lastElementChild;
+    const ticket = Symbol();
+    node.ticket = ticket;
+    node.classList.toggle("expanded", expanded);
+    node.firstElementChild.setAttribute("aria-expanded", String(expanded));
+    if (!expanded) {
+      children.replaceChildren();
+      return;
+    }
+    let entries, error;
+    try {
+      entries = (await api.readDir(path)).filter(item => item.isDirectory || formats.kind(item.name));
+    } catch {
+      error = "无法读取此文件夹";
+    }
+    if (node.ticket !== ticket || !node.isConnected) return;
+    if (!entries?.length) {
+      const message = document.createElement("div");
+      message.className = "tree-empty";
+      message.textContent = error || "没有可显示的文件";
+      children.replaceChildren(message);
+      return;
+    }
+    const nodes = entries.map(entry => treeNode(entry, Number(node.dataset.depth) + 1, root));
+    children.replaceChildren(...nodes);
+    for (const child of nodes) {
+      if (node.ticket !== ticket || !node.isConnected) return;
+      if (child.dataset.dir === "true" && root.expanded.has(normalizeCompare(child.dataset.path))) {
+        await loadBranch(child);
+      }
+    }
   }
 
   async function toggleDirectoryNode(node) {
-    const dirPath = node.dataset.path;
-    const children = $(".tree-children", node);
-    const depth = Number(node.dataset.depth || 0);
-    if (expandedDirs.has(dirPath)) {
-      expandedDirs.delete(dirPath);
-      node.classList.remove("expanded");
-      return;
-    }
-    expandedDirs.add(dirPath);
-    node.classList.add("expanded");
-    if (children && !children.dataset.loaded) {
-      children.innerHTML = "";
-      await renderDirectory(children, dirPath, depth + 1, treeToken);
-      children.dataset.loaded = "1";
-    }
+    const expanded = node.workspace.expanded;
+    const key = normalizeCompare(node.dataset.path);
+    if (expanded.has(key)) expanded.delete(key);
+    else expanded.add(key);
+    await loadBranch(node);
   }
 
-  function invalidatePathCache(targetPath) {
-    if (!targetPath) return;
-    const normalized = normalizeCompare(targetPath);
-    for (const key of Array.from(treeCache.keys())) {
-      if (normalizeCompare(key) === normalized) treeCache.delete(key);
+  async function refreshTree() {
+    await Promise.all(roots.map(root => loadBranch(root.node)));
+    markActiveTreeFile();
+  }
+
+  async function locateFile() {
+    const file = state.currentFilePath;
+    const root = rootFor(file);
+    if (!root) return;
+    setSidebarTab("files");
+    for (let dir = dirName(file); dir && isPathInside(root.path, dir); dir = dirName(dir)) {
+      root.expanded.add(normalizeCompare(dir));
+      if (isSamePath(dir, root.path)) break;
     }
+    await loadBranch(root.node);
+    if (file !== state.currentFilePath) return;
+    const target = $$('.tree-node[data-dir="false"]', root.node).find(node => isSamePath(node.dataset.path, file));
+    if (!target) return showToast("当前文件未在目录中找到", "info");
+    markActiveTreeFile();
+    target.firstElementChild.scrollIntoView({ block: "center", inline: "nearest" });
+    $("#tree-scroll").scrollLeft = Math.max(0, Number(target.dataset.depth) * 14 - 24);
+  }
+
+  function bindWorkspaceActions() {
+    $("#btn-add-root").addEventListener("click", openFolderDialog);
+    $("#btn-locate").addEventListener("click", locateFile);
+    $("#btn-collapse").addEventListener("click", () => {
+      for (const root of roots) root.expanded.clear();
+      refreshTree();
+    });
+    els.btnRefreshTree.addEventListener("click", refreshTree);
+    let dragged;
+    const clearDrop = () => {
+      for (const root of roots) root.node.classList.remove("drop-before", "drop-after");
+    };
+    els.fileTree.addEventListener("dragstart", event => {
+      const row = event.target.closest(".workspace-root > .tree-row");
+      if (!row) return;
+      dragged = row.parentElement.workspace;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("application/x-app-typora-root", "root");
+    });
+    els.fileTree.addEventListener("dragover", event => {
+      if (!dragged) return;
+      const row = event.target.closest(".workspace-root > .tree-row");
+      clearDrop();
+      if (!row || row.parentElement.workspace === dragged) return;
+      event.preventDefault();
+      const rect = row.getBoundingClientRect();
+      row.parentElement.classList.add(event.clientY < rect.top + rect.height / 2 ? "drop-before" : "drop-after");
+    });
+    els.fileTree.addEventListener("drop", event => {
+      const target = event.target.closest(".drop-before, .drop-after");
+      if (!dragged || !target) return;
+      event.preventDefault();
+      roots.splice(roots.indexOf(dragged), 1);
+      const index = roots.indexOf(target.workspace) + Number(target.classList.contains("drop-after"));
+      roots.splice(index, 0, dragged);
+      clearDrop();
+      dragged = null;
+      renderRoots();
+      saveRoots();
+    });
+    els.fileTree.addEventListener("dragend", () => {
+      dragged = null;
+      clearDrop();
+    });
+  }
+
+  async function editAlias(root) {
+    const alias = await showPrompt({ title: "设置工作区别名", label: "显示名称（清空可恢复原名）",
+      value: root.alias || baseName(root.path), allowEmpty: true });
+    if (alias === null) return;
+    root.alias = alias;
+    $(".tree-label", root.node).textContent = alias || baseName(root.path) || root.path;
+    await saveRoots();
+  }
+
+  async function removeRoot(node) {
+    const index = roots.findIndex(root => root.node === node);
+    if (index < 0) return;
+    roots.splice(index, 1);
+    renderRoots();
+    await saveRoots();
   }
 
   function selectedTreeFolder() {
     return state.rootFolder || "";
   }
 
-  async function handleNewFile(parentDir) {
+  async function handleNewFile(parentDir, root = rootFor(parentDir)) {
     const targetParent = parentDir || selectedTreeFolder();
     if (!targetParent) return;
     const name = await showPrompt({
@@ -1784,8 +1817,7 @@ graph TD
     try {
       const title = stemName(fileName) || "未命名";
       const result = await api.createFile(targetParent, fileName, formats.kind(fileName) === "text" ? "" : `# ${title}\n\n`);
-      treeCache.delete(targetParent);
-      expandedDirs.add(targetParent);
+      root?.expanded.add(normalizeCompare(targetParent));
       await refreshTree();
       await openFilePath(result.path, { skipConfirm: true });
     } catch (error) {
@@ -1793,7 +1825,7 @@ graph TD
     }
   }
 
-  async function handleNewFolder(parentDir) {
+  async function handleNewFolder(parentDir, root = rootFor(parentDir)) {
     const targetParent = parentDir || selectedTreeFolder();
     if (!targetParent) return;
     const name = await showPrompt({
@@ -1810,8 +1842,7 @@ graph TD
     if (!name) return;
     try {
       await api.createFolder(targetParent, name);
-      treeCache.delete(targetParent);
-      expandedDirs.add(targetParent);
+      root?.expanded.add(normalizeCompare(targetParent));
       await refreshTree();
     } catch (error) {
       showToast("创建失败：" + (error?.message || error), "error", 4000);
@@ -1838,9 +1869,7 @@ graph TD
     try {
       const result = await api.renameEntry(targetPath, newName);
       const newPath = result.path;
-      const oldPrefix = normalizeCompare(targetPath);
       const affectsCurrent = state.currentFilePath && isPathInside(targetPath, state.currentFilePath);
-      const affectsRoot = state.rootFolder && isPathInside(targetPath, state.rootFolder);
 
       if (affectsCurrent) {
         const suffix = state.currentFilePath.slice(targetPath.length).replace(/^[\\/]+/, "");
@@ -1848,35 +1877,12 @@ graph TD
         setBaseForCurrentDocument();
         addRecentFile(state.currentFilePath);
       }
-      if (affectsRoot) {
-        const suffix = state.rootFolder.slice(targetPath.length).replace(/^[\\/]+/, "");
-        state.rootFolder = suffix ? joinFsPath(newPath, suffix) : newPath;
-        els.folderName.textContent = baseName(state.rootFolder);
-        els.folderName.title = state.rootFolder;
+      for (const root of roots) {
+        root.expanded = new Set([...root.expanded].map(key =>
+          isPathInside(targetPath, key) ? normalizeCompare(newPath) + key.slice(normalizeCompare(targetPath).length) : key));
       }
-      const remapSet = (set) => {
-        const mapped = new Set();
-        for (const item of set) {
-          if (isPathInside(targetPath, item)) {
-            const suffix = item.slice(targetPath.length).replace(/^[\\/]+/, "");
-            mapped.add(suffix ? joinFsPath(newPath, suffix) : newPath);
-          } else {
-            mapped.add(item);
-          }
-        }
-        return mapped;
-      };
-      const mappedExpanded = remapSet(expandedDirs);
-      expandedDirs.clear();
-      mappedExpanded.forEach((item) => expandedDirs.add(item));
-      if (affectsRoot || affectsCurrent) expandedDirs.add(state.rootFolder);
-
-      treeCache.clear();
       refreshDocumentChrome();
-      await refreshTree({ clearCache: true });
-      if (oldPrefix) {
-        // Keep only the new current path in recents when a rename moved the open file.
-      }
+      await refreshTree();
     } catch (error) {
       showToast("重命名失败：" + (error?.message || error), "error", 4000);
     }
@@ -1900,22 +1906,12 @@ graph TD
         await createDocumentWithContent("", { name: "未命名.md", skipConfirm: true });
         setDirty(false);
       }
-      if (state.rootFolder && isSamePath(targetPath, state.rootFolder)) {
-        state.rootFolder = null;
-        expandedDirs.clear();
-        treeCache.clear();
-        els.emptyFolder.hidden = false;
-        els.folderView.hidden = true;
-      } else {
-        const mapped = new Set();
-        for (const item of expandedDirs) {
-          if (!isPathInside(targetPath, item)) mapped.add(item);
+      for (const root of roots) {
+        for (const key of root.expanded) {
+          if (isPathInside(targetPath, key)) root.expanded.delete(key);
         }
-        expandedDirs.clear();
-        mapped.forEach((item) => expandedDirs.add(item));
-        treeCache.clear();
-        await refreshTree({ clearCache: true });
       }
+      await refreshTree();
       renderRecentFiles();
     } catch (error) {
       showToast("删除失败：" + (error?.message || error), "error", 4000);
@@ -2715,13 +2711,7 @@ graph TD
     els.btnSave.addEventListener("click", () => saveDocument());
     els.btnSettings.addEventListener("click", () => openSettings());
     els.btnChooseFolder.addEventListener("click", () => openFolderDialog());
-    els.btnNewFile.addEventListener("click", () => handleNewFile(state.rootFolder));
-    els.btnNewFolder.addEventListener("click", () => handleNewFolder(state.rootFolder));
-    els.btnRefreshTree.addEventListener("click", async () => {
-      treeCache.clear();
-      await refreshTree({ clearCache: true });
-      markActiveTreeFile();
-    });
+    bindWorkspaceActions();
     els.tabFiles.addEventListener("click", () => setSidebarTab("files"));
     els.tabOutline.addEventListener("click", () => setSidebarTab("outline"));
     els.btnClearRecent.addEventListener("click", async () => {
@@ -2780,20 +2770,37 @@ graph TD
       event.preventDefault();
       const targetPath = node.dataset.path;
       const isDir = node.dataset.dir === "true";
+      const root = node.workspace;
       const items = [];
       if (isDir) {
-        items.push({ label: "新建 Markdown 或纯文本文件", action: () => handleNewFile(targetPath) });
-        items.push({ label: "新建文件夹", action: () => handleNewFolder(targetPath) });
+        items.push({ label: "新建 Markdown 或纯文本文件", action: () => handleNewFile(targetPath, root) });
+        items.push({ label: "新建文件夹", action: () => handleNewFolder(targetPath, root) });
         items.push({ separator: true });
       } else {
         items.push({ label: "打开", action: () => openFilePath(targetPath) });
         items.push({ label: "使用系统默认程序打开", action: () => openExternally(targetPath) });
         items.push({ separator: true });
       }
-      items.push({ label: "重命名", action: () => handleRename(targetPath) });
-      items.push({ label: "在资源管理器中显示", action: () => api.revealEntry(targetPath).catch(() => {}) });
-      items.push({ separator: true });
-      items.push({ label: "移到回收站", action: () => handleTrash(targetPath), danger: true });
+      const copy = { label: "复制完整路径", action: async () => {
+        try { await navigator.clipboard.writeText(targetPath); }
+        catch { showToast("无法复制路径", "error"); }
+      }};
+      if (root.node === node) {
+        items.push({ label: "设置工作区别名", action: () => editAlias(root) });
+        items.push({ label: "刷新工作区", action: () => loadBranch(node) });
+        items.push({ label: "折叠所有子目录", action: () => {
+          root.expanded.clear();
+          if (node.classList.contains("expanded")) root.expanded.add(normalizeCompare(root.path));
+          loadBranch(node);
+        }});
+        items.push(copy, { label: "在资源管理器中打开", action: () => openExternally(targetPath) });
+        items.push({ separator: true }, { label: "从工作区移除", action: () => removeRoot(node) });
+      } else {
+        items.push({ label: "重命名", action: () => handleRename(targetPath) }, copy);
+        items.push({ label: "在资源管理器中显示", action: () => api.revealEntry(targetPath).catch(() => {}) });
+        items.push({ separator: true });
+        items.push({ label: "移到回收站", action: () => handleTrash(targetPath), danger: true });
+      }
       showContextMenu(event.clientX, event.clientY, items);
     });
 
@@ -2894,6 +2901,7 @@ graph TD
     });
 
     document.addEventListener("contextmenu", (event) => {
+      if (event.defaultPrevented) return;
       if (!els.contextMenu.hidden && !els.contextMenu.contains(event.target)) hideContextMenu();
     });
     document.addEventListener("selectionchange", () => {
@@ -3015,10 +3023,9 @@ graph TD
       console.error(error);
     }
     state.initialInfo = info;
-    state.lastFolder = info.lastFolder || null;
     state.recentFiles = Array.isArray(info.recentFiles) ? info.recentFiles : [];
     state.settings = { ...DEFAULT_SETTINGS, ...(info.settings || {}) };
-    state.version = info.version || "0.2.0";
+    state.version = info.version || "0.3.0";
 
     document.documentElement.dataset.theme = state.settings.theme;
     applyTypography({ persist: false });

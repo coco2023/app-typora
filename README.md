@@ -1,4 +1,4 @@
-# App Typora · v0.2.0
+# App Typora · v0.3.0
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -44,6 +44,17 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 
 版本变化见 [更新记录](CHANGELOG.md)。
 
+## 多工作区
+
+1. 点击「添加工作区」或左上角的加号，也可以按 `Ctrl+Shift+O`。每次选择一个根目录，已有工作区会保留。重复添加同一路径会定位到已有根节点。
+2. 点击根节点或子文件夹展开。每一级完整列出直接子文件夹和支持的文件，文件夹排在前面。所有工作区共用滚动条，下方最近文件独立滚动。
+3. 拖动根节点到另一根节点的上沿或下沿调整顺序。右键根节点可设置别名，清空别名恢复原名。悬停查看完整路径。
+4. 点击「定位当前文件」展开父目录、滚动到目标并高亮。打开文件本身不会自动展开文件树。未保存或不在工作区内的文件不能定位。
+5. 手动折叠再展开会恢复本次运行中展开过的子目录。右键根节点可单独刷新或折叠子目录。顶部刷新和全部折叠作用于整棵树，全部折叠会清除展开记录。
+6. 右键根节点选择「从工作区移除」只解除关联，保留当前文档、最近文件和磁盘内容。子目录和文件没有此选项。对子项执行「重命名」「移到回收站」会影响磁盘内容。
+
+首次升级会读取旧版最后打开的文件夹。工作区列表、别名、顺序保存在本机，每次启动所有根目录默认折叠。新建未命名文档默认使用列表首个目录作为保存位置，也可以在保存对话框另选位置。
+
 ## 调整侧栏布局
 
 - 拖动侧栏右边缘调整宽度，默认 260px，最小 180px，最大为窗口宽度的 45%。窗口变窄或整体放大时优先遵守上限。
@@ -54,7 +65,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.2.0/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.3.0/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -82,7 +93,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.2.0/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.3.0/`：
 
 - `AppTypora-win32-x64/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`
@@ -101,7 +112,7 @@ pnpm test
 | --- | --- |
 | 新建 / 打开文件 / 保存 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` |
 | 另存为 | `Ctrl+Shift+S` |
-| 打开文件夹 | `Ctrl+Shift+O` |
+| 添加工作区 | `Ctrl+Shift+O` |
 | 导出 HTML / PDF | `Ctrl+Shift+E` / `Ctrl+Alt+P` |
 | 查找 / 替换 | `Ctrl+F` / `Ctrl+H` |
 | 查找下一个 / 上一个 | `F3` / `Shift+F3` |
@@ -138,6 +149,7 @@ pnpm test
 | `src/renderer/` | 应用界面：顶栏、侧栏文件树、大纲、查找替换、设置、Vditor 集成 |
 | `src/formats.js` | 扩展名、打开方式和写入权限 |
 | `vendor/readers/` | 随包携带 PDF.js、JSZip、SheetJS 及其许可证 |
+| `tests/workspaces.mjs` | 多根目录、旧配置迁移、排序、定位、折叠和移除权限 |
 | `tests/formats.mjs` | 纯文本、只读预览、跨格式切换与文件写入保护 |
 | `vendor/vditor/` | 随应用打包的 Vditor 4.0.1 资源（MIT） |
 | `scripts/` | Vditor 资源复制、图标生成、Windows 打包 |
@@ -149,7 +161,7 @@ pnpm test
 ## 数据与隐私
 
 - 应用不包含遥测、登录、云同步或付费验证。
-- 侧栏布局由本机 localStorage 记忆。设置和最近文件保存在 Electron 的 userData 目录（通常位于 `%APPDATA%` 下的应用目录）中的 `state.json`。
+- 侧栏布局由本机 localStorage 记忆。工作区列表、设置和最近文件保存在 Electron 的 userData 目录（通常位于 `%APPDATA%` 下的应用目录）中的 `state.json`。
 - 文档保留在原本地路径；`assets/` 中保存通过工具栏插入的图片副本。
 - 页面资源全部来自本地打包文件；只有打开外部链接、加载远程图片或使用第三方网页时才需要联网。
 

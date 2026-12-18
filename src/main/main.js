@@ -111,6 +111,20 @@ function sanitizeSettings(input, base) {
   return output;
 }
 
+function normalizeWorkspaces(items) {
+  const seen = new Set();
+  const roots = [];
+  for (const item of items) {
+    if (typeof item?.path !== "string" || !path.isAbsolute(item.path)) continue;
+    const folder = path.resolve(item.path);
+    const key = folder.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    roots.push({ path: folder, alias: typeof item.alias === "string" ? item.alias.trim() : "" });
+  }
+  return roots;
+}
+
 function loadState() {
   let parsed = {};
   try {
@@ -123,7 +137,8 @@ function loadState() {
     recentFiles: Array.isArray(parsed.recentFiles)
       ? parsed.recentFiles.filter((item) => typeof item === "string")
       : [],
-    lastFolder: typeof parsed.lastFolder === "string" ? parsed.lastFolder : null,
+    workspaces: normalizeWorkspaces(Array.isArray(parsed.workspaces)
+      ? parsed.workspaces : [{ path: parsed.lastFolder }]),
   };
 }
 
@@ -449,7 +464,7 @@ function rebuildAppMenu() {
       submenu: [
         { label: "新建", accelerator: "CmdOrCtrl+N", click: () => sendCommand("new") },
         { label: "打开文件…", accelerator: "CmdOrCtrl+O", click: () => sendCommand("open") },
-        { label: "打开文件夹…", accelerator: "CmdOrCtrl+Shift+O", click: () => sendCommand("open-folder") },
+        { label: "添加工作区…", accelerator: "CmdOrCtrl+Shift+O", click: () => sendCommand("open-folder") },
         { type: "separator" },
         { label: "保存", accelerator: "CmdOrCtrl+S", click: () => sendCommand("save") },
         { label: "另存为…", accelerator: "CmdOrCtrl+Shift+S", click: () => sendCommand("save-as") },
@@ -637,7 +652,7 @@ function registerIpc() {
     const result = {
       settings: store.settings,
       recentFiles: store.recentFiles,
-      lastFolder: store.lastFolder,
+      workspaces: store.workspaces,
       initialFile: initialArguments.file,
       initialFolder: initialArguments.folder,
       version: app.getVersion(),
@@ -662,9 +677,9 @@ function registerIpc() {
     window.close();
   });
 
-  ipcMain.handle("app:set-last-folder", (_event, folder) => {
-    if (typeof folder !== "string" || !folder) return;
-    store.lastFolder = path.resolve(folder);
+  ipcMain.handle("app:set-workspaces", (_event, folders) => {
+    if (!Array.isArray(folders)) throw new Error("无效的工作区列表");
+    store.workspaces = normalizeWorkspaces(folders);
     persistState();
   });
 
@@ -696,7 +711,7 @@ function registerIpc() {
   ipcMain.handle("dialog:open-folder", async (event) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     const result = await dialog.showOpenDialog(window, {
-      title: "打开文件夹",
+      title: "添加工作区",
       properties: ["openDirectory"],
     });
     return result.canceled ? null : result.filePaths[0];

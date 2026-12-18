@@ -122,6 +122,8 @@ try {
     { timeout: 5000 },
   );
 
+  await page.locator(".workspace-root > .tree-row").click();
+  await page.waitForSelector('#file-tree .tree-label:text-is("demo.md")');
   const initial = await page.evaluate(() => ({
     title: document.querySelector("#doc-title")?.textContent,
     dirty: !document.querySelector("#dirty-dot")?.hidden,
@@ -293,7 +295,8 @@ try {
   });
 
   // Create a new Markdown file with the in-app prompt.
-  await page.click("#btn-new-file");
+  await page.locator(".workspace-root > .tree-row").click({button:"right"});
+  await page.locator("#context-menu button").filter({hasText:"新建 Markdown"}).click();
   await page.waitForSelector("#prompt-input", { timeout: 5000 });
   await page.locator("#prompt-input").fill("created-note.md");
   await page.click('#modal-root [data-action="confirm"]');

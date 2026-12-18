@@ -7,6 +7,7 @@ canonical: this file
 
 # App Typora 文档
 
+- [多工作区](../README.md#多工作区)
 - [文件支持范围](../README.md#文件支持范围)
 - [版本记录](../CHANGELOG.md)
 

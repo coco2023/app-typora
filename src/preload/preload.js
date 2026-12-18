@@ -18,7 +18,7 @@ const api = {
   getInitialState: () => ipcRenderer.invoke("app:get-initial-state"),
   updateState: (dirty, filePath) => ipcRenderer.send("state:update", { dirty, filePath }),
   forceClose: () => ipcRenderer.invoke("app:force-close"),
-  setLastFolder: (folder) => ipcRenderer.invoke("app:set-last-folder", folder),
+  setWorkspaces: (folders) => ipcRenderer.invoke("app:set-workspaces", folders),
   setNativeTheme: (theme) => ipcRenderer.invoke("app:set-native-theme", theme),
   updateSettings: (settings) => ipcRenderer.invoke("settings:update", settings),
 

@@ -88,26 +88,26 @@
           <div class="empty-art" aria-hidden="true">
             <svg viewBox="0 0 64 64"><path d="M7 17a4 4 0 0 1 4-4h14l5 5h23a4 4 0 0 1 4 4v25a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z"/><path d="M20 40h24"/><path d="M32 29v14"/><path d="M26 37l6 6 6-6"/></svg>
           </div>
-          <h3>尚未打开文件夹</h3>
+          <h3>尚未添加工作区</h3>
           <p>打开一个文件夹后，可以在这里浏览文档、创建 Markdown 或纯文本文件。</p>
-          <button id="btn-choose-folder" class="primary-btn" type="button">打开文件夹</button>
+          <button id="btn-choose-folder" class="primary-btn" type="button">添加工作区</button>
         </div>
 
         <div id="folder-view" hidden>
           <div class="folder-header">
-            <div class="folder-heading">
-              <span class="folder-caption">工作区</span>
-              <strong id="folder-name" class="folder-name">文件夹</strong>
-            </div>
+            <strong class="workspace-heading">工作区</strong>
             <div class="folder-actions">
-              <button id="btn-new-file" class="small-icon-btn" type="button" title="新建 Markdown 或纯文本文件">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6"/><path d="M9 15h6"/></svg>
+              <button id="btn-add-root" class="small-icon-btn" title="添加工作区 (Ctrl+Shift+O)" aria-label="添加工作区">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
               </button>
-              <button id="btn-new-folder" class="small-icon-btn" type="button" title="新建文件夹">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5"/><path d="M9.5 13.5h5"/></svg>
+              <button id="btn-locate" class="small-icon-btn" title="定位当前文件" aria-label="定位当前文件" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>
               </button>
-              <button id="btn-refresh-tree" class="small-icon-btn" type="button" title="刷新文件树">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6.4"/><path d="M20 5v6h-6"/></svg>
+              <button id="btn-refresh-tree" class="small-icon-btn" title="刷新全部工作区" aria-label="刷新全部工作区">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
+              </button>
+              <button id="btn-collapse" class="small-icon-btn" title="全部折叠" aria-label="全部折叠">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 6 6 6-6M6 20l6-6 6 6"/></svg>
               </button>
             </div>
           </div>
