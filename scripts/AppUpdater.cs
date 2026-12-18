@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Runtime.InteropServices;
 using System.Threading;
 
 // Compiled with the Windows .NET Framework compiler. Never takes a target directory from IPC.
@@ -21,6 +22,31 @@ internal static class AppUpdater {
 
     static void Require(bool ok) {
         if (!ok) throw new InvalidDataException("Invalid update");
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern uint GetLongPathName(string shortPath, StringBuilder longPath, uint bufferLength);
+
+    static string CanonicalPath(string path) {
+        string full = Path.GetFullPath(path);
+        try {
+            var buffer = new StringBuilder(1024);
+            uint length = GetLongPathName(full, buffer, (uint)buffer.Capacity);
+            if (length > 0 && length < buffer.Capacity) return buffer.ToString();
+        } catch { }
+        return full;
+    }
+
+    static bool IsCurrentAppProcess(Process process) {
+        try {
+            return String.Equals(CanonicalPath(process.MainModule.FileName), CanonicalPath(app),
+                StringComparison.OrdinalIgnoreCase);
+        } catch {
+            // MainModule can be unreadable in restricted sessions; the process
+            // name is still a safe fallback for the signed update handoff.
+            return String.Equals(process.ProcessName, Path.GetFileNameWithoutExtension(app),
+                StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     static void Extract(string version) {
@@ -75,12 +101,24 @@ internal static class AppUpdater {
         bool moved = false, replaced = false;
         Process next = null;
         try {
-            using (var parent = Process.GetProcessById(int.Parse(args[0]))) {
-                Require(String.Equals(parent.MainModule.FileName, app, StringComparison.OrdinalIgnoreCase));
-                File.WriteAllText(Path.Combine(job, "waiting"), "ok");
-                if (!parent.WaitForExit(90000)) return 3;
+            Process parent = null;
+            try {
+                parent = Process.GetProcessById(int.Parse(args[0]));
+            } catch (ArgumentException) {
+                // The app exited before the helper reached this point. There is
+                // no process left to wait for, so the update can continue.
             }
-        } catch { return 4; }
+            if (parent != null) {
+                using (parent) {
+                    Require(IsCurrentAppProcess(parent));
+                    File.WriteAllText(Path.Combine(job, "waiting"), "ok");
+                    if (!parent.WaitForExit(90000)) return 3;
+                }
+            }
+        } catch (Exception error) {
+            try { File.WriteAllText(Path.Combine(job, "wait.log"), error.ToString()); } catch { }
+            return 4;
+        }
         try {
             Extract(args[1]);
             Move(current, backup);

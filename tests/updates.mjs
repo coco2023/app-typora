@@ -78,7 +78,7 @@ async function native() {
   fs.writeFileSync(source, [
     'using System; using System.IO; using System.Threading;',
     'class Fixture { static void Main(string[] args) {',
-    'if (args.Length == 0) { Thread.Sleep(1800); return; }',
+    'if (args.Length == 0) { Thread.Sleep(5000); return; }',
     'if (args[0] == "--update-rolled-back") { File.WriteAllText("restored","yes"); return; }',
     'if (File.Exists("broken")) return;',
     'File.WriteAllText(Path.Combine("..",args[0].Split(\'=\')[1],"ready"), "ok");',
@@ -108,6 +108,12 @@ async function native() {
     const parent=spawn(path.join(current,"AppTypora.exe"),[],{cwd:current});
     const updater=spawn(path.join(job,"AppUpdater.exe"),[String(parent.pid),version],{cwd:job});
     const [code]=await once(updater,"exit");
+    if (code !== (scenario==="success"?0:1)) {
+      for (const file of ["wait.log","failure.log","recovery.log"]) {
+        const log=path.join(job,file);
+        if (fs.existsSync(log)) console.error(file+":\n"+fs.readFileSync(log,"utf8"));
+      }
+    }
     assert.equal(code,scenario==="success"?0:1,scenario);
     for(let i=0;i<50 && scenario!=="success" && !fs.existsSync(path.join(current,"restored"));i++) await sleep(100);
     assert.ok(fs.existsSync(path.join(current,scenario==="success"?"success":"restored")));
