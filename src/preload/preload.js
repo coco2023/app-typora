@@ -30,7 +30,10 @@ const api = {
   pickImage: () => ipcRenderer.invoke("dialog:pick-image"),
 
   readFile: (filePath) => ipcRenderer.invoke("file:read", filePath),
+  openFile: (filePath) => ipcRenderer.invoke("file:open", filePath),
+  releaseFile: (filePath) => ipcRenderer.invoke("file:release", filePath),
   writeFile: (filePath, content) => ipcRenderer.invoke("file:write", { path: filePath, content }),
+  newWindow: (filePath) => ipcRenderer.invoke("window:new", filePath ? { file: filePath } : {}),
 
   readDir: (dirPath) => ipcRenderer.invoke("fs:read-dir", dirPath),
   createFile: (parent, name, content) =>
@@ -64,6 +67,27 @@ const api = {
     ipcRenderer.on("recent:changed", listener);
     return () => ipcRenderer.removeListener("recent:changed", listener);
   },
+  onWorkspacesChanged: (callback) => {
+    const listener = (_event, workspaces) => callback(workspaces);
+    ipcRenderer.on("workspaces:changed", listener);
+    return () => ipcRenderer.removeListener("workspaces:changed", listener);
+  },
+  onSettingsChanged: (callback) => {
+    const listener = (_event, settings) => callback(settings);
+    ipcRenderer.on("settings:changed", listener);
+    return () => ipcRenderer.removeListener("settings:changed", listener);
+  },
+  onFileSaved: (callback) => {
+    const listener = (_event, filePath) => callback(filePath);
+    ipcRenderer.on("file:saved", listener);
+    return () => ipcRenderer.removeListener("file:saved", listener);
+  },
+  onSaveRequest: (callback) => {
+    const listener = (_event, request) => callback(request);
+    ipcRenderer.on("app:save-request", listener);
+    return () => ipcRenderer.removeListener("app:save-request", listener);
+  },
+  respondSaveRequest: (id, ok) => ipcRenderer.send("app:save-response", { id, ok }),
 };
 
 contextBridge.exposeInMainWorld("api", api);

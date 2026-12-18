@@ -15,6 +15,10 @@
     focusMode: false,
     typewriterMode: false,
   };
+  const BODY_WIDTH_DEFAULT = DEFAULT_SETTINGS.editorWidth;
+  const BODY_WIDTH_MIN = 480;
+  const BODY_WIDTH_MAX = 4000;
+  const BODY_WIDTH_MARGIN = 24;
 
   const MARKDOWN_CONFIG = {
     autoSpace: false,
@@ -73,8 +77,12 @@
     recentList: $("#recent-list"),
     btnClearRecent: $("#btn-clear-recent"),
     outlineList: $("#outline-list"),
+    workspace: $("#workspace"),
     editorHost: $("#editor-host"),
     editor: $("#editor"),
+    editorWidthControls: $("#editor-width-controls"),
+    editorWidthLeft: $("#editor-width-left"),
+    editorWidthRight: $("#editor-width-right"),
     findbar: $("#findbar"),
     findInput: $("#find-input"),
     findCount: $("#find-count"),
@@ -139,6 +147,8 @@
     dirtyGraceUntil: 0,
     saving: false,
     busyExport: false,
+    readOnly: false,
+    isPrimaryWindow: false,
   };
 
   let editor = null;
@@ -147,6 +157,8 @@
   let outlineTimer = null;
   let findRefreshTimer = null;
   let focusTimer = null;
+  let editorWidthDrag = null;
+  let editorWidthObserver = null;
   let toastCounter = 0;
   let activeDialog = null;
   let contextMenuDismiss = null;
@@ -321,6 +333,8 @@ graph TD
     scheduleOutline(source);
     updateModeUI();
     setDirty(source !== state.savedContent);
+    applyReadOnlyMode();
+    applyEditorWidth();
     focusEditor();
   }
 
@@ -338,8 +352,8 @@ graph TD
     els.editorHost.hidden = !markdown;
     plain.hidden = kind !== "text";
     if (plain.hidden) plain.value = "";
-    els.btnSave.hidden = !!reader;
-    els.findExpand.hidden = !!reader;
+    els.btnSave.hidden = !!reader || state.readOnly;
+    els.findExpand.hidden = !!reader || state.readOnly;
     els.modeSwitch.hidden = !markdown;
     for (const el of [els.btnExport.parentElement, els.btnFocus, els.btnTypewriter]) {
       el.hidden = !markdown;
@@ -367,7 +381,24 @@ graph TD
     }
   }
 
+  function applyReadOnlyMode() {
+    if (plain) plain.readOnly = state.readOnly;
+    if (!editor || !editor.vditor) return;
+    if (state.readOnly) {
+      editor.disabled();
+      const modeMenu = editor.vditor.toolbar?.elements?.["edit-mode"];
+      if (modeMenu) {
+        for (const button of modeMenu.querySelectorAll("button")) {
+          button.classList.remove("vditor-menu--disabled");
+        }
+      }
+    } else {
+      editor.enable();
+    }
+  }
+
   plain.addEventListener("input", () => {
+    if (state.readOnly) return;
     setDirty(plain.value !== state.savedContent);
     updateCursorStatus();
     if (state.findOpen) scheduleFindRefresh();
@@ -507,23 +538,104 @@ graph TD
     updateThemeChoices();
   }
 
+  function clampEditorWidth(value) {
+    const width = Math.round(Number(value) || BODY_WIDTH_DEFAULT);
+    return Math.min(BODY_WIDTH_MAX, Math.max(BODY_WIDTH_MIN, width));
+  }
+
+  function editorWidthSurface() {
+    if (preview && activeKind === "word") {
+      const root = preview.content;
+      if (!root) return null;
+      const style = getComputedStyle(root);
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const padRight = parseFloat(style.paddingRight) || 0;
+      const padTop = parseFloat(style.paddingTop) || 0;
+      const padBottom = parseFloat(style.paddingBottom) || 0;
+      const rect = root.getBoundingClientRect();
+      return {
+        uiMode: "word",
+        root,
+        available: Math.max(0, root.clientWidth - padLeft - padRight),
+        rect,
+        contentLeft: rect.left + (root.clientLeft || 0) + padLeft,
+        contentTop: rect.top + (root.clientTop || 0) + padTop,
+        contentHeight: Math.max(0, root.clientHeight - padTop - padBottom),
+      };
+    }
+    if (!editorReady || !editor || activeKind !== "markdown" || preview) return null;
+    const uiMode = readUiMode();
+    if (uiMode !== "ir" && uiMode !== "source") return null;
+    const root = uiMode === "ir" ? editor.vditor.ir?.element : editor.vditor.sv?.element;
+    if (!root) return null;
+    const rect = root.getBoundingClientRect();
+    return {
+      uiMode,
+      root,
+      available: root.clientWidth,
+      rect,
+      contentLeft: rect.left + (root.clientLeft || 0),
+      contentTop: rect.top + (root.clientTop || 0),
+      contentHeight: root.clientHeight,
+    };
+  }
+
+  function positionEditorWidthControls(ctx, sidePadding) {
+    const workspaceRect = els.workspace.getBoundingClientRect();
+    const left = ctx.contentLeft - workspaceRect.left + sidePadding;
+    const right = ctx.contentLeft - workspaceRect.left + ctx.available - sidePadding;
+    const top = ctx.contentTop - workspaceRect.top;
+    for (const [element, x] of [[els.editorWidthLeft, left], [els.editorWidthRight, right]]) {
+      element.style.left = x + "px";
+      element.style.top = top + "px";
+      element.style.height = ctx.contentHeight + "px";
+    }
+  }
+
+  function applyEditorWidth({ refit = false } = {}) {
+    const desired = clampEditorWidth(state.settings.editorWidth);
+    state.settings.editorWidth = desired;
+    document.documentElement.style.setProperty("--editor-width", desired + "px");
+    if (editor?.vditor) {
+      const previewWidth = editor.vditor.options.preview.maxWidth;
+      if (previewWidth !== desired) {
+        editor.vditor.options.preview.maxWidth = desired;
+        window.dispatchEvent(new Event("resize"));
+      }
+    }
+
+    const ctx = editorWidthSurface();
+    if (!ctx) {
+      els.workspace.classList.remove("width-adjusted");
+      els.editorWidthControls.classList.remove("dragging");
+      els.editorWidthControls.hidden = true;
+      return;
+    }
+
+    const maxWidth = Math.max(0, ctx.available - 2 * BODY_WIDTH_MARGIN);
+    const effective = Math.min(desired, maxWidth);
+    const sidePadding = Math.max(0, (ctx.available - effective) / 2);
+    els.workspace.classList.add("width-adjusted");
+    els.workspace.style.setProperty("--editor-side-padding", sidePadding + "px");
+    els.workspace.style.setProperty("--editor-width-effective", effective + "px");
+    els.editorWidthControls.hidden = false;
+    positionEditorWidthControls(ctx, sidePadding);
+
+    if (!refit) {
+      window.requestAnimationFrame(() => {
+        const next = editorWidthSurface();
+        if (next && Math.abs(next.available - ctx.available) > 0.5) applyEditorWidth({ refit: true });
+      });
+    }
+  }
+
   function applyTypography({ persist = true } = {}) {
     const fontSize = Math.min(22, Math.max(13, Math.round(Number(state.settings.fontSize) || 16)));
-    const editorWidth = Math.min(1100, Math.max(600, Math.round(Number(state.settings.editorWidth) || 820)));
     state.settings.fontSize = fontSize;
-    state.settings.editorWidth = editorWidth;
     document.documentElement.style.setProperty("--editor-font-size", fontSize + "px");
-    document.documentElement.style.setProperty("--editor-width", editorWidth + "px");
+    applyEditorWidth();
     updateSettingsControls();
-    if (editor) {
-      editor.vditor.options.preview.maxWidth = editorWidth;
-      // Apply the width immediately, then once more after layout settles. Relying
-      // only on requestAnimationFrame can leave the content padded at the old width
-      // when the window is not visible or the frame is throttled.
-      window.dispatchEvent(new Event("resize"));
-      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
-    }
-    if (persist) api.updateSettings({ fontSize, editorWidth }).catch(() => {});
+    if (persist) api.updateSettings({ fontSize }).catch(() => {});
   }
 
   function clearFocusDim() {
@@ -599,21 +711,35 @@ graph TD
     if (persist) api.updateSettings(state.settings).catch(() => {});
   }
 
+  function applySharedSettings(partial) {
+    if (!partial || typeof partial !== "object") return;
+    const changed = new Set(Object.keys(partial).filter(key =>
+      ["theme", "fontSize", "autoSave", "focusMode", "typewriterMode"].includes(key)));
+    if (!changed.size) return;
+    for (const key of changed) state.settings[key] = partial[key];
+    if (changed.has("theme")) applyTheme(state.settings.theme, { persist: false });
+    if (changed.has("fontSize")) applyTypography({ persist: false });
+    if (changed.has("focusMode")) applyFocusMode(state.settings.focusMode, { persist: false });
+    if (changed.has("typewriterMode")) applyTypewriterMode(state.settings.typewriterMode, { persist: false });
+    updateSettingsControls();
+  }
+
   /* ---------------------------------------------------------------- */
   /* Document title, dirty state and status                           */
   /* ---------------------------------------------------------------- */
 
   function refreshDocumentChrome() {
     const name = displayName();
+    const shownName = name + (state.readOnly ? " [只读]" : "");
     const folder = state.currentFilePath ? dirName(state.currentFilePath) : state.rootFolder || "";
-    els.docTitle.textContent = name;
-    els.docTitle.title = state.currentFilePath || name;
+    els.docTitle.textContent = shownName;
+    els.docTitle.title = (state.currentFilePath || name) + (state.readOnly ? " [只读]" : "");
     els.docFolder.textContent = folder;
     els.docFolder.title = folder;
-    els.statusDoc.textContent = name;
-    els.statusDoc.title = state.currentFilePath || name;
+    els.statusDoc.textContent = shownName;
+    els.statusDoc.title = (state.currentFilePath || name) + (state.readOnly ? " [只读]" : "");
     els.dirtyDot.hidden = !state.dirty;
-    document.title = (state.dirty ? "● " : "") + name + " - App Typora";
+    document.title = (state.dirty ? "● " : "") + shownName + " - App Typora";
     if (state.dirty) {
       els.statusSave.textContent = "未保存的更改";
       els.statusSave.classList.add("dirty");
@@ -713,14 +839,14 @@ graph TD
   }
 
   function onEditorInputCallback() {
-    if (state.suppressDepth > 0) return;
+    if (state.suppressDepth > 0 || state.readOnly) return;
     scheduleEditorSync(160);
     if (state.findOpen) scheduleFindRefresh();
   }
 
   function onDomInput(event) {
     if (activeKind !== "markdown") return;
-    if (state.suppressDepth > 0) return;
+    if (state.suppressDepth > 0 || state.readOnly) return;
     if (!els.editor.contains(event.target)) return;
     // Native input events are the authoritative "user edited" signal. Vditor's
     // deferred input callback is used only to refresh statistics and outline, so
@@ -1316,6 +1442,15 @@ graph TD
       // Keep the welcome document as a clean, untitled draft.
       setDirty(false);
     }
+    applyReadOnlyMode();
+    applyEditorWidth();
+    if (window.ResizeObserver && !editorWidthObserver) {
+      editorWidthObserver = new ResizeObserver(() => {
+        window.requestAnimationFrame(() => applyEditorWidth());
+      });
+      editorWidthObserver.observe(els.workspace);
+      editorWidthObserver.observe(els.editorHost);
+    }
     focusEditor();
     scheduleEditorSync(0);
     updateWordCount(editor.getValue());
@@ -1325,6 +1460,7 @@ graph TD
       dirty: () => state.dirty || (!preview && currentValue() !== state.savedContent),
       busy: () => !!activeDialog || state.saving || state.busyExport,
       notify: showToast,
+      primary: state.isPrimaryWindow,
     });
   }
 
@@ -1365,6 +1501,7 @@ graph TD
     }
     opening++;
     state.currentFilePath = null;
+    state.readOnly = false;
     markActiveTreeFile();
     showDocument("markdown");
     state.untitledName = name;
@@ -1375,6 +1512,8 @@ graph TD
     setBaseForCurrentDocument();
     await setEditorValue(content);
     closeFindBar({ focusEditor: false });
+    applyReadOnlyMode();
+    applyEditorWidth();
     refreshDocumentChrome();
     updateWordCount(content);
     scheduleOutline(content);
@@ -1411,7 +1550,7 @@ graph TD
   /* ---------------------------------------------------------------- */
 
   async function saveDocument({ saveAs = false, silent = false, forClose = false } = {}) {
-    if (preview || !editor || state.saving) return false;
+    if (preview || !editor || state.saving || state.readOnly) return false;
     if (!saveAs && state.currentFilePath && !state.dirty) {
       if (!silent) showToast("已保存", "success", 1000);
       return true;
@@ -1491,17 +1630,25 @@ graph TD
       const allowed = await confirmDiscardChanges();
       if (!allowed) return false;
     }
+    let acquiredLock = null;
+    let committed = false;
+    const previousReadOnly = state.readOnly;
     try {
       const original = currentValue();
-      const result = await api.readFile(filePath);
+      const result = await api.openFile(filePath);
+      if (result.acquired && formats.writable(result.path)) acquiredLock = result.path;
       const kind = formats.kind(result.path);
       const reader = result.bytes ? await window.prepareReader(kind, result.bytes, result.path) : null;
       if (request !== opening || state.saving || currentValue() !== original) {
         reader?.dispose();
         if (request === opening) showToast("当前文档发生变化，请重新打开目标文件", "info");
+        if (acquiredLock) api.releaseFile(acquiredLock).catch(() => {});
+        acquiredLock = null;
         return false;
       }
       const decoded = decodeDocumentContent(result.content);
+      const lockReadOnly = !!formats.writable(result.path) && !result.editable;
+      state.readOnly = lockReadOnly;
       state.currentFilePath = result.path;
       state.savedContent = decoded.content;
       state.currentEol = decoded.eol;
@@ -1525,6 +1672,8 @@ graph TD
         updateModeUI();
       }
 
+      applyReadOnlyMode();
+      applyEditorWidth();
       refreshDocumentChrome();
       addRecentFile(result.path);
       const loadedMarkdown = currentValue();
@@ -1532,11 +1681,135 @@ graph TD
       scheduleOutline(loadedMarkdown);
       updateCursorStatus();
       markActiveTreeFile();
+      committed = true;
+      acquiredLock = null;
       if (!silent) showToast("已打开 " + baseName(result.path), "info", 1500);
       return true;
     } catch (error) {
+      if (!committed) state.readOnly = previousReadOnly;
+      if (acquiredLock) api.releaseFile(acquiredLock).catch(() => {});
       showToast("打开失败：" + (error?.message || error), "error", 4500);
       return false;
+    }
+  }
+
+  function captureEditorReadingState() {
+    if (activeKind === "text") {
+      return { kind: "text", scrollTop: plain.scrollTop };
+    }
+    if (preview || !editor) return null;
+    const mode = readUiMode();
+    if (mode === "ir") {
+      const root = getEditingRoot();
+      const container = root ? (findScrollContainer(root) || root) : null;
+      const view = { kind: "markdown", mode, scrollTop: container?.scrollTop || 0, heading: null };
+      if (root && container) {
+        const headings = Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6"));
+        const headingText = item => String(item.textContent || "").replace(/\s+/g, " ").trim();
+        const containerRect = container.getBoundingClientRect();
+        let index = -1;
+        let offset = 0;
+        for (let i = 0; i < headings.length; i++) {
+          const rect = headings[i].getBoundingClientRect();
+          if (rect.top <= containerRect.top + 12) {
+            index = i;
+            offset = rect.top - containerRect.top;
+          } else {
+            break;
+          }
+        }
+        if (index >= 0) {
+          const text = headingText(headings[index]);
+          let occurrence = 0;
+          for (let i = 0; i <= index; i++) {
+            if (headingText(headings[i]) === text) occurrence++;
+          }
+          view.heading = { index, offset, text, occurrence: occurrence - 1 };
+        }
+      }
+      return view;
+    }
+    if (mode === "source" || mode === "split") {
+      return {
+        kind: "markdown",
+        mode,
+        sourceScroll: editor.vditor.sv?.element?.scrollTop || 0,
+        previewScroll: mode === "split" ? (editor.vditor.preview?.element?.scrollTop || 0) : 0,
+      };
+    }
+    return null;
+  }
+
+  function restoreEditorReadingState(view) {
+    if (!view) return;
+    if (view.kind === "text") {
+      plain.scrollTop = view.scrollTop;
+      return;
+    }
+    if (preview || !editor) return;
+    if (view.mode === "ir") {
+      const root = getEditingRoot();
+      const container = root ? (findScrollContainer(root) || root) : null;
+      if (!container) return;
+      if (view.heading) {
+        const headings = Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6"));
+        const matches = view.heading.text
+          ? headings.filter(item => String(item.textContent || "").replace(/\s+/g, " ").trim() === view.heading.text)
+          : [];
+        const target = matches[view.heading.occurrence] || headings[view.heading.index];
+        if (target) {
+          const rect = target.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+          container.scrollTop += rect.top - containerRect.top - view.heading.offset;
+          return;
+        }
+      }
+      container.scrollTop = view.scrollTop;
+      return;
+    }
+    if (view.mode === "source" || view.mode === "split") {
+      const textarea = editor.vditor.sv?.element;
+      if (textarea) textarea.scrollTop = view.sourceScroll;
+      if (view.mode === "split") {
+        const previewElement = editor.vditor.preview?.element;
+        if (previewElement) previewElement.scrollTop = view.previewScroll;
+      }
+    }
+  }
+
+  async function refreshReadOnlyDocument(savedPath) {
+    if (!state.readOnly || !isSamePath(savedPath, state.currentFilePath) || state.dirty) return;
+    const request = opening;
+    const targetPath = state.currentFilePath;
+    try {
+      const result = await api.readFile(targetPath);
+      if (!state.readOnly || request !== opening || !isSamePath(targetPath, state.currentFilePath) || state.dirty) return;
+      const decoded = decodeDocumentContent(result.content);
+      const view = captureEditorReadingState();
+      if (activeKind === "text") {
+        plain.value = decoded.content;
+      } else {
+        setSuppressed(() => editor.setValue(decoded.content, false));
+        await sleep(120);
+        if (!state.readOnly || request !== opening || !isSamePath(targetPath, state.currentFilePath)) return;
+        if (isTxt()) txtSnapshot = { source: decoded.content, rendered: editor.getValue() };
+      }
+      state.savedContent = decoded.content;
+      state.currentEol = decoded.eol;
+      state.currentBom = decoded.bom;
+      setDirty(false);
+      applyReadOnlyMode();
+      applyEditorWidth();
+      restoreEditorReadingState(view);
+      if (view?.mode === "split") window.setTimeout(() => restoreEditorReadingState(view), 250);
+      const loaded = currentValue();
+      updateWordCount(loaded);
+      scheduleOutline(loaded);
+      updateCursorStatus();
+      if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
+      refreshDocumentChrome();
+    } catch {
+      // Keep the previous content if the saved version cannot be read.
     }
   }
 
@@ -1599,7 +1872,11 @@ graph TD
     state.sidebarVisible = next;
     els.sidebar.classList.toggle("collapsed", !next);
     els.sidebarToggle.setAttribute("aria-expanded", String(next));
-    window.setTimeout(() => window.dispatchEvent(new Event("resize")), 220);
+    applyEditorWidth();
+    window.setTimeout(() => {
+      window.dispatchEvent(new Event("resize"));
+      applyEditorWidth();
+    }, 220);
   }
 
   async function openFolderDialog() {
@@ -1617,6 +1894,27 @@ graph TD
 
   async function saveRoots() {
     await api.setWorkspaces(roots.map(({ path, alias }) => ({ path, alias })));
+  }
+
+  function applySharedWorkspaces(items) {
+    if (!Array.isArray(items)) return;
+    const previous = new Map(roots.map(root => [normalizeCompare(root.path), root]));
+    const next = [];
+    for (const item of items) {
+      if (!item || typeof item.path !== "string") continue;
+      const key = normalizeCompare(item.path);
+      if (next.some(root => normalizeCompare(root.path) === key)) continue;
+      const old = previous.get(key);
+      next.push({
+        path: item.path,
+        alias: typeof item.alias === "string" ? item.alias : "",
+        expanded: old ? old.expanded : new Set(),
+      });
+    }
+    roots.length = 0;
+    roots.push(...next);
+    renderRoots();
+    refreshTree().catch(() => {});
   }
 
   async function openFolder(folder, { silent = false } = {}) {
@@ -1986,6 +2284,19 @@ graph TD
     text.append(name, pathLabel);
     button.append(icon, text);
     button.addEventListener("click", () => openRecentFile(filePath));
+    button.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      showContextMenu(event.clientX, event.clientY, [
+        { label: "打开", action: () => openRecentFile(filePath) },
+        { label: "在新窗口中打开", action: () => api.newWindow(filePath).catch(() => showToast("无法打开新窗口", "error")) },
+        { separator: true },
+        { label: "在资源管理器中显示", action: () => api.revealEntry(filePath).catch(() => {}) },
+        { label: "从最近列表移除", action: async () => {
+          state.recentFiles = await api.removeRecent(filePath) || state.recentFiles.filter(item => !isSamePath(item, filePath));
+          renderRecentFiles();
+        } },
+      ]);
+    });
     return button;
   }
 
@@ -2183,7 +2494,7 @@ graph TD
   }
 
   function openFindBar(replace = false) {
-    if (preview) replace = false;
+    if (preview || state.readOnly) replace = false;
     state.findOpen = true;
     els.findbar.hidden = false;
     els.replaceRow.hidden = !replace;
@@ -2231,6 +2542,7 @@ graph TD
   }
 
   function replaceCurrentMatch() {
+    if (state.readOnly) return;
     if (!els.findInput.value.trim()) return;
     recomputeFind({ keepCurrent: true, select: false });
     if (state.find.error) {
@@ -2264,6 +2576,7 @@ graph TD
   }
 
   function replaceAllMatches() {
+    if (state.readOnly) return;
     const query = els.findInput.value;
     if (!query) return;
     const replacement = els.replaceInput.value;
@@ -2378,6 +2691,8 @@ graph TD
     }
     window.setTimeout(() => {
       updateModeUI();
+      applyReadOnlyMode();
+      applyEditorWidth();
       clearFocusDim();
       if (state.settings.focusMode) scheduleFocusDim();
       if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
@@ -2625,6 +2940,7 @@ graph TD
     if (command.startsWith("mode-")) return setMode(command.slice(5));
     if (activeKind !== "markdown" && /^(export-|toggle-focus|toggle-typewriter)/.test(command)) return;
     if (preview && ["save", "save-as", "replace", "redo", "undo"].includes(command)) return;
+    if (state.readOnly && ["save", "save-as", "replace", "redo", "undo", "insert-image", "insert-math", "insert-mermaid"].includes(command)) return;
     const value = payload.payload;
     const active = document.activeElement;
     const activeIsInput = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA") && !els.editor.contains(active);
@@ -2632,6 +2948,9 @@ graph TD
     switch (command) {
       case "new":
         await newDocument();
+        break;
+      case "new-window":
+        await api.newWindow().catch(() => showToast("无法打开新窗口", "error"));
         break;
       case "open":
         await openFileDialog();
@@ -2713,6 +3032,61 @@ graph TD
   /* Event wiring                                                     */
   /* ---------------------------------------------------------------- */
 
+  function bindEditorWidthControls() {
+    for (const [edge, side] of [[els.editorWidthLeft, "left"], [els.editorWidthRight, "right"]]) {
+      if (!edge) continue;
+      edge.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || event.isPrimary === false) return;
+        const ctx = editorWidthSurface();
+        if (!ctx) return;
+        const maxWidth = Math.max(0, ctx.available - 2 * BODY_WIDTH_MARGIN);
+        const startEffective = Math.min(clampEditorWidth(state.settings.editorWidth), maxWidth);
+        editorWidthDrag = { edge, side, startX: event.clientX, startEffective };
+        els.editorWidthControls.classList.add("dragging");
+        document.body.classList.add("resizing-editor-width");
+        edge.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+      edge.addEventListener("pointermove", (event) => {
+        const drag = editorWidthDrag;
+        if (!drag || drag.edge !== edge || !edge.hasPointerCapture(event.pointerId)) return;
+        const ctx = editorWidthSurface();
+        if (!ctx) return;
+        const delta = drag.side === "right"
+          ? event.clientX - drag.startX
+          : drag.startX - event.clientX;
+        const maxWidth = Math.max(0, ctx.available - 2 * BODY_WIDTH_MARGIN);
+        const minWidth = Math.min(BODY_WIDTH_MIN, maxWidth);
+        const next = Math.min(maxWidth, Math.max(minWidth, drag.startEffective + delta * 2));
+        state.settings.editorWidth = clampEditorWidth(next);
+        applyEditorWidth();
+        els.outEditorWidth.textContent = state.settings.editorWidth + "px";
+        els.setEditorWidth.value = String(state.settings.editorWidth);
+      });
+      const finish = (event) => {
+        const drag = editorWidthDrag;
+        if (!drag || drag.edge !== edge) return;
+        editorWidthDrag = null;
+        els.editorWidthControls.classList.remove("dragging");
+        document.body.classList.remove("resizing-editor-width");
+        try {
+          if (edge.hasPointerCapture(event.pointerId)) edge.releasePointerCapture(event.pointerId);
+        } catch {
+          // Pointer capture may already be gone.
+        }
+        api.updateSettings({ editorWidth: clampEditorWidth(state.settings.editorWidth) }).catch(() => {});
+      };
+      edge.addEventListener("pointerup", finish);
+      edge.addEventListener("pointercancel", finish);
+      edge.addEventListener("dblclick", () => {
+        state.settings.editorWidth = BODY_WIDTH_DEFAULT;
+        applyEditorWidth();
+        updateSettingsControls();
+        api.updateSettings({ editorWidth: BODY_WIDTH_DEFAULT }).catch(() => {});
+      });
+    }
+  }
+
   function bindSplitter(grip, horizontal) {
     const property = horizontal ? "--sidebar-width" : "--tree-height";
     const unit = horizontal ? "px" : "%";
@@ -2746,6 +3120,7 @@ graph TD
       if (horizontal) {
         const width = event.clientX + offset - els.sidebar.getBoundingClientRect().left;
         apply(Math.min(innerWidth * 0.45, Math.max(180, width)));
+        window.requestAnimationFrame(() => applyEditorWidth());
       } else {
         const panel = els.filesPanel.getBoundingClientRect();
         const height = event.clientY - offset - panel.top;
@@ -2763,15 +3138,18 @@ graph TD
       if (value > 0) {
         const normalized = apply(value);
         localStorage.setItem(property, String(normalized));
+        if (horizontal) applyEditorWidth();
       }
     });
     grip.addEventListener("dblclick", () => {
       els.sidebar.style.removeProperty(property);
       localStorage.removeItem(property);
+      if (horizontal) applyEditorWidth();
     });
   }
 
   function bindEvents() {
+    bindEditorWidthControls();
     bindSplitter($("#width-grip"), true);
     bindSplitter($("#height-grip"), false);
     els.sidebarToggle.addEventListener("click", () => toggleSidebar());
@@ -2846,6 +3224,7 @@ graph TD
         items.push({ separator: true });
       } else {
         items.push({ label: "打开", action: () => openFilePath(targetPath) });
+        items.push({ label: "在新窗口中打开", action: () => api.newWindow(targetPath).catch(() => showToast("无法打开新窗口", "error")) });
         items.push({ label: "使用系统默认程序打开", action: () => openExternally(targetPath) });
         items.push({ separator: true });
       }
@@ -2941,11 +3320,15 @@ graph TD
     });
     els.setFontSize.addEventListener("change", () => applyTypography());
     els.setEditorWidth.addEventListener("input", () => {
-      state.settings.editorWidth = Number(els.setEditorWidth.value);
+      state.settings.editorWidth = clampEditorWidth(Number(els.setEditorWidth.value));
       els.outEditorWidth.textContent = state.settings.editorWidth + "px";
-      applyTypography({ persist: false });
+      applyEditorWidth();
     });
-    els.setEditorWidth.addEventListener("change", () => applyTypography());
+    els.setEditorWidth.addEventListener("change", () => {
+      state.settings.editorWidth = clampEditorWidth(Number(els.setEditorWidth.value));
+      applyEditorWidth();
+      api.updateSettings({ editorWidth: state.settings.editorWidth }).catch(() => {});
+    });
     els.setAutosave.addEventListener("change", () => {
       state.settings.autoSave = els.setAutosave.checked;
       api.updateSettings({ autoSave: state.settings.autoSave }).catch(() => {});
@@ -2978,6 +3361,7 @@ graph TD
     });
     window.addEventListener("resize", () => {
       if (!editor) return;
+      applyEditorWidth();
       if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
     });
     window.addEventListener("keyup", (event) => {
@@ -3004,7 +3388,8 @@ graph TD
 
         if (ctrl && !alt) {
           if (shift) {
-            if (key === "o") command = "open-folder";
+            if (key === "n") command = "new-window";
+            else if (key === "o") command = "open-folder";
             else if (key === "s") command = "save-as";
             else if (key === "e") command = "export-html";
             else if (key === "l") command = "toggle-sidebar";
@@ -3070,7 +3455,7 @@ graph TD
 
   function startAutoSave() {
     window.setInterval(async () => {
-      if (preview || !state.settings.autoSave) return;
+      if (preview || state.readOnly || !state.settings.autoSave) return;
       if (!state.currentFilePath || !state.dirty || state.saving) return;
       await saveDocument({ silent: true });
     }, 20000);
@@ -3083,6 +3468,18 @@ graph TD
       state.recentFiles = Array.isArray(files) ? files : [];
       renderRecentFiles();
     });
+    api.onWorkspacesChanged((workspaces) => applySharedWorkspaces(workspaces));
+    api.onSettingsChanged((partial) => applySharedSettings(partial));
+    api.onFileSaved((filePath) => refreshReadOnlyDocument(filePath));
+    api.onSaveRequest(async ({ id }) => {
+      let ok = false;
+      try {
+        ok = await saveDocument({ silent: true });
+      } catch {
+        ok = false;
+      }
+      api.respondSaveRequest(id, ok);
+    });
 
     let info = {};
     try {
@@ -3091,9 +3488,10 @@ graph TD
       console.error(error);
     }
     state.initialInfo = info;
+    state.isPrimaryWindow = !!info.isPrimaryWindow;
     state.recentFiles = Array.isArray(info.recentFiles) ? info.recentFiles : [];
     state.settings = { ...DEFAULT_SETTINGS, ...(info.settings || {}) };
-    state.version = info.version || "0.4.0";
+    state.version = info.version || "0.5.0";
 
     document.documentElement.dataset.theme = state.settings.theme;
     applyTypography({ persist: false });
@@ -3112,6 +3510,8 @@ graph TD
           mode: state.mode,
           kind: activeKind,
           dirtyState: state.dirty,
+          readOnly: state.readOnly,
+          isPrimaryWindow: state.isPrimaryWindow,
           settings: { ...state.settings },
           lineCount: editor ? currentValue().split("\n").length : 0,
           markdown: editor ? currentValue() : "",

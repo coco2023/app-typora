@@ -77,7 +77,12 @@ try {
     assert.equal(await page.evaluate(p => window.api.writeFile(p,"test").then(()=>true,()=>false),file(ext)),false);
     await page.keyboard.press("Control+s");
     assert.deepEqual(fs.readFileSync(file(ext)), original);
-    if (ext === "docx") assert.equal(await page.locator(".word td").innerText(), "单元格");
+    if (ext === "docx") {
+      assert.equal(await page.locator(".word td").innerText(), "单元格");
+      assert.equal(await page.locator("#editor-width-controls").isHidden(), false);
+    } else {
+      assert.equal(await page.locator("#editor-width-controls").isHidden(), true);
+    }
     if (ext.startsWith("xls")) {
       assert.equal(await page.locator(".sheet td").first().getAttribute("colspan"), "2");
       await page.locator("#reader select").selectOption({index:1});

@@ -1,6 +1,6 @@
 "use strict";
 
-window.initUpdates = function ({ save, dirty, busy, notify }) {
+window.initUpdates = function ({ save, dirty, busy, notify, primary = false }) {
   const $ = selector => document.querySelector(selector);
   const api = window.api;
   const dialog = $("#update-dialog");
@@ -58,21 +58,13 @@ window.initUpdates = function ({ save, dirty, busy, notify }) {
 
   async function restart() {
     if (busy()) return error("正在处理文档，请稍后再试。");
-    if (dirty()) {
-      show("文档尚未保存","请先保存当前文档。取消后可以在设置中重新启动更新。");
-      button("取消",close);
-      button("保存并重启",async () => {
-        close();
-        if (await save() && !dirty()) restart();
-      },true);
-      return;
-    }
+    if (downloading || waiting) return;
     installing = true;
-    show("正在启动更新程序","应用即将退出，完成更新后会自动打开。");
+    if (dialog.open) dialog.close();
     const result = await api.updateCommand("restart");
     if (result.state !== "installing") {
       installing = false;
-      error(result.message || "请先保存文档，再重试更新。");
+      error(result.message || "请先处理未保存的文档，再重试更新。");
     }
   }
 
@@ -135,6 +127,6 @@ window.initUpdates = function ({ save, dirty, busy, notify }) {
   api.updateCommand("ready").then(info => {
     status(info);
     if (info.rollback) notify("更新未完成，已恢复原版本。","error",8000);
-    else if (info.installed && info.enabled) setTimeout(() => checkUpdates(false),2500);
+    else if (info.installed && info.enabled && primary) setTimeout(() => checkUpdates(false),2500);
   });
 };

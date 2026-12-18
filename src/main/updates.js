@@ -3,9 +3,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
+const { BrowserWindow } = require("electron");
 const core = require("./update-core");
 
-function registerUpdates({ app, ipcMain, getInfo, test, folder = path.dirname(process.execPath) }) {
+function registerUpdates({ app, ipcMain, getInfo, reviewUnsaved, test, folder = path.dirname(process.execPath) }) {
   const current = app.getVersion();
   const root = path.dirname(folder);
   const config = path.join(app.getPath("userData"), "updates.json");
@@ -30,6 +31,7 @@ function registerUpdates({ app, ipcMain, getInfo, test, folder = path.dirname(pr
 
   async function check(manual) {
     if (busy) return { state:"busy" };
+    if (installing) return {state:"busy"};
     if (!manual && prefs.enabled === false) return {state:"silent"};
     if (pending()) {
       offer = pending();
@@ -52,7 +54,7 @@ function registerUpdates({ app, ipcMain, getInfo, test, folder = path.dirname(pr
   }
 
   async function download(sender) {
-    if (busy || !offer || !installed || pending()) return {state:"busy"};
+    if (busy || installing || !offer || !installed || pending()) return {state:"busy"};
     const id = "update-" + randomUUID().replaceAll("-","");
     const job = path.join(root,id);
     fs.mkdirSync(job);
@@ -75,14 +77,29 @@ function registerUpdates({ app, ipcMain, getInfo, test, folder = path.dirname(pr
     } finally { busy = false; controller = null; }
   }
 
+  function hasUnexpectedDirty(sender, discard) {
+    if (!discard) return getInfo(sender)?.dirty !== false;
+    return BrowserWindow.getAllWindows().some(window => {
+      const info = getInfo(window.webContents);
+      return !!info?.dirty && !discard.has(window.webContents.id);
+    });
+  }
+
   async function restart(sender) {
     const p = pending();
-    if (!p || busy || installing || getInfo(sender)?.dirty !== false) return {state:"blocked"};
+    if (!p || busy || installing) return {state:"blocked"};
     installing = true;
     const job = path.join(root,p.id);
     const helper = path.join(job,"AppUpdater.exe");
     let proc;
+    let review = { ok: true, discard: new Set() };
     try {
+      if (reviewUnsaved) {
+        review = await reviewUnsaved();
+        if (!review.ok) return {state:"blocked", message:review.message || "已取消更新"};
+      } else if (getInfo(sender)?.dirty !== false) {
+        return {state:"blocked", message:"请先保存当前文档，再重试更新。"};
+      }
       fs.copyFileSync(path.join(folder,"AppUpdater.exe"),helper);
       fs.rmSync(path.join(job,"waiting"),{force:true});
       proc = spawn(helper,[String(process.pid),p.version],{
@@ -94,12 +111,16 @@ function registerUpdates({ app, ipcMain, getInfo, test, folder = path.dirname(pr
       for (let n=0;n<100 && !failed && proc.exitCode === null;n++) {
         await new Promise(resolve => setTimeout(resolve,100));
         if (fs.existsSync(path.join(job,"waiting"))) {
-          if (getInfo(sender)?.dirty !== false) {
+          if (hasUnexpectedDirty(sender, reviewUnsaved ? review.discard : null)) {
             proc.kill();
-            return {state:"blocked"};
+            return {state:"blocked", message:"检测到新的未保存修改，已取消更新。"};
           }
           delete prefs.pending;
           save();
+          for (const window of BrowserWindow.getAllWindows()) {
+            const info = getInfo(window.webContents);
+            if (info) info.allowClose = true;
+          }
           app.quit();
           return {state:"installing"};
         }
@@ -109,7 +130,9 @@ function registerUpdates({ app, ipcMain, getInfo, test, folder = path.dirname(pr
     } catch (error) {
       if (proc?.pid && proc.exitCode === null) proc.kill();
       throw error;
-    } finally { installing = false; }
+    } finally {
+      installing = false;
+    }
   }
 
   ipcMain.handle("update:command", async (event,command) => {

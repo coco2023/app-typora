@@ -139,6 +139,10 @@
       <div id="editor-host">
         <div id="editor"></div>
       </div>
+      <div id="editor-width-controls" hidden>
+        <div id="editor-width-left" class="editor-width-edge" role="separator" aria-label="调整正文左边界" title="左右拖动调整正文宽度，双击恢复默认"></div>
+        <div id="editor-width-right" class="editor-width-edge" role="separator" aria-label="调整正文右边界" title="左右拖动调整正文宽度，双击恢复默认"></div>
+      </div>
 
       <div id="findbar" class="findbar" hidden>
         <div class="find-row">
@@ -199,7 +203,7 @@
         </label>
         <label class="setting-row">
           <span class="setting-label">正文宽度</span>
-          <span class="setting-control"><input id="set-editor-width" type="range" min="600" max="1100" step="20"><output id="out-editor-width">820px</output></span>
+          <span class="setting-control"><input id="set-editor-width" type="range" min="480" max="4000" step="20"><output id="out-editor-width">820px</output></span>
         </label>
       </section>
 

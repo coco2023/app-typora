@@ -14,7 +14,9 @@ import {registerUpdates} from "../src/main/updates.js";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(),"app-typora-updates-"));
 const {publicKey,privateKey} = crypto.generateKeyPairSync("rsa",{modulusLength:2048});
-const version = "0.5.0";
+const currentVersion = JSON.parse(fs.readFileSync("package.json","utf8")).version;
+const [major, minor, patch] = currentVersion.split(".").map(Number);
+const version = `${major}.${minor}.${patch + 1}`;
 const fixture = {tag_name:"v"+version,body:"Test release",assets:[
   {name:core.archive(version),size:4},{name:"update.json"}]};
 function signed(bytes) {
@@ -140,7 +142,7 @@ async function ui() {
     await page.click("#btn-settings");
     await page.click("#update-check");
     await page.waitForSelector("#update-dialog[open]");
-    assert.match(await page.innerText("#update-detail"),/0\.5\.0/);
+    assert.match(await page.innerText("#update-detail"), new RegExp(version.replace(/\./g, "\\.")));
     await page.getByText("跳过此版本",{exact:true}).click();
     await page.click("#update-auto");
     await page.waitForFunction(async()=>!(await window.api.updateCommand("status")).enabled);

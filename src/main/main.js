@@ -85,7 +85,8 @@ const IGNORED_DIR_NAMES = new Set([
   ".DS_Store",
 ]);
 
-const hasSingleInstanceLock = IS_TEST || app.requestSingleInstanceLock();
+const useSingleInstanceLock = !IS_TEST || process.env.APPTYPORA_TEST_INSTANCE_LOCK === "1";
+const hasSingleInstanceLock = !useSingleInstanceLock || app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) app.quit();
 
 /* ------------------------------------------------------------------ */
@@ -103,7 +104,7 @@ function sanitizeSettings(input, base) {
     output.fontSize = Math.min(22, Math.max(13, Math.round(input.fontSize)));
   }
   if (Number.isFinite(input.editorWidth)) {
-    output.editorWidth = Math.min(1100, Math.max(600, Math.round(input.editorWidth)));
+    output.editorWidth = Math.min(4000, Math.max(480, Math.round(input.editorWidth)));
   }
   for (const key of ["autoSave", "focusMode", "typewriterMode"]) {
     if (typeof input[key] === "boolean") output[key] = input[key];
@@ -157,6 +158,26 @@ function broadcastRecent() {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send("recent:changed", store.recentFiles);
   }
+}
+
+function broadcast(channel, payload, exceptWebContentsId = null) {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (window.isDestroyed()) continue;
+    if (exceptWebContentsId !== null && window.webContents.id === exceptWebContentsId) continue;
+    window.webContents.send(channel, payload);
+  }
+}
+
+function broadcastWorkspaces(exceptWebContentsId = null) {
+  broadcast("workspaces:changed", store.workspaces, exceptWebContentsId);
+}
+
+function broadcastSettings(settings, exceptWebContentsId = null) {
+  broadcast("settings:changed", settings, exceptWebContentsId);
+}
+
+function broadcastFileSaved(filePath, exceptWebContentsId = null) {
+  broadcast("file:saved", filePath, exceptWebContentsId);
 }
 
 function addRecent(filePath) {
@@ -259,23 +280,139 @@ function pathFromDocUrl(urlString) {
 
 let mainWindow = null;
 let updates;
+let allowQuit = false;
+let quitPreparation = null;
 const windowInfo = new Map();
+const editLocks = new Map();
+const pendingSaveRequests = new Map();
+let saveRequestCounter = 0;
+
+function pathKey(filePath) {
+  return path.resolve(String(filePath || "")).toLowerCase();
+}
+
+function claimEditLock(filePath, owner) {
+  const key = pathKey(filePath);
+  const current = editLocks.get(key);
+  if (current !== undefined && current !== owner) return false;
+  editLocks.set(key, owner);
+  return true;
+}
+
+function releaseEditLock(filePath, owner) {
+  const key = pathKey(filePath);
+  if (editLocks.get(key) === owner) editLocks.delete(key);
+}
+
+function releaseWindowLocks(owner, keepFilePath = null) {
+  const keepKey = keepFilePath ? pathKey(keepFilePath) : null;
+  for (const [key, id] of Array.from(editLocks)) {
+    if (id === owner && key !== keepKey) editLocks.delete(key);
+  }
+}
+
+function transferLocksUnder(oldPath, newPath) {
+  const oldKey = pathKey(oldPath);
+  const newKey = pathKey(newPath);
+  const moved = [];
+  for (const [key, owner] of Array.from(editLocks)) {
+    if (key === oldKey || key.startsWith(oldKey + path.sep)) {
+      editLocks.delete(key);
+      moved.push([newKey + key.slice(oldKey.length), owner]);
+    }
+  }
+  for (const [key, owner] of moved) editLocks.set(key, owner);
+}
+
+function releaseLocksUnder(targetPath) {
+  const key = pathKey(targetPath);
+  for (const existing of Array.from(editLocks.keys())) {
+    if (existing === key || existing.startsWith(key + path.sep)) editLocks.delete(existing);
+  }
+}
 
 function getMainInfo() {
   return mainWindow ? windowInfo.get(mainWindow.webContents.id) || null : null;
 }
 
 function sendCommand(command, payload) {
-  const target = BrowserWindow.getFocusedWindow() || mainWindow;
+  const target = BrowserWindow.getFocusedWindow() || mainWindow || BrowserWindow.getAllWindows()[0];
   if (!target || target.isDestroyed()) return;
   target.webContents.send("app:command", { command, payload });
 }
 
-function parseInitialArguments() {
+function requestWindowSave(window) {
+  if (!window || window.isDestroyed()) return Promise.resolve(false);
+  const webContentsId = window.webContents.id;
+  return new Promise((resolve) => {
+    const id = "save-" + (++saveRequestCounter) + "-" + Date.now();
+    const timer = setTimeout(() => {
+      const request = pendingSaveRequests.get(id);
+      if (!request) return;
+      pendingSaveRequests.delete(id);
+      resolve(false);
+    }, 120000);
+    pendingSaveRequests.set(id, { senderId: webContentsId, resolve, timer });
+    window.webContents.send("app:save-request", { id });
+  });
+}
+
+function resolveSaveRequestsForWindow(webContentsId, ok = false) {
+  for (const [id, request] of Array.from(pendingSaveRequests)) {
+    if (request.senderId !== webContentsId) continue;
+    clearTimeout(request.timer);
+    pendingSaveRequests.delete(id);
+    request.resolve(ok);
+  }
+}
+
+async function reviewUnsavedWindows() {
+  const windows = BrowserWindow.getAllWindows().filter(window => !window.isDestroyed());
+  const decisions = [];
+  for (const window of windows) {
+    const info = windowInfo.get(window.webContents.id);
+    if (!info?.dirty) continue;
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+    let result;
+    try {
+      result = await dialog.showMessageBox(window, {
+        type: "question",
+        buttons: ["保存", "不保存", "取消"],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+        title: APP_NAME,
+        message: "是否保存对文档的更改？",
+        detail: `继续前需要处理“${info.filePath ? path.basename(info.filePath) : "未命名文档"}”。`,
+      });
+    } catch {
+      return { ok: false, discard: new Set(), message: "无法显示保存提示" };
+    }
+    if (result.response === 2) return { ok: false, discard: new Set(), message: "已取消" };
+    if (window.isDestroyed()) continue;
+    decisions.push({
+      window,
+      id: window.webContents.id,
+      action: result.response === 0 ? "save" : "discard",
+    });
+  }
+  for (const decision of decisions) {
+    if (decision.action !== "save" || decision.window.isDestroyed()) continue;
+    const saved = await requestWindowSave(decision.window);
+    if (!saved) return { ok: false, discard: new Set(), message: "保存失败，已取消" };
+  }
+  return {
+    ok: true,
+    discard: new Set(decisions.filter(item => item.action === "discard").map(item => item.id)),
+  };
+}
+
+function parseLaunchPaths(args) {
   let file = null;
   let folder = null;
-
-  const args = process.argv.slice(1).filter((arg) => {
+  const filtered = args.filter((arg) => {
     if (!arg || arg.startsWith("-")) return false;
     try {
       return path.resolve(arg) !== path.resolve(APP_ROOT);
@@ -284,7 +421,7 @@ function parseInitialArguments() {
     }
   });
 
-  for (const arg of args) {
+  for (const arg of filtered) {
     try {
       const resolved = path.resolve(arg);
       const stat = fs.statSync(resolved);
@@ -294,15 +431,17 @@ function parseInitialArguments() {
       // Ignore arguments that are not existing files.
     }
   }
-
-  if (process.env.APPTYPORA_TEST_FOLDER) folder = path.resolve(process.env.APPTYPORA_TEST_FOLDER);
-  if (process.env.APPTYPORA_TEST_FILE) file = path.resolve(process.env.APPTYPORA_TEST_FILE);
   return { file, folder };
 }
 
-let initialArguments = parseInitialArguments();
+function parseInitialArguments() {
+  const result = parseLaunchPaths(process.argv.slice(1));
+  if (process.env.APPTYPORA_TEST_FOLDER) result.folder = path.resolve(process.env.APPTYPORA_TEST_FOLDER);
+  if (process.env.APPTYPORA_TEST_FILE) result.file = path.resolve(process.env.APPTYPORA_TEST_FILE);
+  return result;
+}
 
-function createWindow() {
+function createWindow({ file = null, folder = null, primary = false } = {}) {
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const windowWidth = Math.max(1040, Math.min(1440, workArea.width - 80));
   const windowHeight = Math.max(640, Math.min(920, workArea.height - 80));
@@ -326,8 +465,18 @@ function createWindow() {
 
   mainWindow = window;
   const webContentsId = window.webContents.id;
-  const info = { dirty: false, filePath: null, allowClose: false, closeDialogOpen: false };
+  const info = {
+    dirty: false,
+    filePath: null,
+    allowClose: false,
+    closeDialogOpen: false,
+    readOnly: false,
+    initialFile: file,
+    initialFolder: folder,
+    primary,
+  };
   windowInfo.set(webContentsId, info);
+  window.on("focus", () => { mainWindow = window; });
 
   window.once("ready-to-show", () => {
     if (!updates?.hidden && !window.isDestroyed()) window.show();
@@ -365,8 +514,14 @@ function createWindow() {
   });
 
   window.on("closed", () => {
+    resolveSaveRequestsForWindow(webContentsId, false);
+    releaseWindowLocks(webContentsId);
     windowInfo.delete(webContentsId);
-    if (mainWindow === window) mainWindow = null;
+    if (mainWindow === window) mainWindow = BrowserWindow.getAllWindows()[0] || null;
+  });
+
+  window.webContents.on("render-process-gone", () => {
+    releaseWindowLocks(webContentsId);
   });
 
   const isAllowedInPageUrl = (url) => {
@@ -463,6 +618,11 @@ function rebuildAppMenu() {
     {
       label: "文件",
       submenu: [
+        {
+          label: "新建窗口",
+          accelerator: "CmdOrCtrl+Shift+N",
+          click: () => createWindow({ primary: false }),
+        },
         { label: "新建", accelerator: "CmdOrCtrl+N", click: () => sendCommand("new") },
         { label: "打开文件…", accelerator: "CmdOrCtrl+O", click: () => sendCommand("open") },
         { label: "添加工作区…", accelerator: "CmdOrCtrl+Shift+O", click: () => sendCommand("open-folder") },
@@ -492,7 +652,7 @@ function rebuildAppMenu() {
           label: "关闭窗口",
           accelerator: "CmdOrCtrl+W",
           click: () => {
-            const target = BrowserWindow.getFocusedWindow() || mainWindow;
+            const target = BrowserWindow.getFocusedWindow() || mainWindow || BrowserWindow.getAllWindows()[0];
             if (target) target.close();
           },
         },
@@ -546,7 +706,7 @@ function rebuildAppMenu() {
           accelerator: "CmdOrCtrl+Shift+I",
           visible: !app.isPackaged,
           click: () => {
-            const target = BrowserWindow.getFocusedWindow() || mainWindow;
+            const target = BrowserWindow.getFocusedWindow() || mainWindow || BrowserWindow.getAllWindows()[0];
             if (target) target.webContents.toggleDevTools();
           },
         },
@@ -645,30 +805,95 @@ async function importImage({ sourcePath, targetDir }) {
   };
 }
 
+async function readDocument(filePath) {
+  const resolved = path.resolve(String(filePath || ""));
+  const stat = await fsp.stat(resolved);
+  if (!stat.isFile()) throw new Error("不是文件");
+  if (stat.size > MAX_OPEN_BYTES) throw new Error("文件过大（超过 64 MB）");
+  const kind = formats.kind(resolved);
+  if (!kind || kind === "external") throw new Error("请使用系统默认程序打开此格式");
+  const bytes = await fsp.readFile(resolved);
+  if (!formats.writable(resolved)) {
+    return { path: resolved, bytes: new Uint8Array(bytes) };
+  }
+  let content;
+  try {
+    content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new Error("文件不是有效的 UTF-8，请转换编码后再打开，原文件未修改");
+  }
+  if (content.includes("\0")) throw new Error("不支持二进制或 UTF-16 文本");
+  return { path: resolved, content, size: stat.size, mtimeMs: stat.mtimeMs };
+}
+
 /* ------------------------------------------------------------------ */
 /* IPC                                                                 */
 /* ------------------------------------------------------------------ */
 
 function registerIpc() {
-  ipcMain.handle("app:get-initial-state", () => {
+  ipcMain.handle("app:get-initial-state", (event) => {
+    const info = windowInfo.get(event.sender.id) || {};
     const result = {
       settings: store.settings,
       recentFiles: store.recentFiles,
       workspaces: store.workspaces,
-      initialFile: initialArguments.file,
-      initialFolder: initialArguments.folder,
+      initialFile: info.initialFile || null,
+      initialFolder: info.initialFolder || null,
       version: app.getVersion(),
       isTest: IS_TEST,
+      isPrimaryWindow: !!info.primary,
     };
-    initialArguments = { file: null, folder: null };
+    info.initialFile = null;
+    info.initialFolder = null;
     return result;
+  });
+
+  ipcMain.on("app:save-response", (event, payload = {}) => {
+    const request = pendingSaveRequests.get(payload.id);
+    if (!request || request.senderId !== event.sender.id) return;
+    clearTimeout(request.timer);
+    pendingSaveRequests.delete(payload.id);
+    request.resolve(!!payload.ok);
   });
 
   ipcMain.on("state:update", (event, payload) => {
     const info = windowInfo.get(event.sender.id);
     if (!info) return;
     if (payload && typeof payload.dirty === "boolean") info.dirty = payload.dirty;
-    if (payload && (typeof payload.filePath === "string" || payload.filePath === null)) info.filePath = payload.filePath;
+    if (payload && (typeof payload.filePath === "string" || payload.filePath === null)) {
+      const nextPath = payload.filePath ? path.resolve(payload.filePath) : null;
+      const changed = (info.filePath ? pathKey(info.filePath) : null) !== (nextPath ? pathKey(nextPath) : null);
+      info.filePath = nextPath;
+      if (changed) releaseWindowLocks(event.sender.id, nextPath);
+      info.readOnly = !!nextPath && (
+        !formats.writable(nextPath) || editLocks.get(pathKey(nextPath)) !== event.sender.id
+      );
+    }
+  });
+
+  ipcMain.handle("window:new", (_event, payload = {}) => {
+    let file = null;
+    let folder = null;
+    if (payload && typeof payload.file === "string") {
+      const resolved = path.resolve(payload.file);
+      try {
+        const stat = fs.statSync(resolved);
+        if (stat.isFile()) file = resolved;
+      } catch {
+        // Let the new window open as a blank document when the path disappears.
+      }
+    }
+    if (payload && typeof payload.folder === "string") {
+      const resolved = path.resolve(payload.folder);
+      try {
+        if (fs.statSync(resolved).isDirectory()) folder = resolved;
+      } catch {
+        // Ignore a missing initial folder.
+      }
+    }
+    const window = createWindow({ file, folder, primary: false });
+    if (window && !window.isDestroyed()) window.focus();
+    return true;
   });
 
   ipcMain.handle("app:force-close", (event) => {
@@ -679,10 +904,12 @@ function registerIpc() {
     window.close();
   });
 
-  ipcMain.handle("app:set-workspaces", (_event, folders) => {
+  ipcMain.handle("app:set-workspaces", (event, folders) => {
     if (!Array.isArray(folders)) throw new Error("无效的工作区列表");
     store.workspaces = normalizeWorkspaces(folders);
     persistState();
+    broadcastWorkspaces(event.sender.id);
+    return store.workspaces;
   });
 
   ipcMain.handle("app:set-native-theme", (_event, theme) => {
@@ -691,9 +918,15 @@ function registerIpc() {
     else nativeTheme.themeSource = "system";
   });
 
-  ipcMain.handle("settings:update", (_event, partial) => {
+  ipcMain.handle("settings:update", (event, partial) => {
+    const before = store.settings;
     store.settings = sanitizeSettings(partial, store.settings);
     persistState();
+    const changed = {};
+    for (const key of ["theme", "fontSize", "autoSave", "focusMode", "typewriterMode"]) {
+      if (store.settings[key] !== before[key]) changed[key] = store.settings[key];
+    }
+    if (Object.keys(changed).length) broadcastSettings(changed, event.sender.id);
     return store.settings;
   });
 
@@ -746,39 +979,50 @@ function registerIpc() {
     return result.canceled ? null : result.filePaths[0];
   });
 
-  ipcMain.handle("file:read", async (_event, filePath) => {
-    const resolved = path.resolve(String(filePath || ""));
-    const stat = await fsp.stat(resolved);
-    if (!stat.isFile()) throw new Error("不是文件");
-    if (stat.size > MAX_OPEN_BYTES) throw new Error("文件过大（超过 64 MB）");
-    const kind = formats.kind(resolved);
-    if (!kind || kind === "external") throw new Error("请使用系统默认程序打开此格式");
-    const bytes = await fsp.readFile(resolved);
-    let content = "";
-    if (formats.writable(resolved)) {
-      try {
-        content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-      } catch {
-        throw new Error("文件不是有效的 UTF-8，请转换编码后再打开，原文件未修改");
-      }
-      if (content.includes("\0")) throw new Error("不支持二进制或 UTF-16 文本");
-    } else {
-      return { path: resolved, bytes: new Uint8Array(bytes) };
+  ipcMain.handle("file:read", async (_event, filePath) => readDocument(filePath));
+
+  ipcMain.handle("file:open", async (event, filePath) => {
+    const document = await readDocument(filePath);
+    const resolved = document.path;
+    const writable = formats.writable(resolved);
+    let editable = false;
+    let acquired = false;
+    if (writable) {
+      const hadLock = editLocks.get(pathKey(resolved)) === event.sender.id;
+      editable = claimEditLock(resolved, event.sender.id);
+      acquired = editable && !hadLock;
     }
-    return {
-      path: resolved,
-      content,
-      size: stat.size,
-      mtimeMs: stat.mtimeMs,
-    };
+    return { ...document, editable, acquired };
   });
 
-  ipcMain.handle("file:write", async (_event, payload) => {
+  ipcMain.handle("file:release", (event, filePath) => {
+    releaseEditLock(filePath, event.sender.id);
+    return true;
+  });
+
+  ipcMain.handle("file:write", async (event, payload) => {
+    const senderId = event.sender.id;
+    const info = windowInfo.get(senderId);
+    if (!info) throw new Error("窗口已关闭");
     const resolved = path.resolve(String(payload && payload.path ? payload.path : ""));
     if (!formats.writable(resolved)) throw new Error("禁止写入只读或未知格式");
+    if (info.readOnly) throw new Error("当前文档为只读，无法写入");
+    const key = pathKey(resolved);
+    const owner = editLocks.get(key);
+    if (owner !== undefined && owner !== senderId) {
+      throw new Error("文件正在其他窗口中编辑，当前窗口只能只读查看");
+    }
+    const newlyClaimed = owner === undefined;
+    if (newlyClaimed) editLocks.set(key, senderId);
     const content = payload && typeof payload.content === "string" ? payload.content : "";
-    await fsp.mkdir(path.dirname(resolved), { recursive: true });
-    await fsp.writeFile(resolved, content, "utf8");
+    try {
+      await fsp.mkdir(path.dirname(resolved), { recursive: true });
+      await fsp.writeFile(resolved, content, "utf8");
+    } catch (error) {
+      if (newlyClaimed) editLocks.delete(key);
+      throw error;
+    }
+    broadcastFileSaved(resolved, senderId);
     return { path: resolved, size: Buffer.byteLength(content, "utf8") };
   });
 
@@ -846,11 +1090,14 @@ function registerIpc() {
     } catch (error) {
       throw new Error(friendlyFsError(error));
     }
+    transferLocksUnder(source, destination);
     return { path: destination, name };
   });
 
   ipcMain.handle("fs:trash", async (_event, targetPath) => {
-    await shell.trashItem(path.resolve(String(targetPath || "")));
+    const resolved = path.resolve(String(targetPath || ""));
+    await shell.trashItem(resolved);
+    releaseLocksUnder(resolved);
   });
 
   ipcMain.handle("fs:reveal", async (_event, targetPath) => {
@@ -961,39 +1208,50 @@ if (!hasSingleInstanceLock) {
   // The lock exists, so this process exits before any window is created.
 } else {
   app.on("second-instance", (_event, argv) => {
-    const target = mainWindow;
-    if (target) {
-      if (target.isMinimized()) target.restore();
-      target.show();
-      target.focus();
-    }
+    const launch = () => {
+      const { file, folder } = parseLaunchPaths(argv.slice(1));
+      const window = createWindow({ file, folder, primary: false });
+      if (window && !window.isDestroyed()) window.focus();
+    };
+    if (app.isReady()) launch();
+    else app.once("ready", launch);
+  });
 
-    let file = null;
-    for (const arg of argv.slice(1)) {
-      if (!arg || arg.startsWith("-")) continue;
-      try {
-        const resolved = path.resolve(arg);
-        if (fs.statSync(resolved).isFile()) {
-          file = resolved;
-          break;
-        }
-      } catch {
-        // Not a path; ignore.
+  app.on("before-quit", (event) => {
+    const windows = BrowserWindow.getAllWindows();
+    if (!windows.length || allowQuit) return;
+    if (windows.every(window => windowInfo.get(window.webContents.id)?.allowClose)) return;
+    event.preventDefault();
+    if (quitPreparation) return;
+    quitPreparation = (async () => {
+      const result = await reviewUnsavedWindows();
+      if (!result.ok) return;
+      for (const window of BrowserWindow.getAllWindows()) {
+        const info = windowInfo.get(window.webContents.id);
+        if (info) info.allowClose = true;
       }
-    }
-    if (file) sendCommand("open-recent", file);
+      allowQuit = true;
+      app.quit();
+    })().finally(() => { quitPreparation = null; });
   });
 
   app.whenReady().then(async () => {
     protocol.handle("app", (request) => respondWithFile(pathFromAppUrl(request.url)));
     protocol.handle("doc", (request) => respondWithFile(pathFromDocUrl(request.url)));
     registerIpc();
-    updates = require("./updates").registerUpdates({ app, ipcMain, test: IS_TEST, getInfo: sender => windowInfo.get(sender.id) });
+    updates = require("./updates").registerUpdates({
+      app,
+      ipcMain,
+      test: IS_TEST,
+      getInfo: sender => windowInfo.get(sender.id),
+      reviewUnsaved: reviewUnsavedWindows,
+    });
     rebuildAppMenu();
-    createWindow();
+    const initial = parseInitialArguments();
+    createWindow({ file: initial.file, folder: initial.folder, primary: true });
 
     app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      if (BrowserWindow.getAllWindows().length === 0) createWindow({ primary: false });
     });
   });
 
