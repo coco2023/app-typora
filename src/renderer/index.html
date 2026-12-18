@@ -29,7 +29,7 @@
     </div>
 
     <div class="topbar-actions">
-      <button id="btn-open" class="text-btn" type="button" title="打开 Markdown 文件 (Ctrl+O)">
+      <button id="btn-open" class="text-btn" type="button" title="打开文档 (Ctrl+O)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 8l2.2 10.1A2 2 0 0 0 7.2 20h11.3a2 2 0 0 0 2-1.6L22 10H7.6a2 2 0 0 0-2 1.7L4 20"/></svg>
         <span class="btn-label">打开</span>
       </button>
@@ -89,7 +89,7 @@
             <svg viewBox="0 0 64 64"><path d="M7 17a4 4 0 0 1 4-4h14l5 5h23a4 4 0 0 1 4 4v25a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z"/><path d="M20 40h24"/><path d="M32 29v14"/><path d="M26 37l6 6 6-6"/></svg>
           </div>
           <h3>尚未打开文件夹</h3>
-          <p>打开一个文件夹后，可以在这里浏览、创建和切换 Markdown 文件。</p>
+          <p>打开一个文件夹后，可以在这里浏览文档、创建 Markdown 或纯文本文件。</p>
           <button id="btn-choose-folder" class="primary-btn" type="button">打开文件夹</button>
         </div>
 
@@ -100,7 +100,7 @@
               <strong id="folder-name" class="folder-name">文件夹</strong>
             </div>
             <div class="folder-actions">
-              <button id="btn-new-file" class="small-icon-btn" type="button" title="新建 Markdown 文件">
+              <button id="btn-new-file" class="small-icon-btn" type="button" title="新建 Markdown 或纯文本文件">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6"/><path d="M9 15h6"/></svg>
               </button>
               <button id="btn-new-folder" class="small-icon-btn" type="button" title="新建文件夹">
@@ -111,9 +111,12 @@
               </button>
             </div>
           </div>
-          <div id="file-tree" class="file-tree" role="tree" aria-label="文件"></div>
+          <div id="tree-scroll">
+            <div id="file-tree" class="file-tree" role="tree" aria-label="文件"></div>
+          </div>
         </div>
 
+        <div id="height-grip" role="separator" aria-label="调整工作区高度" title="上下拖动调整高度，双击恢复默认"></div>
         <div class="recent-block">
           <div class="section-title">
             <span>最近文件</span>
@@ -127,9 +130,12 @@
         <div class="outline-note">点击标题可快速跳转到文档对应位置。</div>
         <div id="outline-list" class="outline-list"></div>
       </section>
+      <div id="width-grip" role="separator" aria-orientation="vertical" aria-label="调整侧栏宽度" title="左右拖动调整宽度，双击恢复默认"></div>
     </aside>
 
     <main id="workspace">
+      <textarea hidden id="plain-text" spellcheck="false" aria-label="纯文本编辑器"></textarea>
+      <section hidden id="reader" aria-label="只读预览"></section>
       <div id="editor-host">
         <div id="editor"></div>
       </div>
@@ -160,7 +166,7 @@
       <span class="status-sep">·</span>
       <span id="status-position">第 1 行</span>
       <span class="status-sep">·</span>
-      <span>UTF-8</span>
+      <span id="status-format">UTF-8</span>
     </div>
     <div class="status-right">
       <span id="status-count">字数 0 · 字符 0</span>
@@ -225,6 +231,9 @@
 <div id="context-menu" class="context-menu" role="menu" hidden></div>
 
 <script src="../../vendor/vditor/dist/index.min.js"></script>
+<script src="../formats.js"></script>
+<script src="../../vendor/readers/jszip/dist/jszip.min.js"></script>
+<script src="./readers.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

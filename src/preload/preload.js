@@ -1,6 +1,18 @@
 "use strict";
 
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webFrame } = require("electron");
+
+window.addEventListener("keydown", (event) => {
+  if (!event.ctrlKey || event.altKey || event.metaKey) return;
+  const increase = ["+", "="].includes(event.key) || event.code === "NumpadAdd";
+  const decrease = event.key === "-" || event.code === "NumpadSubtract";
+  if (!increase && !decrease) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const next = webFrame.getZoomLevel() + (increase ? 0.5 : -0.5);
+  webFrame.setZoomLevel(Math.max(-3, Math.min(4, next)));
+}, true);
 
 const api = {
   getInitialState: () => ipcRenderer.invoke("app:get-initial-state"),

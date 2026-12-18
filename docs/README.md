@@ -1,11 +1,14 @@
 ---
 title: App Typora 文档
 status: active
-updated: 2026-12-17
+updated: 2026-12-18
 canonical: this file
 ---
 
 # App Typora 文档
+
+- [文件支持范围](../README.md#文件支持范围)
+- [版本记录](../CHANGELOG.md)
 
 - [Typora 功能研究与 App Typora 实现对照](typora-feature-study.md)：Typora 能力拆解、逐项实现状态和已知差异。
 - [Typora 同类项目与竞品矩阵](competitor-matrix.md)：竞品参照、项目定位和未来功能规划建议。

@@ -15,6 +15,9 @@ fs.mkdirSync(userDataDir, { recursive: true });
 fs.copyFileSync(path.join(root, "assets", "icon.png"), path.join(docsDir, "assets", "sample.png"));
 fs.writeFileSync(path.join(docsDir, "notes", "other.md"), "# 另一篇笔记\n\n嵌套目录中的文档。\n", "utf8");
 
+const longName = "workspace-".repeat(9) + "end.md";
+fs.writeFileSync(path.join(docsDir, longName), "# Long name");
+
 const demoPath = path.join(docsDir, "demo.md");
 const demoMarkdown = `---
 title: 测试文档
@@ -235,6 +238,49 @@ try {
   log("edit/save: OK");
 
   // Open a nested file through the file tree, then return to the main document.
+  const zoom = () => electronApp.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].webContents.getZoomLevel());
+  const initialZoom = await zoom();
+  for (const key of ["Control+=", "Control+Shift+=", "Control+NumpadAdd"]) {
+    await page.keyboard.press(key);
+    assert.ok(await zoom() > initialZoom, key);
+    await page.keyboard.press(key.endsWith("Add") ? "Control+NumpadSubtract" : "Control+-");
+    assert.ok(Math.abs(await zoom() - initialZoom) < 0.001);
+  }
+  const widthGrip = page.locator("#width-grip");
+  const heightGrip = page.locator("#height-grip");
+  const sidebarWidth = () => page.locator("#sidebar").evaluate(el => el.offsetWidth);
+  async function drag(handle, dx, dy) {
+    const box = await handle.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
+    await page.mouse.up();
+  }
+  await drag(widthGrip, 700, 0);
+  assert.ok(Math.abs(await sidebarWidth() - await page.evaluate(() => innerWidth * 0.45)) <= 1);
+  await drag(widthGrip, -600, 0);
+  assert.equal(await sidebarWidth(), 180);
+  await widthGrip.dblclick();
+  assert.equal(await sidebarWidth(), 260);
+  const initialTop = (await heightGrip.boundingBox()).y;
+  await drag(heightGrip, 0, -60);
+  assert.ok(Math.abs((await heightGrip.boundingBox()).y - initialTop + 60) < 2);
+  await heightGrip.dblclick();
+  assert.ok(Math.abs((await heightGrip.boundingBox()).y - initialTop) < 1);
+  const visibleEnd = await page.getByText(longName, { exact: true }).first().evaluate(el => {
+    const panel = document.querySelector("#tree-scroll");
+    panel.scrollLeft = panel.scrollWidth;
+    const recent = document.querySelector("#recent-list");
+    const visible = recent.scrollWidth === recent.clientWidth &&
+      document.querySelector("#files-panel").scrollLeft === 0 && panel.scrollLeft > 0 && el.scrollWidth <= el.clientWidth &&
+      el.getBoundingClientRect().right <= panel.getBoundingClientRect().right;
+    panel.scrollLeft = 0;
+    return visible;
+  });
+  assert.ok(visibleEnd, "Horizontal scrolling should reveal the filename ending");
+
   await page.locator('#file-tree .tree-label:text-is("notes")').click();
   await page.waitForSelector('#file-tree .tree-label:text-is("other.md")', { state: "visible", timeout: 5000 });
   await page.locator('#file-tree .tree-label:text-is("other.md")').click();
@@ -376,6 +422,31 @@ try {
   assert.equal(pdfData.subarray(0, 4).toString(), "%PDF", "PDF should start with the PDF magic bytes");
   log(`exports: OK (html ${exportedHtml.length} chars, pdf ${pdfData.length} bytes)`);
 
+  await drag(widthGrip, 40, 0);
+  await drag(heightGrip, 0, -45);
+  const savedTop = (await heightGrip.boundingBox()).y;
+  await page.reload();
+  await page.waitForSelector("#file-tree .tree-row", { timeout: 5000 });
+  assert.equal(await sidebarWidth(), 300);
+  assert.ok(Math.abs((await heightGrip.boundingBox()).y - savedTop) < 2);
+  assert.ok(await page.evaluate(() => {
+    const tree = document.querySelector("#tree-scroll");
+    const recent = document.querySelector("#recent-list");
+    const header = document.querySelector(".folder-header");
+    const title = document.querySelector(".section-title");
+    const before = [header.offsetTop, title.offsetTop];
+    for (let i = 0; i < 50; i++) {
+      tree.firstElementChild.append(tree.querySelector(".tree-row").cloneNode(true));
+      recent.append(recent.querySelector(".recent-item").cloneNode(true));
+    }
+    tree.scrollTop = 70;
+    if (!tree.scrollTop || recent.scrollTop) return false;
+    recent.scrollTop = 100;
+    return recent.scrollTop > 0 && tree.scrollTop === 70 &&
+      header.offsetTop === before[0] && title.offsetTop === before[1] &&
+      recent.scrollWidth === recent.clientWidth;
+  }));
+  log("sidebar layout and scrolling: OK");
   assert.equal(issues.length, 0, `Renderer issues: ${issues.join(" | ")}`);
   log("SMOKE TEST PASSED");
 } catch (error) {

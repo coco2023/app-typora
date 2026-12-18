@@ -291,15 +291,68 @@ graph TD
     return c === p || c.startsWith(p + "\\");
   }
 
-  function pathIsMarkdown(filePath) {
-    return /\.(md|markdown|mdown|mkd|mdwn|txt)$/i.test(String(filePath || ""));
+  const formats = window.formats;
+  const plain = $("#plain-text");
+  const viewer = $("#reader");
+  let activeKind = "markdown";
+  let preview = null;
+  let opening = 0;
+
+  function currentValue() {
+    return activeKind === "text" ? plain.value : preview ? "" : editor.getValue();
   }
 
-  function ensureMdExtension(filePath) {
-    const name = baseName(filePath);
-    if (/\.[^./\\]+$/.test(name)) return filePath;
-    return filePath + ".md";
+  function showDocument(kind, reader = null) {
+    preview?.dispose();
+    preview = reader;
+    reader?.content.addEventListener("pagechange", () => {
+      if (state.findOpen) scheduleFindRefresh();
+    });
+    activeKind = kind;
+    const markdown = kind === "markdown";
+    viewer.replaceChildren(...(reader ? [reader.tools, reader.content] : []));
+    viewer.hidden = !reader;
+    els.editorHost.hidden = !markdown;
+    plain.hidden = kind !== "text";
+    if (plain.hidden) plain.value = "";
+    els.btnSave.hidden = !!reader;
+    els.findExpand.hidden = !!reader;
+    for (const el of [$("#btn-export").parentElement, els.modeSwitch, els.btnFocus, els.btnTypewriter]) {
+      el.hidden = !markdown;
+    }
+    els.tabOutline.disabled = !markdown;
+    hideExportMenu();
+    if (!markdown) {
+      setSidebarTab("files");
+      clearTimeout(outlineTimer);
+      state.headings = [];
+      renderOutline();
+      els.statusCount.textContent = "";
+    }
+    $("#status-format").textContent = reader ? "只读" : "UTF-8";
+    updateCursorStatus();
   }
+
+  async function openExternally(path) {
+    try {
+      await api.openPath(path);
+      return true;
+    } catch (error) {
+      showToast("系统打开失败：" + error.message, "error");
+      return false;
+    }
+  }
+
+  plain.addEventListener("input", () => {
+    setDirty(plain.value !== state.savedContent);
+    updateCursorStatus();
+    if (state.findOpen) scheduleFindRefresh();
+  });
+  plain.addEventListener("selectionchange", () => {
+    if (activeKind === "text") updateCursorStatus();
+  });
+
+
 
   function replaceExtension(filePath, newExtension) {
     const dir = dirName(filePath);
@@ -355,15 +408,14 @@ graph TD
     setBaseHref(folder ? pathToDocUrl(folder) : APP_ORIGIN + "/");
   }
 
-  function isMarkdownFilename(name) {
-    return /\.(md|markdown|mdown|mkd|mdwn|txt)$/i.test(name);
-  }
 
   function isEditableRoot(node) {
     return !!node && (node.tagName === "TEXTAREA" || node.isContentEditable);
   }
 
   function readEditorSelection() {
+    if (preview) return String(window.getSelection());
+    if (activeKind === "text") return plain.value.slice(plain.selectionStart, plain.selectionEnd);
     if (!editor) return "";
     try {
       if (editor.getCurrentMode() === "sv") {
@@ -542,7 +594,7 @@ graph TD
       els.statusSave.textContent = "未保存的更改";
       els.statusSave.classList.add("dirty");
     } else if (state.currentFilePath) {
-      els.statusSave.textContent = "已保存";
+      els.statusSave.textContent = preview ? "预览" : "已保存";
       els.statusSave.classList.remove("dirty");
     } else {
       els.statusSave.textContent = "新文档";
@@ -584,11 +636,21 @@ graph TD
   }
 
   function updateWordCount(markdown) {
+    if (activeKind !== "markdown") return;
     const result = countText(markdown);
     els.statusCount.textContent = `字数 ${result.words} · 字符 ${result.chars}`;
   }
 
   function updateCursorStatus() {
+    if (preview) {
+      els.statusPosition.textContent = formats.extension(state.currentFilePath).toUpperCase();
+      return;
+    }
+    if (activeKind === "text") {
+      els.statusPosition.textContent = "纯文本 · 第 " + plain.value.slice(0, plain.selectionStart).split("\n").length + " 行";
+      els.statusCount.textContent = "字符 " + plain.value.length;
+      return;
+    }
     if (!editor) return;
     if (editor.getCurrentMode() === "sv") {
       const textarea = editor.vditor.sv.element;
@@ -605,8 +667,9 @@ graph TD
   }
 
   function syncEditorState() {
+    if (activeKind !== "markdown") return;
     if (!editor) return;
-    const markdown = editor.getValue();
+    const markdown = currentValue();
     // Vditor/execCommand operations can update getValue() a few milliseconds after
     // the visible DOM changes. Do not let an early sync clear the dirty flag.
     if (Date.now() >= (state.dirtyGraceUntil || 0)) {
@@ -631,6 +694,7 @@ graph TD
   }
 
   function onDomInput(event) {
+    if (activeKind !== "markdown") return;
     if (state.suppressDepth > 0) return;
     if (!els.editor.contains(event.target)) return;
     // Native input events are the authoritative "user edited" signal. Vditor's
@@ -712,6 +776,7 @@ graph TD
   }
 
   function scheduleOutline(markdown) {
+    if (activeKind !== "markdown") return;
     window.clearTimeout(outlineTimer);
     outlineTimer = window.setTimeout(() => {
       state.headings = parseHeadings(markdown);
@@ -1021,10 +1086,10 @@ graph TD
         <img src="${APP_ORIGIN}/assets/icon.png" alt="">
         <div>
           <h3>App Typora</h3>
-          <p>版本 ${escapeHtml(state.version || "0.1.0")} · 免费、离线的 Typora 风格 Markdown 编辑器</p>
+          <p>版本 ${escapeHtml(state.version || "0.2.0")} · 离线 Markdown 与纯文本编辑器</p>
         </div>
       </div>
-      <p>本应用以 Typora 的写作体验为灵感，独立实现了即时渲染、文件树、大纲、聚焦/打字机模式、查找替换以及 HTML/PDF 导出等核心功能。</p>
+      <p>支持本地预览 Word、PDF、Excel 与 CSV，独立实现了即时渲染、文件树、大纲、聚焦/打字机模式、查找替换以及 HTML/PDF 导出等核心功能。</p>
       <p>编辑器内核使用开源项目 Vditor（MIT），桌面壳使用 Electron（MIT）。App Typora 自身代码以 MIT 许可发布。</p>
       <p>本项目与 Typora 官方及其开发者无关，也不是 Typora 的替代品或衍生版本。</p>`,
       { wide: true }
@@ -1218,7 +1283,8 @@ graph TD
     }
 
     if (info.initialFile) {
-      await openFilePath(info.initialFile, { skipConfirm: true, addRecent: true, silent: true });
+      const opened = await openFilePath(info.initialFile, { skipConfirm: true, silent: true });
+      if (!opened || formats.kind(info.initialFile) === "external") await createDocumentWithContent("", { skipConfirm: true });
     } else {
       await createDocumentWithContent(WELCOME_MARKDOWN, { name: "欢迎使用.md", skipConfirm: true });
     }
@@ -1234,6 +1300,8 @@ graph TD
   }
 
   function focusEditor() {
+    if (preview) return;
+    if (activeKind === "text") return plain.focus();
     if (!editor) return;
     try {
       editor.focus();
@@ -1248,7 +1316,9 @@ graph TD
       editor.setValue(markdown, false);
     });
     // Let Vditor finish any deferred processing without marking the load dirty.
+    const load = opening;
     await sleep(120);
+    if (load !== opening || activeKind !== "markdown") return;
     // Vditor/Lute canonicalizes Markdown on round-trip (table alignment, task-list
     // casing, list spacing). Use that canonical text as the clean baseline so
     // opening a document never shows a false "unsaved changes" marker.
@@ -1263,7 +1333,9 @@ graph TD
       const allowed = await confirmDiscardChanges();
       if (!allowed) return false;
     }
+    opening++;
     state.currentFilePath = null;
+    showDocument("markdown");
     state.untitledName = name;
     state.currentEol = "\n";
     state.currentBom = false;
@@ -1308,14 +1380,14 @@ graph TD
   /* ---------------------------------------------------------------- */
 
   async function saveDocument({ saveAs = false, silent = false, forClose = false } = {}) {
-    if (!editor || state.saving) return false;
+    if (preview || !editor || state.saving) return false;
     if (!saveAs && state.currentFilePath && !state.dirty) {
       if (!silent) showToast("已保存", "success", 1000);
       return true;
     }
     state.saving = true;
     try {
-      const markdown = editor.getValue();
+      const markdown = currentValue();
       let filePath = state.currentFilePath;
 
       if (saveAs || !filePath) {
@@ -1323,7 +1395,8 @@ graph TD
           title: saveAs || filePath ? "另存为 Markdown 文件" : "保存 Markdown 文件",
         };
         if (filePath) {
-          options.defaultPath = replaceExtension(filePath, ".md");
+          options.defaultPath = filePath;
+          if (activeKind === "text") options.title = "另存为纯文本";
         } else if (state.rootFolder) {
           options.defaultPath = joinFsPath(state.rootFolder, state.untitledName || "未命名.md");
         } else {
@@ -1331,7 +1404,8 @@ graph TD
         }
         const chosen = await api.saveFileDialog(options);
         if (!chosen) return false;
-        filePath = ensureMdExtension(chosen);
+        filePath = formats.extension(chosen) ? chosen : chosen + "." + (formats.extension(filePath) || "md");
+        if (!formats.writable(filePath)) throw new Error("仅可保存为 Markdown 或支持的纯文本格式");
       }
 
       const payloadContent = (state.currentBom ? "\uFEFF" : "") + markdown.replace(/\n/g, state.currentEol);
@@ -1339,11 +1413,18 @@ graph TD
 
       state.currentFilePath = filePath;
       state.savedContent = markdown;
+      if (formats.kind(filePath) !== activeKind) {
+        const value = currentValue();
+        showDocument(formats.kind(filePath));
+        if (activeKind === "text") plain.value = value;
+        else await setEditorValue(value);
+        updateCursorStatus();
+      }
       setBaseForCurrentDocument();
       refreshDocumentChrome();
       addRecentFile(filePath);
 
-      const latest = editor.getValue();
+      const latest = currentValue();
       setDirty(latest !== markdown);
       if (state.rootFolder && isPathInside(state.rootFolder, filePath)) {
         treeCache.clear();
@@ -1372,20 +1453,40 @@ graph TD
   }
 
   async function openFilePath(filePath, { skipConfirm = false, addRecent = true, silent = false } = {}) {
-    if (!filePath) return false;
+    if (!filePath || state.saving) return false;
+    if (formats.kind(filePath) === "external") return openExternally(filePath);
+    const request = ++opening;
     if (!skipConfirm) {
       const allowed = await confirmDiscardChanges();
       if (!allowed) return false;
     }
     try {
+      const original = currentValue();
       const result = await api.readFile(filePath);
+      const kind = formats.kind(result.path);
+      const reader = result.bytes ? await window.prepareReader(kind, result.bytes, result.path) : null;
+      if (request !== opening || state.saving || currentValue() !== original) {
+        reader?.dispose();
+        if (request === opening) showToast("当前文档发生变化，请重新打开目标文件", "info");
+        return false;
+      }
       const decoded = decodeDocumentContent(result.content);
       state.currentFilePath = result.path;
       state.savedContent = decoded.content;
       state.currentEol = decoded.eol;
       state.currentBom = decoded.bom;
       setBaseForCurrentDocument();
-      await setEditorValue(decoded.content);
+      showDocument(kind, reader);
+      if (kind === "markdown") await setEditorValue(decoded.content);
+      else {
+        if (kind === "text") {
+          plain.value = decoded.content;
+          plain.setSelectionRange(0, 0);
+          plain.scrollTo(0, 0);
+          plain.focus();
+        }
+        setDirty(false);
+      }
       closeFindBar({ focusEditor: false });
 
       let folderToOpen = null;
@@ -1400,7 +1501,7 @@ graph TD
 
       refreshDocumentChrome();
       addRecentFile(result.path);
-      const loadedMarkdown = editor.getValue();
+      const loadedMarkdown = currentValue();
       updateWordCount(loadedMarkdown);
       scheduleOutline(loadedMarkdown);
       updateCursorStatus();
@@ -1517,7 +1618,7 @@ graph TD
   }
 
   function visibleTreeEntries(entries) {
-    return entries.filter((entry) => entry.isDirectory || isMarkdownFilename(entry.name));
+    return entries.filter((entry) => entry.isDirectory || formats.kind(entry.name));
   }
 
   async function ensureAncestorsExpanded(filePath) {
@@ -1599,6 +1700,7 @@ graph TD
 
       const icon = document.createElement("span");
       icon.className = "tree-icon " + (entry.isDirectory ? "folder" : "file");
+      if (!entry.isDirectory) icon.dataset.kind = formats.kind(entry.name);
       icon.innerHTML = entry.isDirectory ? ICON.folder : ICON.file;
       row.appendChild(icon);
 
@@ -1666,7 +1768,7 @@ graph TD
     const targetParent = parentDir || selectedTreeFolder();
     if (!targetParent) return;
     const name = await showPrompt({
-      title: "新建 Markdown 文件",
+      title: "新建 Markdown 或纯文本文件",
       label: "文件名",
       value: "未命名.md",
       placeholder: "例如：读书笔记.md",
@@ -1681,7 +1783,7 @@ graph TD
     const fileName = /\.[^./\\]+$/.test(name) ? name : name + ".md";
     try {
       const title = stemName(fileName) || "未命名";
-      const result = await api.createFile(targetParent, fileName, `# ${title}\n\n`);
+      const result = await api.createFile(targetParent, fileName, formats.kind(fileName) === "text" ? "" : `# ${title}\n\n`);
       treeCache.delete(targetParent);
       expandedDirs.add(targetParent);
       await refreshTree();
@@ -1729,6 +1831,10 @@ graph TD
       },
     });
     if (!newName || newName === oldName) return;
+    if (isSamePath(targetPath, state.currentFilePath) && formats.kind(newName) !== activeKind) {
+      showToast("请先关闭文件再更改文件类型", "info");
+      return;
+    }
     try {
       const result = await api.renameEntry(targetPath, newName);
       const newPath = result.path;
@@ -1823,6 +1929,7 @@ graph TD
     button.title = filePath;
     const icon = document.createElement("span");
     icon.className = "tree-icon file";
+    icon.dataset.kind = formats.kind(filePath);
     icon.innerHTML = ICON.file;
     const text = document.createElement("span");
     text.className = "recent-text";
@@ -1857,6 +1964,8 @@ graph TD
   /* ---------------------------------------------------------------- */
 
   function findRoot() {
+    if (preview) return preview.content;
+    if (activeKind === "text") return plain;
     if (!editor) return null;
     const mode = editor.getCurrentMode();
     if (mode === "sv") return editor.vditor.sv.element;
@@ -1957,6 +2066,7 @@ graph TD
       return;
     }
     const rect = range.getBoundingClientRect();
+    if (preview) range.startContainer.parentElement.scrollIntoView({block: "nearest", inline: "center"});
     const containerRect = container.getBoundingClientRect();
     if (rect.top < containerRect.top + 48 || rect.bottom > containerRect.bottom - 48) {
       container.scrollTop += rect.top - containerRect.top - container.clientHeight / 2;
@@ -2029,6 +2139,7 @@ graph TD
   }
 
   function openFindBar(replace = false) {
+    if (preview) replace = false;
     state.findOpen = true;
     els.findbar.hidden = false;
     els.replaceRow.hidden = !replace;
@@ -2121,7 +2232,7 @@ graph TD
       showToast("正则表达式无效", "error");
       return;
     }
-    const markdown = editor.getValue();
+    const markdown = currentValue();
     pattern.lastIndex = 0;
     let count = 0;
     let match;
@@ -2148,7 +2259,10 @@ graph TD
       return;
     }
     setSuppressed(() => {
-      editor.setValue(nextValue, false);
+      if (activeKind === "text") {
+        plain.value = nextValue;
+        updateCursorStatus();
+      } else editor.setValue(nextValue, false);
     });
     state.find.matches = [];
     state.find.current = -1;
@@ -2299,7 +2413,7 @@ graph TD
     }
 
     if (localPath) {
-      if (isMarkdownFilename(localPath)) {
+      if (formats.kind(localPath)) {
         await openFilePath(localPath);
       } else {
         try {
@@ -2343,7 +2457,7 @@ graph TD
   }
 
   async function renderArticleHtml() {
-    const markdown = editor.getValue();
+    const markdown = currentValue();
     const spec = themeSpec();
     const container = document.createElement("div");
     container.className = "vditor-reset";
@@ -2382,6 +2496,7 @@ graph TD
   }
 
   async function exportDocument(kind, { targetPath = null, silent = false } = {}) {
+    if (activeKind !== "markdown") return false;
     if (!editor || state.busyExport) return { canceled: true };
     state.busyExport = true;
     try {
@@ -2452,6 +2567,8 @@ graph TD
   async function handleCommand(payload) {
     if (!payload || !payload.command) return;
     const { command } = payload;
+    if (activeKind !== "markdown" && /^(export-|mode-|toggle-focus|toggle-typewriter)/.test(command)) return;
+    if (preview && ["save", "save-as", "replace", "redo", "undo"].includes(command)) return;
     const value = payload.payload;
     const active = document.activeElement;
     const activeIsInput = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA") && !els.editor.contains(active);
@@ -2546,7 +2663,53 @@ graph TD
   /* Event wiring                                                     */
   /* ---------------------------------------------------------------- */
 
+  function bindSplitter(grip, horizontal) {
+    const property = horizontal ? "--sidebar-width" : "--tree-height";
+    const unit = horizontal ? "px" : "%";
+    const saved = Number(localStorage.getItem(property));
+    const apply = value => els.sidebar.style.setProperty(property, value + unit);
+    if (Number.isFinite(saved) && saved > 0) apply(saved);
+
+    let offset;
+    grip.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      const rect = grip.getBoundingClientRect();
+      offset = horizontal ? els.sidebar.getBoundingClientRect().right - event.clientX
+        : event.clientY - rect.top;
+      grip.setPointerCapture(event.pointerId);
+      document.body.style.setProperty("--drag-cursor", getComputedStyle(grip).cursor);
+      document.body.classList.add("resizing");
+    });
+    grip.addEventListener("pointermove", event => {
+      if (!grip.hasPointerCapture(event.pointerId)) return;
+      if (horizontal) {
+        const width = event.clientX + offset - els.sidebar.getBoundingClientRect().left;
+        apply(Math.min(innerWidth * 0.45, Math.max(180, width)));
+      } else {
+        const panel = els.filesPanel.getBoundingClientRect();
+        const height = event.clientY - offset - panel.top;
+        apply(100 * Math.max(0, Math.min(panel.height, height)) / panel.height);
+      }
+    });
+    grip.addEventListener("lostpointercapture", () => {
+      document.body.classList.remove("resizing");
+      const value = horizontal ? els.sidebar.getBoundingClientRect().width
+        : 100 * (grip.getBoundingClientRect().top - els.filesPanel.getBoundingClientRect().top)
+          / els.filesPanel.clientHeight;
+      if (value > 0) {
+        apply(value);
+        localStorage.setItem(property, String(value));
+      }
+    });
+    grip.addEventListener("dblclick", () => {
+      els.sidebar.style.removeProperty(property);
+      localStorage.removeItem(property);
+    });
+  }
+
   function bindEvents() {
+    bindSplitter($("#width-grip"), true);
+    bindSplitter($("#height-grip"), false);
     els.sidebarToggle.addEventListener("click", () => toggleSidebar());
     els.btnOpen.addEventListener("click", () => openFileDialog());
     els.btnSave.addEventListener("click", () => saveDocument());
@@ -2619,11 +2782,12 @@ graph TD
       const isDir = node.dataset.dir === "true";
       const items = [];
       if (isDir) {
-        items.push({ label: "新建 Markdown 文件", action: () => handleNewFile(targetPath) });
+        items.push({ label: "新建 Markdown 或纯文本文件", action: () => handleNewFile(targetPath) });
         items.push({ label: "新建文件夹", action: () => handleNewFolder(targetPath) });
         items.push({ separator: true });
       } else {
         items.push({ label: "打开", action: () => openFilePath(targetPath) });
+        items.push({ label: "使用系统默认程序打开", action: () => openExternally(targetPath) });
         items.push({ separator: true });
       }
       items.push({ label: "重命名", action: () => handleRename(targetPath) });
@@ -2830,7 +2994,7 @@ graph TD
 
   function startAutoSave() {
     window.setInterval(async () => {
-      if (!state.settings.autoSave) return;
+      if (preview || !state.settings.autoSave) return;
       if (!state.currentFilePath || !state.dirty || state.saving) return;
       await saveDocument({ silent: true });
     }, 20000);
@@ -2854,7 +3018,7 @@ graph TD
     state.lastFolder = info.lastFolder || null;
     state.recentFiles = Array.isArray(info.recentFiles) ? info.recentFiles : [];
     state.settings = { ...DEFAULT_SETTINGS, ...(info.settings || {}) };
-    state.version = info.version || "0.1.0";
+    state.version = info.version || "0.2.0";
 
     document.documentElement.dataset.theme = state.settings.theme;
     applyTypography({ persist: false });
@@ -2871,10 +3035,11 @@ graph TD
           currentFilePath: state.currentFilePath,
           dirty: state.dirty,
           mode: state.mode,
+          kind: activeKind,
           dirtyState: state.dirty,
           settings: { ...state.settings },
-          lineCount: editor ? editor.getValue().split("\n").length : 0,
-          markdown: editor ? editor.getValue() : "",
+          lineCount: editor ? currentValue().split("\n").length : 0,
+          markdown: editor ? currentValue() : "",
           savedContent: state.savedContent,
           headings: state.headings.map((item) => ({ ...item })),
           htmlReady: !!editor,

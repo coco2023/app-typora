@@ -1,4 +1,5 @@
 "use strict";
+const formats = require("../formats");
 
 const {
   app,
@@ -371,7 +372,7 @@ function createWindow() {
     if (url.startsWith("doc://local/")) {
       const localPath = pathFromDocUrl(url);
       if (localPath) {
-        if (/\.(md|markdown|mdown|mkd|mdwn|txt)$/i.test(localPath)) {
+        if (formats.kind(localPath)) {
           sendCommand("open-recent", localPath);
         } else {
           shell.openPath(localPath).catch(() => {});
@@ -682,10 +683,10 @@ function registerIpc() {
   ipcMain.handle("dialog:open-file", async (event) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     const result = await dialog.showOpenDialog(window, {
-      title: "打开 Markdown 文件",
+      title: "打开文档",
       properties: ["openFile"],
       filters: [
-        { name: "Markdown / 文本文件", extensions: ["md", "markdown", "mdown", "mkd", "mdwn", "txt"] },
+        { name: "支持的文档", extensions: formats.extensions },
         { name: "所有文件", extensions: ["*"] },
       ],
     });
@@ -707,7 +708,8 @@ function registerIpc() {
       title: options.title || "保存 Markdown 文件",
       defaultPath: resolveDefaultPath(options.defaultPath, "未命名.md"),
       filters: [
-        { name: "Markdown 文件", extensions: ["md"] },
+        ...(formats.kind(options.defaultPath) === "text" ? [{ name: "纯文本", extensions: [formats.extension(options.defaultPath)] }] : []),
+        { name: "Markdown 文件", extensions: formats.groups.markdown },
         { name: "文本文件", extensions: ["txt"] },
         { name: "所有文件", extensions: ["*"] },
       ],
@@ -732,7 +734,20 @@ function registerIpc() {
     const stat = await fsp.stat(resolved);
     if (!stat.isFile()) throw new Error("不是文件");
     if (stat.size > MAX_OPEN_BYTES) throw new Error("文件过大（超过 64 MB）");
-    const content = await fsp.readFile(resolved, "utf8");
+    const kind = formats.kind(resolved);
+    if (!kind || kind === "external") throw new Error("请使用系统默认程序打开此格式");
+    const bytes = await fsp.readFile(resolved);
+    let content = "";
+    if (formats.writable(resolved)) {
+      try {
+        content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+      } catch {
+        throw new Error("文件不是有效的 UTF-8，请转换编码后再打开，原文件未修改");
+      }
+      if (content.includes("\0")) throw new Error("不支持二进制或 UTF-16 文本");
+    } else {
+      return { path: resolved, bytes: new Uint8Array(bytes) };
+    }
     return {
       path: resolved,
       content,
@@ -743,6 +758,7 @@ function registerIpc() {
 
   ipcMain.handle("file:write", async (_event, payload) => {
     const resolved = path.resolve(String(payload && payload.path ? payload.path : ""));
+    if (!formats.writable(resolved)) throw new Error("禁止写入只读或未知格式");
     const content = payload && typeof payload.content === "string" ? payload.content : "";
     await fsp.mkdir(path.dirname(resolved), { recursive: true });
     await fsp.writeFile(resolved, content, "utf8");
@@ -773,6 +789,7 @@ function registerIpc() {
     const name = validateEntryName(payload.name);
     const target = path.join(parent, name);
     try {
+      if (!formats.writable(target)) throw new Error("只能新建 Markdown 或纯文本文件");
       await fsp.writeFile(target, typeof payload.content === "string" ? payload.content : "", {
         flag: "wx",
         encoding: "utf8",

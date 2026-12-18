@@ -1,4 +1,4 @@
-# App Typora
+# App Typora · v0.2.0
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -12,7 +12,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 
 - **即时渲染**：类似 Typora 的 Live Preview，在当前光标处直接看到排版结果。
 - **三种工作视图**：即时渲染、源代码模式、分屏预览，随时切换。
-- **文件与文件夹**：打开 Markdown、打开文件夹、新建文件/文件夹、重命名、移到回收站、在资源管理器中显示。
+- **文件与文件夹**：打开多种文档、打开文件夹、新建文件/文件夹、重命名、移到回收站、在资源管理器中显示。
 - **大纲**：侧栏列出标题层级，点击跳转。
 - **Markdown**：GFM、表格、任务列表、代码高亮、脚注、Front Matter、行内与块级公式、Mermaid 流程图。
 - **公式与图表**：本地 KaTeX 与 Mermaid，无需联网。
@@ -25,11 +25,36 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 
 更完整的 Typora 能力拆解、逐项对照和已知差异见 [Typora 功能研究与实现对照](docs/typora-feature-study.md)；同类项目和后续功能规划见 [竞品矩阵](docs/competitor-matrix.md) 与 [文档索引](docs/README.md)。
 
+## 文件支持范围
+
+在文件树中单击文件，或用 `Ctrl+O` 打开。最近文件可直接重新打开。需要原生排版或复杂编辑时，右键文件树中的文件，选择「使用系统默认程序打开」。每个文件最大 64 MiB。
+
+| 类型 | 扩展名 | 操作 |
+| --- | --- | --- |
+| Markdown | md、markdown、mdown、mkd、mdwn | 即时渲染、源码、分屏、编辑和导出 |
+| 纯文本 | txt、log、json、xml、sql、yaml、yml、properties | 按原文编辑，支持查找替换、保存、另存为、自动保存 |
+| Word | docx | 只读预览正文、基础样式、表格和常用内嵌位图 |
+| PDF | pdf | 只读，翻页、跳页、缩放、适应宽度和选择文字 |
+| 表格 | xlsx、xls、csv | 只读，切换工作表，查看合并单元格和缓存值 |
+| 旧版 Word | doc | 交给已关联的系统程序打开 |
+
+在工作区新建文件时，输入带扩展名的文件名（例如 `request.json`）即可创建空白纯文本。省略扩展名默认新建 Markdown。可编辑文件使用 UTF-8，保存时保留 BOM 状态及 LF 或 CRLF 风格。非 UTF-8 文件请先在其他工具中转码。
+
+只读预览不提供保存、自动保存、替换和 Markdown 导出。文件树里的重命名和移到回收站仍属于磁盘操作。按 `Ctrl+F` 查找当前预览内容，PDF 限当前页，表格限当前分块（200 行 × 50 列），扫描件无 OCR。表格按原数据展示，不执行宏、不重算公式。CSV 推荐使用 UTF-8。Word 不保证还原分页、页眉页脚或复杂排版，表格不还原图表或透视表交互。加密文件请使用系统程序。
+
+版本变化见 [更新记录](CHANGELOG.md)。
+
+## 调整侧栏布局
+
+- 拖动侧栏右边缘调整宽度，默认 260px，最小 180px，最大为窗口宽度的 45%。窗口变窄或整体放大时优先遵守上限。
+- 拖动工作区与最近文件之间的分隔线调整高度，默认工作区占文件面板的 64%。两项设置自动保存在本机，双击对应分隔线可单独恢复默认值。
+- 文件树和最近文件各自上下滚动，标题与按钮保持固定。长文件名可在文件树底部横向滚动查看。最近文件仍按侧栏宽度截断并显示省略号。
+
 ## 获取与运行
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.2.0/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -41,6 +66,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 
 ```powershell
 pnpm install
+pnpm vendor
 pnpm start
 ```
 
@@ -56,7 +82,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-产物会写入工作区的 `data/app-typora/release/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.2.0/`：
 
 - `AppTypora-win32-x64/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`
@@ -80,6 +106,7 @@ pnpm test
 | 查找 / 替换 | `Ctrl+F` / `Ctrl+H` |
 | 查找下一个 / 上一个 | `F3` / `Shift+F3` |
 | 即时渲染 / 源代码 / 分屏 | `Ctrl+Alt+1` / `Ctrl+Alt+2` / `Ctrl+Alt+3` |
+| 整体放大 / 缩小 | `Ctrl++` 或 `Ctrl+=` / `Ctrl+-` |
 | 切换侧栏 | `Ctrl+Shift+L` |
 | 聚焦模式 / 打字机模式 | `F8` / `F9` |
 | 设置 | `Ctrl+,` |
@@ -109,6 +136,9 @@ pnpm test
 | `src/main/export.js` | HTML 导出文档生成、KaTeX 字体与本地图片内嵌、PDF 渲染 |
 | `src/preload/preload.js` | `contextBridge` 白名单 API |
 | `src/renderer/` | 应用界面：顶栏、侧栏文件树、大纲、查找替换、设置、Vditor 集成 |
+| `src/formats.js` | 扩展名、打开方式和写入权限 |
+| `vendor/readers/` | 随包携带 PDF.js、JSZip、SheetJS 及其许可证 |
+| `tests/formats.mjs` | 纯文本、只读预览、跨格式切换与文件写入保护 |
 | `vendor/vditor/` | 随应用打包的 Vditor 4.0.1 资源（MIT） |
 | `scripts/` | Vditor 资源复制、图标生成、Windows 打包 |
 | `tests/smoke.mjs` | Playwright 端到端冒烟测试 |
@@ -119,8 +149,8 @@ pnpm test
 ## 数据与隐私
 
 - 应用不包含遥测、登录、云同步或付费验证。
-- 设置和最近文件保存在 Electron 的 userData 目录（通常位于 `%APPDATA%` 下的应用目录）中的 `state.json`。
-- 文档始终是普通的本地 Markdown 文件；`assets/` 中保存通过工具栏插入的图片副本。
+- 侧栏布局由本机 localStorage 记忆。设置和最近文件保存在 Electron 的 userData 目录（通常位于 `%APPDATA%` 下的应用目录）中的 `state.json`。
+- 文档保留在原本地路径；`assets/` 中保存通过工具栏插入的图片副本。
 - 页面资源全部来自本地打包文件；只有打开外部链接、加载远程图片或使用第三方网页时才需要联网。
 
 ## 许可与声明

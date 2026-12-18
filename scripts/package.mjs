@@ -7,7 +7,7 @@ import { packager } from "@electron/packager";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workspaceRoot = path.resolve(root, "..", "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-const releaseDir = path.join(workspaceRoot, "data", "app-typora", "release");
+const releaseDir = path.join(workspaceRoot, "data", "app-typora", "release", "v" + pkg.version);
 const docsDir = path.join(root, "docs");
 const appName = "AppTypora";
 const archiveName = `App-Typora-${pkg.version}-win-x64.zip`;
@@ -107,14 +107,11 @@ console.log(`Packaged application: ${appPath}`);
 // the user-facing README and the complete docs folder to the distribution root
 // so the ZIP is self-explanatory and GitHub-style relative links work.
 fs.copyFileSync(path.join(root, "README.md"), path.join(appPath, "README.md"));
+fs.copyFileSync(path.join(root, "CHANGELOG.md"), path.join(appPath, "CHANGELOG.md"));
 fs.cpSync(docsDir, path.join(appPath, "docs"), { recursive: true });
 
 if (process.platform === "win32") {
-  run("powershell.exe", [
-    "-NoProfile",
-    "-Command",
-    `Compress-Archive -Path '${appPath.replace(/'/g, "''")}' -DestinationPath '${zipPath.replace(/'/g, "''")}' -CompressionLevel Optimal -Force`,
-  ]);
+  run("tar.exe", ["-a", "-cf", zipPath, "-C", releaseDir, path.basename(appPath)]);
   console.log(`Created portable archive: ${zipPath}`);
 }
 

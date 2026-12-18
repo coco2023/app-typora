@@ -21,3 +21,14 @@ for (const name of ["LICENSE", "README.md"]) {
   }
 }
 console.log(`Vendored Vditor dist into ${target}`);
+
+const readers = path.join(root, "vendor", "readers");
+for (const [pkg, files] of Object.entries({
+  "pdfjs-dist": ["build/pdf.min.mjs", "build/pdf.worker.min.mjs", "cmaps", "standard_fonts", "wasm", "LICENSE"],
+  "@e965/xlsx": ["dist/xlsx.full.min.js", "dist/LICENSE"],
+  jszip: ["dist/jszip.min.js", "LICENSE.markdown"],
+})) {
+  for (const file of files) {
+    fs.cpSync(path.join(root, "node_modules", pkg, file), path.join(readers, pkg, file), { recursive: true });
+  }
+}
