@@ -1817,3 +1817,30 @@ html[data-theme="sepia"] #editor .vditor-reset table th {
 .tree-icon[data-kind="sheet"] { color: #199966; }
 .tree-icon[data-kind="word"], .tree-icon[data-kind="external"] { color: #2473cf; }
 .tree-icon[data-kind="text"] { color: var(--text-secondary); }
+
+#update-dialog {
+  width: min(480px, 90vw);
+  max-height: 86vh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
+}
+#update-dialog::backdrop { background: rgba(8,12,22,.48); }
+#update-detail { line-height: 1.65; color: var(--text-secondary); }
+#update-progress { width: 100%; margin-top: 16px; accent-color: var(--accent); }
+#update-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 36vh;
+  overflow: auto;
+  padding: 14px;
+  margin-top: 14px;
+  border-radius: 8px;
+  background: var(--bg-app);
+  line-height: 1.7;
+}
+#update-link { margin-top: 14px; }
+#update-actions { flex-wrap: wrap; }

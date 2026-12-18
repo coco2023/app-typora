@@ -7,6 +7,7 @@ canonical: this file
 
 # App Typora 文档
 
+- [自动更新与发布](updates.md)
 - [TXT 编辑模式](../README.md#txt-编辑模式)
 - [多工作区](../README.md#多工作区)
 - [文件支持范围](../README.md#文件支持范围)

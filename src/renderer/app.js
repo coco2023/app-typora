@@ -1111,7 +1111,7 @@ graph TD
         <img src="${APP_ORIGIN}/assets/icon.png" alt="">
         <div>
           <h3>App Typora</h3>
-          <p>版本 ${escapeHtml(state.version || "0.3.1")} · 离线 Markdown 与纯文本编辑器</p>
+          <p>版本 ${escapeHtml(state.version || "0.4.0")} · 离线 Markdown 与纯文本编辑器</p>
         </div>
       </div>
       <p>支持本地预览 Word、PDF、Excel 与 CSV，独立实现了即时渲染、文件树、大纲、聚焦/打字机模式、查找替换以及 HTML/PDF 导出等核心功能。</p>
@@ -1320,6 +1320,12 @@ graph TD
     scheduleEditorSync(0);
     updateWordCount(editor.getValue());
     scheduleOutline(editor.getValue());
+    window.initUpdates({
+      save: () => saveDocument(),
+      dirty: () => state.dirty || (!preview && currentValue() !== state.savedContent),
+      busy: () => !!activeDialog || state.saving || state.busyExport,
+      notify: showToast,
+    });
   }
 
   function focusEditor() {
@@ -2614,6 +2620,7 @@ graph TD
 
   async function handleCommand(payload) {
     if (!payload || !payload.command) return;
+    if ($("#update-dialog").open) return;
     const { command } = payload;
     if (command.startsWith("mode-")) return setMode(command.slice(5));
     if (activeKind !== "markdown" && /^(export-|toggle-focus|toggle-typewriter)/.test(command)) return;
@@ -2691,6 +2698,9 @@ graph TD
       case "shortcuts":
         showShortcuts();
         break;
+      case "check-updates":
+        window.checkAppUpdates?.();
+        break;
       case "about":
         showAbout();
         break;
@@ -2720,7 +2730,7 @@ graph TD
       document.body.style.setProperty("--drag-cursor", getComputedStyle(grip).cursor);
       document.body.classList.add("resizing");
     });
-    grip.addEventListener("pointermove", event => {
+    function resizeToPointer(event) {
       if (!grip.hasPointerCapture(event.pointerId)) return;
       if (horizontal) {
         const width = event.clientX + offset - els.sidebar.getBoundingClientRect().left;
@@ -2730,7 +2740,10 @@ graph TD
         const height = event.clientY - offset - panel.top;
         apply(100 * Math.max(0, Math.min(panel.height, height)) / panel.height);
       }
-    });
+    }
+    grip.addEventListener("pointermove", resizeToPointer);
+    // Chromium can coalesce the last move before a quick release.
+    grip.addEventListener("pointerup", resizeToPointer);
     grip.addEventListener("lostpointercapture", () => {
       document.body.classList.remove("resizing");
       const value = horizontal ? els.sidebar.getBoundingClientRect().width
@@ -2971,7 +2984,7 @@ graph TD
       "keydown",
       (event) => {
         if (event.defaultPrevented || event.repeat) return;
-        if (activeDialog || !els.settingsModal.hidden) return;
+        if (activeDialog || !els.settingsModal.hidden || $("#update-dialog").open) return;
         const ctrl = event.ctrlKey || event.metaKey;
         const alt = event.altKey;
         const shift = event.shiftKey;
@@ -3014,7 +3027,7 @@ graph TD
     );
 
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || $("#update-dialog").open) return;
       if (!els.contextMenu.hidden) {
         hideContextMenu();
         return;
@@ -3069,7 +3082,7 @@ graph TD
     state.initialInfo = info;
     state.recentFiles = Array.isArray(info.recentFiles) ? info.recentFiles : [];
     state.settings = { ...DEFAULT_SETTINGS, ...(info.settings || {}) };
-    state.version = info.version || "0.3.1";
+    state.version = info.version || "0.4.0";
 
     document.documentElement.dataset.theme = state.settings.theme;
     applyTypography({ persist: false });

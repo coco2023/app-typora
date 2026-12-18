@@ -429,7 +429,9 @@ try {
   assert.equal(pdfData.subarray(0, 4).toString(), "%PDF", "PDF should start with the PDF magic bytes");
   log(`exports: OK (html ${exportedHtml.length} chars, pdf ${pdfData.length} bytes)`);
 
+  await page.bringToFront();
   await drag(widthGrip, 40, 0);
+  await page.waitForFunction(() => Number(localStorage.getItem('--sidebar-width')) === 300, null, {timeout:3000});
   await drag(heightGrip, 0, -45);
   const savedTop = (await heightGrip.boundingBox()).y;
   await page.reload();

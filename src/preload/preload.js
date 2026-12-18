@@ -15,6 +15,8 @@ window.addEventListener("keydown", (event) => {
 }, true);
 
 const api = {
+  updateCommand: command => ipcRenderer.invoke("update:command", command),
+  onUpdateProgress: callback => ipcRenderer.on("update:bytes", (_event, bytes) => callback(bytes)),
   getInitialState: () => ipcRenderer.invoke("app:get-initial-state"),
   updateState: (dirty, filePath) => ipcRenderer.send("state:update", { dirty, filePath }),
   forceClose: () => ipcRenderer.invoke("app:force-close"),

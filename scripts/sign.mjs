@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import core from "../src/main/update-core.js";
+
+const {version} = JSON.parse(fs.readFileSync("package.json","utf8"));
+if (!core.newer(version, "0.0.0")) throw Error("Invalid version");
+if (process.env.GITHUB_REF_NAME && process.env.GITHUB_REF_NAME !== "v"+version) throw Error("Tag/version mismatch");
+const dir = path.resolve("../../data/app-typora/release/v"+version);
+const archive = path.join(dir,core.archive(version));
+const key = crypto.createPrivateKey({key:Buffer.from(process.env.APP_TYPORA_SIGNING_KEY.trim(),"base64"),format:"der",type:"pkcs8"});
+const sha = crypto.createHash("sha256");
+for await (const chunk of fs.createReadStream(archive)) sha.update(chunk);
+const manifest = {version, size:fs.statSync(archive).size, sha256:sha.digest("hex")};
+manifest.signature = crypto.sign("sha256",core.message(manifest),key).toString("base64");
+if (!core.verify(manifest,manifest)) throw Error("Signing key mismatch");
+const notes = fs.readFileSync("CHANGELOG.md","utf8").split(/^## /m).find(s => s.split(/\s/)[0] === version);
+if (!notes) throw Error("Missing changelog entry");
+fs.writeFileSync(path.join(dir,"release-notes.md"),notes.slice(notes.indexOf("\n")).trim()+"\n");
+fs.writeFileSync(path.join(dir,"update.json"),JSON.stringify(manifest,null,2)+"\n");
+console.log("Verified signature for "+core.archive(version)+" SHA256 "+manifest.sha256);

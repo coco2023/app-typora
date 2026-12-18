@@ -258,6 +258,7 @@ function pathFromDocUrl(urlString) {
 /* ------------------------------------------------------------------ */
 
 let mainWindow = null;
+let updates;
 const windowInfo = new Map();
 
 function getMainInfo() {
@@ -329,7 +330,7 @@ function createWindow() {
   windowInfo.set(webContentsId, info);
 
   window.once("ready-to-show", () => {
-    if (!window.isDestroyed()) window.show();
+    if (!updates?.hidden && !window.isDestroyed()) window.show();
   });
 
   window.on("close", (event) => {
@@ -558,6 +559,7 @@ function rebuildAppMenu() {
         { label: "欢迎示例", click: () => sendCommand("welcome") },
         { label: "键盘快捷键", click: () => sendCommand("shortcuts") },
         { type: "separator" },
+        { label: "检查更新…", click: () => sendCommand("check-updates") },
         { label: "关于 App Typora", click: () => sendCommand("about") },
       ],
     },
@@ -986,6 +988,7 @@ if (!hasSingleInstanceLock) {
     protocol.handle("app", (request) => respondWithFile(pathFromAppUrl(request.url)));
     protocol.handle("doc", (request) => respondWithFile(pathFromDocUrl(request.url)));
     registerIpc();
+    updates = require("./updates").registerUpdates({ app, ipcMain, test: IS_TEST, getInfo: sender => windowInfo.get(sender.id) });
     rebuildAppMenu();
     createWindow();
 

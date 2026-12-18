@@ -1,3 +1,4 @@
+import { compile } from "./compile-updater.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -84,6 +85,7 @@ const appPaths = await packager({
     OriginalFilename: `${appName}.exe`,
   },
   ignore: [
+    /^\/\.github($|\/)/,
     /^\/release($|\/)/,
     /^\/tests($|\/)/,
     /^\/scripts($|\/)/,
@@ -100,7 +102,13 @@ const appPaths = await packager({
 if (!appPaths || !appPaths.length) {
   throw new Error("Electron Packager did not produce an application directory.");
 }
-const appPath = appPaths[0];
+const portable = appPaths[0];
+const appPath = path.join(portable, "current");
+fs.mkdirSync(appPath);
+for (const file of fs.readdirSync(portable)) {
+  if (file !== "current") fs.renameSync(path.join(portable,file),path.join(appPath,file));
+}
+compile(path.join(appPath,"AppUpdater.exe"),pkg.version,JSON.parse(fs.readFileSync(path.join(root,"src/main/update-key.json"),"utf8")));
 console.log(`Packaged application: ${appPath}`);
 
 // The Electron Packager ignore list above keeps docs out of resources/app. Add
@@ -111,7 +119,7 @@ fs.copyFileSync(path.join(root, "CHANGELOG.md"), path.join(appPath, "CHANGELOG.m
 fs.cpSync(docsDir, path.join(appPath, "docs"), { recursive: true });
 
 if (process.platform === "win32") {
-  run("tar.exe", ["-a", "-cf", zipPath, "-C", releaseDir, path.basename(appPath)]);
+  run("tar.exe", ["-a", "-cf", zipPath, "-C", releaseDir, path.basename(portable)]);
   console.log(`Created portable archive: ${zipPath}`);
 }
 

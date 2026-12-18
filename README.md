@@ -1,4 +1,4 @@
-# App Typora · v0.3.1
+# App Typora · v0.4.0
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -70,11 +70,17 @@ TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按�
 - 拖动工作区与最近文件之间的分隔线调整高度，默认工作区占文件面板的 64%。两项设置自动保存在本机，双击对应分隔线可单独恢复默认值。
 - 文件树和最近文件各自上下滚动，标题与按钮保持固定。长文件名可在文件树底部横向滚动查看。最近文件仍按侧栏宽度截断并显示省略号。
 
+## 自动更新
+
+启动时在后台检查 GitHub 正式 Release，默认六小时内最多一次。「设置 → 关于与更新」可关闭自动检查，也可从帮助菜单手动检查。用户确认后下载，签名校验通过后可选择立即重启或稍后安装。保留整个便携包目录，个人文档放在 current 之外。升级不需要源码或 Git。
+
+详见[更新流程、回滚及 GitHub Actions 发布配置](docs/updates.md)。
+
 ## 获取与运行
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.3.1/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.4.0/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -82,7 +88,7 @@ TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按�
 
 ### 从源码运行
 
-需要 Node.js 22.12 或更高版本，以及 pnpm 11。
+推荐 Node.js 24 和 pnpm 11，打包和更新测试还使用 Windows 自带的 .NET Framework 编译器及 tar.exe。
 
 ```powershell
 pnpm install
@@ -102,9 +108,9 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.3.1/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.4.0/`：
 
-- `AppTypora-win32-x64/AppTypora.exe`
+- `AppTypora-win32-x64/current/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`
 
 运行自动化测试：
@@ -144,7 +150,7 @@ pnpm test
 - 不监听外部文件修改；文件在应用外被改动后需要重新打开。
 - Vditor/Lute 会在编辑后规范化 Markdown（例如表格对齐、列表空行、任务列表大小写）。打开文档时会用规范化结果作为“未修改”基线，避免误报未保存；但真正编辑并保存后，文件可能出现格式重排。
 - 聚焦模式是“淡化当前段落以外的块”的近似实现，不是逐行精确复刻 Typora。
-- 只打包了 Windows x64 便携版，没有安装器、自动更新或代码签名。
+- 只打包了 Windows x64 便携版，支持签名更新包，没有安装器或 Windows Authenticode 代码签名。
 
 完整列表和后续优先级见 [功能对照表](docs/typora-feature-study.md#4-功能对照表) 与 [竞品矩阵中的规划参考](docs/competitor-matrix.md#功能规划参考)。
 
@@ -173,7 +179,7 @@ pnpm test
 - 应用不包含遥测、登录、云同步或付费验证。
 - 侧栏布局由本机 localStorage 记忆。工作区列表、设置和最近文件保存在 Electron 的 userData 目录（通常位于 `%APPDATA%` 下的应用目录）中的 `state.json`。
 - 文档保留在原本地路径；`assets/` 中保存通过工具栏插入的图片副本。
-- 页面资源全部来自本地打包文件；只有打开外部链接、加载远程图片或使用第三方网页时才需要联网。
+- 页面资源全部来自本地打包文件；更新检查与下载、打开外部链接或加载远程图片时需要联网，离线编辑不受影响。
 
 ## 许可与声明
 

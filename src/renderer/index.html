@@ -218,6 +218,18 @@
           <input id="set-typewriter" type="checkbox">
         </label>
       </section>
+      <section class="settings-section">
+        <h3>关于与更新 · <span id="update-version"></span></h3>
+        <label class="setting-row check-row">
+          <span><span class="setting-label">启动时自动检查更新</span><span class="setting-hint">每 6 小时至多检查一次，确认后才下载</span></span>
+          <input id="update-auto" type="checkbox" checked>
+        </label>
+        <div class="setting-row">
+          <span id="update-last" class="setting-hint"></span>
+          <button id="update-check" class="primary-btn" type="button">检查更新</button>
+        </div>
+        <button id="update-project" class="link-btn" type="button">GitHub 项目 ↗</button>
+      </section>
     </div>
     <div class="modal-footer">
       <button id="settings-reset" class="ghost-btn" type="button">恢复默认</button>
@@ -226,6 +238,16 @@
   </div>
 </div>
 
+<dialog id="update-dialog" aria-labelledby="update-title">
+  <div class="modal-header"><h2 id="update-title"></h2></div>
+  <div class="modal-body">
+    <div id="update-detail" aria-live="polite"></div>
+    <progress id="update-progress" hidden></progress>
+    <div id="update-notes" hidden></div>
+    <button type="button" id="update-link" class="link-btn">查看更新记录 ↗</button>
+  </div>
+  <div class="modal-footer" id="update-actions"></div>
+</dialog>
 <div id="modal-root"></div>
 <div id="toast-root" class="toast-root" aria-live="polite"></div>
 <div id="context-menu" class="context-menu" role="menu" hidden></div>
@@ -234,6 +256,7 @@
 <script src="../formats.js"></script>
 <script src="../../vendor/readers/jszip/dist/jszip.min.js"></script>
 <script src="./readers.js"></script>
+<script src="./updates-ui.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
