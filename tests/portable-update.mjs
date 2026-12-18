@@ -14,7 +14,7 @@ const release=path.resolve("../../data/app-typora/release/v"+version);
 const signed=JSON.parse(fs.readFileSync(path.join(release,"update.json")));
 assert.ok(core.verify(signed,signed));
 const old="0.0.1";
-const root=fs.mkdtempSync(path.join(os.tmpdir(),"typora-live-update-"));
+const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"typora-live-update-")));
 const current=path.join(root,"current");
 const profile=path.join(root,"profile");
 const document=path.join(root,"example.log");
@@ -78,8 +78,9 @@ try {
 } finally {
   if(client && client.process().exitCode === null) await client.close().catch(()=>{});
   await sleep(800);
-  execFileSync("powershell.exe",["-NoProfile","-Command",
-    "Get-Process AppTypora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $env:TEST_COPY_EXE -and $_.MainWindowTitle } | ForEach-Object { $_.CloseMainWindow() | Out-Null; $_.WaitForExit(6000) | Out-Null }; exit 0"],
-    {windowsHide:true,env:{...process.env,TEST_COPY_EXE:exe}});
-  fs.rmSync(root,{recursive:true,force:true,maxRetries:12,retryDelay:250});
+  const cleanup = "Get-Process AppTypora -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq $env:TEST_COPY_EXE -and $_.MainWindowTitle } | ForEach-Object { try { $_.CloseMainWindow() | Out-Null; $_.WaitForExit(3000) | Out-Null } catch {} }; Start-Sleep -Milliseconds 500; Get-Process AppTypora -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq $env:TEST_COPY_EXE } | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }; exit 0";
+  execFileSync("powershell.exe",["-NoProfile","-Command",cleanup],
+    {windowsHide:true,env:{...process.env,TEST_COPY_EXE:fs.realpathSync.native(exe)}});
+  try { fs.rmSync(root,{recursive:true,force:true,maxRetries:20,retryDelay:250}); }
+  catch (error) { console.warn("Test cleanup warning:", error.message); }
 }
