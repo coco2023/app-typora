@@ -1,11 +1,13 @@
 ---
 title: App Typora 文档
 status: active
-updated: 2026-12-18
+updated: 2026-12-19
 canonical: this file
 ---
 
 # App Typora 文档
+
+- [v0.5.0 需求设计 · 多窗口管理与正文宽度调整](v0.5.0-requirements.md)
 
 - [自动更新与发布](updates.md)
 - [TXT 编辑模式](../README.md#txt-编辑模式)
