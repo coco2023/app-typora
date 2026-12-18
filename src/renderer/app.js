@@ -291,8 +291,37 @@ graph TD
   let preview = null;
   let opening = 0;
 
+  const editorModes = ["ir", "source", "split"];
+  const isTxt = (file = state.currentFilePath) => formats.extension(file) === "txt";
+  const modeKey = file => "txt-mode:" + normalizeCompare(file);
+  let txtSnapshot = null;
+
   function currentValue() {
-    return activeKind === "text" ? plain.value : preview ? "" : editor.getValue();
+    if (activeKind === "text") return plain.value;
+    if (preview) return "";
+    const value = editor.getValue();
+    // Vditor normalizes Markdown. Keep the original bytes' text until the user edits.
+    return txtSnapshot && value === txtSnapshot.rendered ? txtSnapshot.source : value;
+  }
+
+  function displayTxt(source, mode = localStorage.getItem(modeKey(state.currentFilePath))) {
+    if (mode === "plain") {
+      mode = "source";
+      localStorage.setItem(modeKey(state.currentFilePath), mode);
+    }
+    if (!editorModes.includes(mode)) mode = "ir";
+    closeFindBar({ focusEditor: false });
+    clearTimeout(syncTimer);
+    state.dirtyGraceUntil = 0;
+    showDocument("markdown");
+    changeVditorMode(mode);
+    editor.setValue(source, false);
+    txtSnapshot = { source, rendered: editor.getValue() };
+    updateWordCount(source);
+    scheduleOutline(source);
+    updateModeUI();
+    setDirty(source !== state.savedContent);
+    focusEditor();
   }
 
   function showDocument(kind, reader = null) {
@@ -301,6 +330,7 @@ graph TD
     reader?.content.addEventListener("pagechange", () => {
       if (state.findOpen) scheduleFindRefresh();
     });
+    txtSnapshot = null;
     activeKind = kind;
     const markdown = kind === "markdown";
     viewer.replaceChildren(...(reader ? [reader.tools, reader.content] : []));
@@ -310,7 +340,8 @@ graph TD
     if (plain.hidden) plain.value = "";
     els.btnSave.hidden = !!reader;
     els.findExpand.hidden = !!reader;
-    for (const el of [$("#btn-export").parentElement, els.modeSwitch, els.btnFocus, els.btnTypewriter]) {
+    els.modeSwitch.hidden = !markdown;
+    for (const el of [els.btnExport.parentElement, els.btnFocus, els.btnTypewriter]) {
       el.hidden = !markdown;
     }
     els.tabOutline.disabled = !markdown;
@@ -513,7 +544,7 @@ graph TD
       clearFocusDim();
       return;
     }
-    const mode = editor ? editor.getCurrentMode() : null;
+    const mode = editorReady && editor ? editor.getCurrentMode() : null;
     if (mode !== "ir" && mode !== "wysiwyg") {
       clearFocusDim();
       return;
@@ -635,6 +666,7 @@ graph TD
   }
 
   function updateCursorStatus() {
+    if (!editorReady) return;
     if (preview) {
       els.statusPosition.textContent = formats.extension(state.currentFilePath).toUpperCase();
       return;
@@ -1079,7 +1111,7 @@ graph TD
         <img src="${APP_ORIGIN}/assets/icon.png" alt="">
         <div>
           <h3>App Typora</h3>
-          <p>版本 ${escapeHtml(state.version || "0.3.0")} · 离线 Markdown 与纯文本编辑器</p>
+          <p>版本 ${escapeHtml(state.version || "0.3.1")} · 离线 Markdown 与纯文本编辑器</p>
         </div>
       </div>
       <p>支持本地预览 Word、PDF、Excel 与 CSV，独立实现了即时渲染、文件树、大纲、聚焦/打字机模式、查找替换以及 HTML/PDF 导出等核心功能。</p>
@@ -1314,6 +1346,7 @@ graph TD
     // casing, list spacing). Use that canonical text as the clean baseline so
     // opening a document never shows a false "unsaved changes" marker.
     state.dirtyGraceUntil = 0;
+    if (isTxt()) return;
     state.savedContent = editor.getValue();
     setDirty(false);
     scheduleEditorSync(0);
@@ -1389,7 +1422,8 @@ graph TD
         };
         if (filePath) {
           options.defaultPath = filePath;
-          if (activeKind === "text") options.title = "另存为纯文本";
+          if (isTxt()) options.title = "另存为 TXT 文件";
+          else if (activeKind === "text") options.title = "另存为纯文本";
         } else if (state.rootFolder) {
           options.defaultPath = joinFsPath(state.rootFolder, state.untitledName || "未命名.md");
         } else {
@@ -1404,10 +1438,12 @@ graph TD
       const payloadContent = (state.currentBom ? "\uFEFF" : "") + markdown.replace(/\n/g, state.currentEol);
       await api.writeFile(filePath, payloadContent);
 
+      const value = currentValue();
       state.currentFilePath = filePath;
       state.savedContent = markdown;
-      if (formats.kind(filePath) !== activeKind) {
-        const value = currentValue();
+      if (!isSamePath(previousPath, filePath) && isTxt(filePath)) {
+        displayTxt(value);
+      } else if (!isTxt(filePath) && (isTxt(previousPath) || formats.kind(filePath) !== activeKind)) {
         showDocument(formats.kind(filePath));
         if (activeKind === "text") plain.value = value;
         else await setEditorValue(value);
@@ -1418,7 +1454,7 @@ graph TD
       addRecentFile(filePath);
 
       const latest = currentValue();
-      setDirty(latest !== markdown);
+      setDirty(latest !== state.savedContent);
       if (rootFor(filePath) && (saveAs || !isSamePath(previousPath, filePath))) await refreshTree();
       markActiveTreeFile();
 
@@ -1465,18 +1501,23 @@ graph TD
       state.currentEol = decoded.eol;
       state.currentBom = decoded.bom;
       setBaseForCurrentDocument();
-      showDocument(kind, reader);
-      if (kind === "markdown") await setEditorValue(decoded.content);
-      else {
-        if (kind === "text") {
-          plain.value = decoded.content;
-          plain.setSelectionRange(0, 0);
-          plain.scrollTo(0, 0);
-          plain.focus();
+      if (isTxt()) {
+        displayTxt(decoded.content);
+      } else {
+        showDocument(kind, reader);
+        if (kind === "markdown") await setEditorValue(decoded.content);
+        else {
+          if (kind === "text") {
+            plain.value = decoded.content;
+            plain.setSelectionRange(0, 0);
+            plain.scrollTo(0, 0);
+            plain.focus();
+          }
+          setDirty(false);
         }
-        setDirty(false);
+        closeFindBar({ focusEditor: false });
+        updateModeUI();
       }
-      closeFindBar({ focusEditor: false });
 
       refreshDocumentChrome();
       addRecentFile(result.path);
@@ -1862,7 +1903,7 @@ graph TD
       },
     });
     if (!newName || newName === oldName) return;
-    if (isSamePath(targetPath, state.currentFilePath) && formats.kind(newName) !== activeKind) {
+    if (isSamePath(targetPath, state.currentFilePath) && (formats.kind(newName) !== formats.kind(targetPath) || isTxt(newName) !== isTxt(targetPath))) {
       showToast("请先关闭文件再更改文件类型", "info");
       return;
     }
@@ -1874,6 +1915,7 @@ graph TD
       if (affectsCurrent) {
         const suffix = state.currentFilePath.slice(targetPath.length).replace(/^[\\/]+/, "");
         state.currentFilePath = suffix ? joinFsPath(newPath, suffix) : newPath;
+        if (isTxt()) localStorage.setItem(modeKey(state.currentFilePath), readUiMode());
         setBaseForCurrentDocument();
         addRecentFile(state.currentFilePath);
       }
@@ -2272,6 +2314,7 @@ graph TD
   /* ---------------------------------------------------------------- */
 
   function readUiMode() {
+    if (activeKind === "text") return "plain";
     if (!editor) return "ir";
     const mode = editor.getCurrentMode();
     if (mode === "sv") return editor.vditor.options.preview.mode === "both" ? "split" : "source";
@@ -2279,7 +2322,7 @@ graph TD
   }
 
   function updateModeUI() {
-    if (!editor) return;
+    if (!editorReady || !editor) return;
     const mode = readUiMode();
     state.mode = mode;
     $$("button[data-mode]", els.modeSwitch).forEach((button) => {
@@ -2299,7 +2342,16 @@ graph TD
   }
 
   async function setMode(mode) {
-    if (!editor || !["ir", "source", "split"].includes(mode)) return;
+    if (!editorReady || !editor || preview || !editorModes.includes(mode)) return;
+    if (isTxt()) {
+      if (mode !== readUiMode()) displayTxt(currentValue(), mode);
+      localStorage.setItem(modeKey(state.currentFilePath), mode);
+      return;
+    }
+    if (activeKind === "markdown") changeVditorMode(mode);
+  }
+
+  function changeVditorMode(mode) {
     const current = editor.getCurrentMode();
     const desiredPreviewMode = mode === "split" ? "both" : "editor";
 
@@ -2563,7 +2615,8 @@ graph TD
   async function handleCommand(payload) {
     if (!payload || !payload.command) return;
     const { command } = payload;
-    if (activeKind !== "markdown" && /^(export-|mode-|toggle-focus|toggle-typewriter)/.test(command)) return;
+    if (command.startsWith("mode-")) return setMode(command.slice(5));
+    if (activeKind !== "markdown" && /^(export-|toggle-focus|toggle-typewriter)/.test(command)) return;
     if (preview && ["save", "save-as", "replace", "redo", "undo"].includes(command)) return;
     const value = payload.payload;
     const active = document.activeElement;
@@ -2616,15 +2669,6 @@ graph TD
         break;
       case "find-prev":
         findNext(-1);
-        break;
-      case "mode-ir":
-        await setMode("ir");
-        break;
-      case "mode-source":
-        await setMode("source");
-        break;
-      case "mode-split":
-        await setMode("split");
         break;
       case "toggle-sidebar":
         toggleSidebar();
@@ -3025,7 +3069,7 @@ graph TD
     state.initialInfo = info;
     state.recentFiles = Array.isArray(info.recentFiles) ? info.recentFiles : [];
     state.settings = { ...DEFAULT_SETTINGS, ...(info.settings || {}) };
-    state.version = info.version || "0.3.0";
+    state.version = info.version || "0.3.1";
 
     document.documentElement.dataset.theme = state.settings.theme;
     applyTypography({ persist: false });

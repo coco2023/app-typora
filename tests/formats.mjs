@@ -10,7 +10,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "typora-formats-"));
 const folder = path.join(tmp, "docs");
 fs.mkdirSync(folder);
 const file = ext => path.join(folder, "sample." + ext);
-const text = ["txt", "log", "json", "xml", "sql", "yaml", "yml", "properties"];
+const text = ["log", "json", "xml", "sql", "yaml", "yml", "properties"];
 const raw = "\ufeff# 标题\r\n**literal**  ";
 let app;
 try {
@@ -33,7 +33,7 @@ try {
     executablePath: exe || path.resolve("node_modules/electron/dist/electron.exe"),
     args: exe ? [] : ["."],
     env: { ...process.env, APPTYPORA_TEST: "1", APPTYPORA_USER_DATA: path.join(tmp,"profile"),
-      APPTYPORA_TEST_FOLDER: folder, APPTYPORA_TEST_FILE: file("txt") },
+      APPTYPORA_TEST_FOLDER: folder, APPTYPORA_TEST_FILE: file("log") },
   });
   const page = await app.firstWindow();
   const errors = [];
@@ -97,7 +97,7 @@ try {
   await page.locator(".sheet td").first().waitFor();
   await page.locator('#recent-list .recent-name:text-is("sample.pdf")').click();
   await page.locator(".pdf canvas").waitFor();
-  await page.locator('#file-tree .tree-label:text-is("sample.txt")').click();
+  await page.locator('#file-tree .tree-label:text-is("sample.log")').click();
   await input.waitFor();
   assert.equal(await input.inputValue(), "# 标题\n**literal**  !");
   assert.ok(await open(file("md")));

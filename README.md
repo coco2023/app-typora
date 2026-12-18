@@ -1,4 +1,4 @@
-# App Typora · v0.3.0
+# App Typora · v0.3.1
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -32,7 +32,8 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 | 类型 | 扩展名 | 操作 |
 | --- | --- | --- |
 | Markdown | md、markdown、mdown、mkd、mdwn | 即时渲染、源码、分屏、编辑和导出 |
-| 纯文本 | txt、log、json、xml、sql、yaml、yml、properties | 按原文编辑，支持查找替换、保存、另存为、自动保存 |
+| TXT | txt | 默认即时渲染，可切换源码和分屏，按文件记忆模式 |
+| 纯文本 | log、json、xml、sql、yaml、yml、properties | 按原文编辑，支持查找替换、保存、另存为、自动保存 |
 | Word | docx | 只读预览正文、基础样式、表格和常用内嵌位图 |
 | PDF | pdf | 只读，翻页、跳页、缩放、适应宽度和选择文字 |
 | 表格 | xlsx、xls、csv | 只读，切换工作表，查看合并单元格和缓存值 |
@@ -43,6 +44,14 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 只读预览不提供保存、自动保存、替换和 Markdown 导出。文件树里的重命名和移到回收站仍属于磁盘操作。按 `Ctrl+F` 查找当前预览内容，PDF 限当前页，表格限当前分块（200 行 × 50 列），扫描件无 OCR。表格按原数据展示，不执行宏、不重算公式。CSV 推荐使用 UTF-8。Word 不保证还原分页、页眉页脚或复杂排版，表格不还原图表或透视表交互。加密文件请使用系统程序。
 
 版本变化见 [更新记录](CHANGELOG.md)。
+
+## TXT 编辑模式
+
+TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按钮，快捷键分别为 `Ctrl+Alt+1`、`Ctrl+Alt+2`、`Ctrl+Alt+3`。首次打开 TXT 默认即时渲染。此前选择过「纯文本」的 TXT 会在下次打开时自动转为「源码」。原来的第四个模式快捷键已移除，Vditor 在即时模式下可能将 Ctrl+Alt+4 识别为四级标题。
+
+- 模式按完整路径保存在本机，重启后生效。移动文件或换电脑后可能需要重新选择。
+- 切换时保留未保存的编辑。单纯打开或切换不会写入磁盘。保存沿用 TXT 扩展名、UTF-8 BOM 状态和换行风格。
+- Vditor 编辑后可能规范化列表、空行和表格。对空格或固定列宽有严格要求的 TXT，建议使用外部纯文本编辑器。LOG、JSON 等仍使用内置纯文本编辑器。
 
 ## 多工作区
 
@@ -65,7 +74,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.3.0/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，解压后运行其中的 `AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.3.1/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -93,7 +102,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.3.0/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.3.1/`：
 
 - `AppTypora-win32-x64/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`
@@ -150,6 +159,7 @@ pnpm test
 | `src/formats.js` | 扩展名、打开方式和写入权限 |
 | `vendor/readers/` | 随包携带 PDF.js、JSZip、SheetJS 及其许可证 |
 | `tests/workspaces.mjs` | 多根目录、旧配置迁移、排序、定位、折叠和移除权限 |
+| `tests/txt-modes.mjs` | TXT 三种模式及旧偏好迁移、原文保护、未保存编辑与跨重启记忆 |
 | `tests/formats.mjs` | 纯文本、只读预览、跨格式切换与文件写入保护 |
 | `vendor/vditor/` | 随应用打包的 Vditor 4.0.1 资源（MIT） |
 | `scripts/` | Vditor 资源复制、图标生成、Windows 打包 |

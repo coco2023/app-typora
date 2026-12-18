@@ -30,7 +30,7 @@ async function start() {
   page = await app.firstWindow();
   page.setDefaultTimeout(12000);
   page.on("pageerror", e => errors.push(e.message));
-  await page.locator("#plain-text").waitFor();
+  await page.waitForFunction(() => document.querySelector("#doc-title").textContent === "detail.txt");
   assert.equal(await page.locator(".tree-node.expanded").count(), 0);
   assert.equal(await page.locator(".tree-children .tree-node").count(), 0);
 }
@@ -53,7 +53,15 @@ try {
   await page.fill("#prompt-input","业务学习");
   await page.press("#prompt-input","Enter");
   await label("业务学习").waitFor();
-  await roots().nth(1).dragTo(roots().first(),{targetPosition:{x:60,y:5}});
+  const from = await roots().nth(1).boundingBox();
+  const to = await roots().first().boundingBox();
+  await page.mouse.move(from.x + 60, from.y + 14);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 60, to.y + 6, {steps: 12});
+  await page.mouse.move(to.x + 60, to.y + 5);
+  await page.waitForSelector(".workspace-root.drop-before");
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector(".workspace-root .tree-label").textContent === "Notes");
   assert.deepEqual(await roots().allTextContents(),["Notes","业务学习"]);
   console.log("Migration, duplicate, alias and order: OK");
   await label("Notes").click();
@@ -92,7 +100,7 @@ try {
   await choose("从工作区移除");
   assert.equal(await roots().count(),1);
   assert.ok(await page.isDisabled("#btn-locate"));
-  assert.equal(await page.inputValue("#plain-text"),"content");
+  assert.equal(await page.evaluate(() => window.__appTest.getState().markdown),"content");
   assert.equal(fs.readFileSync(target,"utf8"),"content");
   assert.ok(await page.locator(".recent-name:text-is('detail.txt')").count());
   await right("Notes");

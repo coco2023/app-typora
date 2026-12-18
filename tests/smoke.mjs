@@ -243,16 +243,20 @@ try {
   const zoom = () => electronApp.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].webContents.getZoomLevel());
   const initialZoom = await zoom();
+  const originalWidth = await page.evaluate(() => innerWidth);
   for (const key of ["Control+=", "Control+Shift+=", "Control+NumpadAdd"]) {
     await page.keyboard.press(key);
     assert.ok(await zoom() > initialZoom, key);
+    await page.waitForFunction(width => innerWidth < width, originalWidth);
     await page.keyboard.press(key.endsWith("Add") ? "Control+NumpadSubtract" : "Control+-");
     assert.ok(Math.abs(await zoom() - initialZoom) < 0.001);
+    await page.waitForFunction(width => innerWidth === width, originalWidth);
   }
   const widthGrip = page.locator("#width-grip");
   const heightGrip = page.locator("#height-grip");
   const sidebarWidth = () => page.locator("#sidebar").evaluate(el => el.offsetWidth);
   async function drag(handle, dx, dy) {
+    await handle.hover();
     const box = await handle.boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await page.mouse.move(x, y);
@@ -260,9 +264,9 @@ try {
     await page.mouse.move(x + dx, y + dy, { steps: 6 });
     await page.mouse.up();
   }
-  await drag(widthGrip, 700, 0);
+  await drag(widthGrip, originalWidth * 0.55, 0);
   assert.ok(Math.abs(await sidebarWidth() - await page.evaluate(() => innerWidth * 0.45)) <= 1);
-  await drag(widthGrip, -600, 0);
+  await drag(widthGrip, -originalWidth * 0.4, 0);
   assert.equal(await sidebarWidth(), 180);
   await widthGrip.dblclick();
   assert.equal(await sidebarWidth(), 260);
