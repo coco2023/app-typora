@@ -438,7 +438,7 @@ try {
   await page.waitForSelector("#file-tree .tree-row", { timeout: 5000 });
   assert.equal(await sidebarWidth(), 300);
   assert.ok(Math.abs((await heightGrip.boundingBox()).y - savedTop) < 2);
-  assert.ok(await page.evaluate(() => {
+  const scrollLayout = await page.evaluate(() => {
     const tree = document.querySelector("#tree-scroll");
     const recent = document.querySelector("#recent-list");
     const header = document.querySelector(".folder-header");
@@ -449,12 +449,31 @@ try {
       recent.append(recent.querySelector(".recent-item").cloneNode(true));
     }
     tree.scrollTop = 70;
-    if (!tree.scrollTop || recent.scrollTop) return false;
+    if (!tree.scrollTop || recent.scrollTop) return null;
+    const treeAfter = tree.scrollTop;
     recent.scrollTop = 100;
-    return recent.scrollTop > 0 && tree.scrollTop === 70 &&
-      header.offsetTop === before[0] && title.offsetTop === before[1] &&
-      recent.scrollWidth === recent.clientWidth;
-  }));
+    return {
+      treeAfter,
+      treeAfterRecent: tree.scrollTop,
+      recentAfter: recent.scrollTop,
+      headerBefore: before[0],
+      headerAfter: header.offsetTop,
+      titleBefore: before[1],
+      titleAfter: title.offsetTop,
+      recentScrollWidth: recent.scrollWidth,
+      recentClientWidth: recent.clientWidth,
+    };
+  });
+  // scrollTop is fractional on scaled displays; assert that scrolling is
+  // independent and stays near the requested offset instead of using ===.
+  assert.ok(scrollLayout, "tree and recent list should not share a scroll position");
+  assert.ok(Math.abs(scrollLayout.treeAfter - 70) < 1, "tree scroll position");
+  assert.ok(scrollLayout.recentAfter > 0, "recent list should scroll");
+  assert.ok(Math.abs(scrollLayout.treeAfter - scrollLayout.treeAfterRecent) < 0.5,
+    "scrolling recent list should not move the file tree");
+  assert.equal(scrollLayout.headerBefore, scrollLayout.headerAfter);
+  assert.equal(scrollLayout.titleBefore, scrollLayout.titleAfter);
+  assert.equal(scrollLayout.recentScrollWidth, scrollLayout.recentClientWidth);
   log("sidebar layout and scrolling: OK");
   assert.equal(issues.length, 0, `Renderer issues: ${issues.join(" | ")}`);
   log("SMOKE TEST PASSED");

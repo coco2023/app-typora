@@ -2717,8 +2717,19 @@ graph TD
     const property = horizontal ? "--sidebar-width" : "--tree-height";
     const unit = horizontal ? "px" : "%";
     const saved = Number(localStorage.getItem(property));
-    const apply = value => els.sidebar.style.setProperty(property, value + unit);
-    if (Number.isFinite(saved) && saved > 0) apply(saved);
+    // Store whole pixels for the sidebar and two decimals for the percentage
+    // height. Pointer positions and layout boxes are fractional, so keeping the
+    // raw floats made the persisted value differ from the rendered width.
+    const normalize = value => horizontal ? Math.round(value) : Math.round(value * 100) / 100;
+    const apply = value => {
+      const normalized = normalize(value);
+      els.sidebar.style.setProperty(property, normalized + unit);
+      return normalized;
+    };
+    if (Number.isFinite(saved) && saved > 0) {
+      const normalized = apply(saved);
+      if (normalized !== saved) localStorage.setItem(property, String(normalized));
+    }
 
     let offset;
     grip.addEventListener("pointerdown", event => {
@@ -2750,8 +2761,8 @@ graph TD
         : 100 * (grip.getBoundingClientRect().top - els.filesPanel.getBoundingClientRect().top)
           / els.filesPanel.clientHeight;
       if (value > 0) {
-        apply(value);
-        localStorage.setItem(property, String(value));
+        const normalized = apply(value);
+        localStorage.setItem(property, String(normalized));
       }
     });
     grip.addEventListener("dblclick", () => {
