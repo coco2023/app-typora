@@ -63,6 +63,7 @@
     modeSwitch: $("#mode-switch"),
     btnFocus: $("#btn-focus"),
     btnTypewriter: $("#btn-typewriter"),
+    btnRightDock: $("#btn-rightdock"),
     btnTheme: $("#btn-theme"),
     btnSettings: $("#btn-settings"),
     tabFiles: $("#tab-files"),
@@ -162,6 +163,7 @@
   let toastCounter = 0;
   let activeDialog = null;
   let contextMenuDismiss = null;
+  let rightDock = null;
   const roots = [];
 
   const WELCOME_MARKDOWN = `# 欢迎使用 App Typora
@@ -176,7 +178,7 @@
 - 视图菜单可以切换 **即时渲染 / 源代码 / 分屏预览**，以及聚焦模式（F8）和打字机模式（F9）。
 - 点击「导出」可生成保留公式和图表的 HTML 或 PDF。
 
-> 提示：在即时渲染模式下，按住 **Ctrl 单击链接** 可以在应用内打开本地 Markdown 文件，或用系统浏览器打开网页。
+> 提示：在即时渲染模式下，按住 **Ctrl 单击链接** 可以在右侧浏览区打开本地文件，或用系统浏览器打开网页。
 
 ## 代码块
 
@@ -522,6 +524,7 @@ graph TD
     }
     api.setNativeTheme(theme === "dark" ? "dark" : "light").catch(() => {});
     if (persist) api.updateSettings({ theme }).catch(() => {});
+    rightDock?.refreshTheme();
     if (state.settings.focusMode) scheduleFocusDim();
   }
 
@@ -1843,6 +1846,34 @@ graph TD
     return null;
   }
 
+  function resolveLinkPath(href, basePath) {
+    if (!href || href.startsWith("#")) return null;
+    const direct = pathFromDocOrFs(href);
+    if (direct) return direct;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href)) return null;
+    if (!basePath) return null;
+    try {
+      const url = new URL(href, pathToDocUrl(dirName(basePath))).href;
+      return docUrlToFsPath(url);
+    } catch {
+      return null;
+    }
+  }
+
+  function initRightDock() {
+    if (typeof window.createRightDock !== "function") return;
+    rightDock = window.createRightDock({
+      getTheme: () => state.settings.theme,
+      showToast,
+      showContextMenu,
+      resolveLocalPath: resolveLinkPath,
+      onVisibilityChange: (visible) => {
+        els.btnRightDock?.setAttribute("aria-pressed", String(visible));
+        els.btnRightDock?.classList.toggle("active", visible);
+      },
+    });
+  }
+
   function addRecentFile(filePath) {
     if (!filePath) return;
     if (!state.recentFiles.some((item) => isSamePath(item, filePath))) {
@@ -2999,6 +3030,9 @@ graph TD
       case "toggle-sidebar":
         toggleSidebar();
         break;
+      case "toggle-rightdock":
+        rightDock?.toggle();
+        break;
       case "toggle-focus":
         applyFocusMode(!state.settings.focusMode);
         break;
@@ -3153,6 +3187,7 @@ graph TD
     bindSplitter($("#width-grip"), true);
     bindSplitter($("#height-grip"), false);
     els.sidebarToggle.addEventListener("click", () => toggleSidebar());
+    els.btnRightDock?.addEventListener("click", () => rightDock?.toggle());
     els.btnOpen.addEventListener("click", () => openFileDialog());
     els.btnSave.addEventListener("click", () => saveDocument());
     els.btnSettings.addEventListener("click", () => openSettings());
@@ -3393,6 +3428,7 @@ graph TD
             else if (key === "s") command = "save-as";
             else if (key === "e") command = "export-html";
             else if (key === "l") command = "toggle-sidebar";
+            else if (key === "b") command = "toggle-rightdock";
           } else {
             if (key === "n") command = "new";
             else if (key === "o") command = "open";
@@ -3491,7 +3527,7 @@ graph TD
     state.isPrimaryWindow = !!info.isPrimaryWindow;
     state.recentFiles = Array.isArray(info.recentFiles) ? info.recentFiles : [];
     state.settings = { ...DEFAULT_SETTINGS, ...(info.settings || {}) };
-    state.version = info.version || "0.5.0";
+    state.version = info.version || "0.6.0";
 
     document.documentElement.dataset.theme = state.settings.theme;
     applyTypography({ persist: false });
@@ -3500,6 +3536,7 @@ graph TD
     renderRecentFiles();
     setSidebarTab("files");
     initEditor();
+    initRightDock();
     startAutoSave();
 
     if (info.isTest) {
@@ -3529,6 +3566,17 @@ graph TD
         renderArticleHtml,
         openFind: (replace = false) => openFindBar(replace),
         findNext,
+        rightDock: {
+          toggle: (force) => rightDock?.toggle(force),
+          setVisible: (visible) => rightDock?.setVisible(visible),
+          isVisible: () => !!rightDock?.isVisible(),
+          openFile: (filePath) => rightDock?.openFile(filePath),
+          openHref: (href, basePath) => rightDock?.openHref(href, { basePath }),
+          closeTab: (id) => rightDock?.closeTab(id),
+          getTabs: () => rightDock?.getTabs() || [],
+          getActiveTab: () => rightDock?.getActiveTab() || null,
+          classifyFile: (filePath) => rightDock?.__classifyFile(filePath),
+        },
       };
     }
   }

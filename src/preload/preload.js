@@ -30,6 +30,7 @@ const api = {
   pickImage: () => ipcRenderer.invoke("dialog:pick-image"),
 
   readFile: (filePath) => ipcRenderer.invoke("file:read", filePath),
+  readPreviewFile: (filePath) => ipcRenderer.invoke("preview:read-file", filePath),
   openFile: (filePath) => ipcRenderer.invoke("file:open", filePath),
   releaseFile: (filePath) => ipcRenderer.invoke("file:release", filePath),
   writeFile: (filePath, content) => ipcRenderer.invoke("file:write", { path: filePath, content }),

@@ -67,6 +67,9 @@
       <button id="btn-typewriter" class="icon-btn toggle-btn" type="button" title="打字机模式 (F9)" aria-label="打字机模式" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 18h16"/><path d="M12 8v8"/><path d="M9 14l3 3 3-3"/></svg>
       </button>
+      <button id="btn-rightdock" class="icon-btn toggle-btn" type="button" title="切换右侧浏览区 (Ctrl+Shift+B)" aria-label="切换右侧浏览区" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+      </button>
       <button id="btn-theme" class="icon-btn" type="button" title="切换主题" aria-label="切换主题">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.42 1.42"/><path d="M17.65 17.65l1.42 1.42"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M4.93 19.07l1.42-1.42"/><path d="M17.65 6.35l1.42-1.42"/></svg>
       </button>
@@ -162,6 +165,47 @@
         </div>
       </div>
     </main>
+
+    <aside id="rightdock" hidden aria-label="右侧浏览区">
+      <div id="rightdock-grip" role="separator" aria-orientation="vertical" aria-label="调整右侧浏览区宽度" title="左右拖动调整宽度，双击恢复默认"></div>
+      <div class="rightdock-main">
+        <div class="rightdock-tabbar">
+          <div id="rightdock-tabs" class="rightdock-tabs" role="tablist" aria-label="右侧浏览区标签"></div>
+          <button id="rightdock-add" class="rightdock-add" type="button" title="新建右侧标签" aria-label="新建右侧标签">+</button>
+        </div>
+        <div id="rightdock-body" class="rightdock-body">
+          <section id="rightdock-start" class="rightdock-start" aria-label="右侧浏览区开始页">
+            <div class="rd-start-brand" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2.2 5.8-5.8 2.2 2.2-5.8z"/></svg>
+            </div>
+            <h2>从这里开始</h2>
+            <p>在右侧查阅文件、项目或网页，全部只读，不影响主编辑区。</p>
+            <div class="rd-start-cards">
+              <button class="rd-start-card" data-rd-action="browser" type="button" disabled>
+                <span class="rd-start-icon rd-icon-browser" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+                </span>
+                <span class="rd-start-copy"><strong>浏览器</strong><small>输入网址或搜索，v0.6.3 支持</small></span>
+              </button>
+              <button class="rd-start-card" data-rd-action="file" type="button">
+                <span class="rd-start-icon rd-icon-file" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+                </span>
+                <span class="rd-start-copy"><strong>打开文件</strong><small>以只读方式预览任意文件</small></span>
+              </button>
+              <button class="rd-start-card" data-rd-action="project" type="button" disabled>
+                <span class="rd-start-icon rd-icon-folder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                </span>
+                <span class="rd-start-copy"><strong>打开项目</strong><small>浏览项目文件树，v0.6.2 支持</small></span>
+              </button>
+            </div>
+            <p class="rd-start-note">右侧浏览区的标签不会在重启后恢复；关闭所有标签会回到这里。</p>
+          </section>
+          <div id="rightdock-panels" class="rightdock-panels"></div>
+        </div>
+      </div>
+    </aside>
   </div>
 
   <footer id="statusbar">
@@ -257,9 +301,11 @@
 <div id="context-menu" class="context-menu" role="menu" hidden></div>
 
 <script src="../../vendor/vditor/dist/index.min.js"></script>
+<script src="../../vendor/vditor/dist/js/highlight.js/highlight.min.js"></script>
 <script src="../formats.js"></script>
 <script src="../../vendor/readers/jszip/dist/jszip.min.js"></script>
 <script src="./readers.js"></script>
+<script src="./rightdock.js"></script>
 <script src="./updates-ui.js"></script>
 <script src="./app.js"></script>
 </body>

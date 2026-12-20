@@ -689,6 +689,11 @@ function rebuildAppMenu() {
           accelerator: "CmdOrCtrl+Shift+L",
           click: () => sendCommand("toggle-sidebar"),
         },
+        {
+          label: "切换右侧浏览区",
+          accelerator: "CmdOrCtrl+Shift+B",
+          click: () => sendCommand("toggle-rightdock"),
+        },
         { label: "聚焦模式", accelerator: "F8", click: () => sendCommand("toggle-focus") },
         { label: "打字机模式", accelerator: "F9", click: () => sendCommand("toggle-typewriter") },
         { type: "separator" },
@@ -824,6 +829,15 @@ async function readDocument(filePath) {
   }
   if (content.includes("\0")) throw new Error("不支持二进制或 UTF-16 文本");
   return { path: resolved, content, size: stat.size, mtimeMs: stat.mtimeMs };
+}
+
+async function readPreviewFile(filePath) {
+  const resolved = path.resolve(String(filePath || ""));
+  const stat = await fsp.stat(resolved);
+  if (!stat.isFile()) throw new Error("不是文件");
+  if (stat.size > MAX_OPEN_BYTES) throw new Error("文件过大（超过 64 MB）");
+  const bytes = await fsp.readFile(resolved);
+  return { path: resolved, bytes: new Uint8Array(bytes), size: stat.size, mtimeMs: stat.mtimeMs };
 }
 
 /* ------------------------------------------------------------------ */
@@ -980,6 +994,7 @@ function registerIpc() {
   });
 
   ipcMain.handle("file:read", async (_event, filePath) => readDocument(filePath));
+  ipcMain.handle("preview:read-file", async (_event, filePath) => readPreviewFile(filePath));
 
   ipcMain.handle("file:open", async (event, filePath) => {
     const document = await readDocument(filePath);

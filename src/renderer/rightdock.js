@@ -1,0 +1,706 @@
+"use strict";
+
+(() => {
+  const APP_ORIGIN = location.origin && location.origin !== "null" ? location.origin : "app://local";
+  const VENDOR_CDN = APP_ORIGIN + "/vendor/vditor";
+  const WIDTH_KEY = "--rightdock-width";
+  const DEFAULT_WIDTH = 420;
+  const MIN_WIDTH = 300;
+  const MAX_WIDTH = 720;
+  const FEATURES = { project: false, web: false };
+
+  const MARKDOWN_EXT = new Set(["md", "markdown", "mdown", "mkd", "mdwn"]);
+  const SHEET_EXT = new Set(["xls", "xlsx", "csv"]);
+  const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif"]);
+  const TEXT_EXT = new Set(["txt", "log", "json", "jsonc", "xml", "sql", "yaml", "yml", "properties", "ini", "conf", "toml"]);
+  const CODE_LANGUAGES = {
+    html: "xml", htm: "xml", vue: "xml", svelte: "xml",
+    css: "css", scss: "scss", sass: "scss", less: "less",
+    js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
+    ts: "typescript", tsx: "typescript",
+    java: "java", kt: "kotlin", kts: "kotlin", scala: "scala",
+    py: "python", rb: "ruby", php: "php", go: "go", rs: "rust",
+    c: "c", h: "c", cc: "cpp", cpp: "cpp", cxx: "cpp", hpp: "cpp",
+    cs: "csharp", swift: "swift", m: "objectivec", mm: "objectivec",
+    lua: "lua", r: "r", sql: "sql",
+    sh: "bash", bash: "bash", zsh: "bash", bat: "dos", cmd: "dos", ps1: "powershell",
+    json: "json", jsonc: "json", xml: "xml", yaml: "yaml", yml: "yaml", toml: "ini",
+    ini: "ini", properties: "ini", conf: "ini",
+    gradle: "groovy", groovy: "groovy",
+  };
+  const SPECIAL_NAMES = {
+    dockerfile: "dockerfile",
+    makefile: "makefile",
+    gnumakefile: "makefile",
+    ".gitignore": "plaintext",
+    ".dockerignore": "plaintext",
+    ".npmignore": "plaintext",
+    ".env": "properties",
+  };
+  const IMAGE_TYPES = {
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+    webp: "image/webp", bmp: "image/bmp", svg: "image/svg+xml", avif: "image/avif",
+  };
+  const PREVIEW_MARKDOWN_CONFIG = {
+    autoSpace: false,
+    callout: true,
+    inlineMath: true,
+    paragraphBeginningSpace: false,
+    fixTermTypo: false,
+    toc: false,
+    footnotes: true,
+    imageCaption: false,
+    codeBlockPreview: true,
+    mathBlockPreview: true,
+    sanitize: true,
+    linkBase: "",
+    listStyle: false,
+    mark: true,
+    gfmAutoLink: true,
+    sup: true,
+    sub: true,
+  };
+  const ICON = {
+    file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>',
+    code: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>',
+  };
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function baseName(filePath) {
+    const normalized = String(filePath || "").replace(/[\\/]+$/, "");
+    const index = Math.max(normalized.lastIndexOf("\\"), normalized.lastIndexOf("/"));
+    return index >= 0 ? normalized.slice(index + 1) : normalized;
+  }
+
+  function dirName(filePath) {
+    const normalized = String(filePath || "").replace(/[\\/]+$/, "");
+    const index = Math.max(normalized.lastIndexOf("\\"), normalized.lastIndexOf("/"));
+    return index >= 0 ? normalized.slice(0, index) : "";
+  }
+
+  function extensionOf(filePath) {
+    const name = baseName(filePath);
+    const index = name.lastIndexOf(".");
+    return index > 0 ? name.slice(index + 1).toLowerCase() : "";
+  }
+
+  function samePath(a, b) {
+    return String(a || "").replace(/\//g, "\\").toLowerCase() === String(b || "").replace(/\//g, "\\").toLowerCase();
+  }
+
+  function pathToDocUrl(folderPath) {
+    const normalized = String(folderPath || "").replace(/\\/g, "/").replace(/\/+$/, "");
+    const segments = normalized.split("/").filter(Boolean);
+    return "doc://local/" + segments.map(segment => encodeURIComponent(segment)).join("/") + "/";
+  }
+
+  function toDocUrlFile(filePath) {
+    const normalized = String(filePath || "").replace(/\\/g, "/");
+    const segments = normalized.split("/").filter(Boolean);
+    return "doc://local/" + segments.map(segment => encodeURIComponent(segment)).join("/");
+  }
+
+  function windowsPathToDocUrl(raw) {
+    const match = /^([a-zA-Z]:[\\/][^?#]*)([?#].*)?$/.exec(raw);
+    if (!match) return raw;
+    return toDocUrlFile(match[1]) + (match[2] || "");
+  }
+
+  function resolvePreviewUrl(raw, baseDir) {
+    if (!raw) return raw;
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw) || raw.startsWith("#")) return raw;
+    if (/^[a-zA-Z]:[\\/]/.test(raw)) return windowsPathToDocUrl(raw);
+    try {
+      return new URL(raw, pathToDocUrl(baseDir)).href;
+    } catch {
+      return raw;
+    }
+  }
+
+  function classifyFile(filePath) {
+    const name = baseName(filePath).toLowerCase();
+    const extension = extensionOf(filePath);
+    if (SPECIAL_NAMES[name]) {
+      return { kind: "code", language: SPECIAL_NAMES[name] };
+    }
+    if (MARKDOWN_EXT.has(extension)) return { kind: "markdown" };
+    if (extension === "pdf") return { kind: "pdf" };
+    if (extension === "docx") return { kind: "word" };
+    if (SHEET_EXT.has(extension)) return { kind: "sheet" };
+    if (IMAGE_EXT.has(extension)) return { kind: "image" };
+    if (CODE_LANGUAGES[extension] || TEXT_EXT.has(extension)) {
+      return { kind: "code", language: CODE_LANGUAGES[extension] || "plaintext" };
+    }
+    return { kind: "unsupported" };
+  }
+
+  function themeSpec(theme) {
+    if (theme === "dark") {
+      return { editorTheme: "dark", contentTheme: "dark", codeTheme: "atom-one-dark", mode: "dark" };
+    }
+    return { editorTheme: "classic", contentTheme: "light", codeTheme: "github", mode: "light" };
+  }
+
+  function createRightDock(options) {
+    const api = window.api;
+    const root = document.getElementById("rightdock");
+    const start = document.getElementById("rightdock-start");
+    const panels = document.getElementById("rightdock-panels");
+    const tabsEl = document.getElementById("rightdock-tabs");
+    const addButton = document.getElementById("rightdock-add");
+    const grip = document.getElementById("rightdock-grip");
+    if (!root || !start || !panels || !tabsEl || !addButton || !grip) {
+      throw new Error("右侧浏览区界面缺失");
+    }
+
+    const getTheme = options.getTheme || (() => "light");
+    const showToast = options.showToast || (() => {});
+    const showContextMenu = options.showContextMenu || (() => {});
+    const resolveLocalPath = options.resolveLocalPath || (() => null);
+    const onVisibilityChange = options.onVisibilityChange || (() => {});
+    const tabs = [];
+    let activeId = null;
+    let tabCounter = 0;
+    let visible = false;
+    let currentWidth = readSavedWidth();
+    let hljsThemeLink = null;
+    let disposed = false;
+    let projectTab = null;
+
+    function readSavedWidth() {
+      const saved = Number(localStorage.getItem(WIDTH_KEY));
+      return Number.isFinite(saved) && saved > 0 ? saved : DEFAULT_WIDTH;
+    }
+
+    function maxWidth() {
+      return Math.max(MIN_WIDTH, Math.min(window.innerWidth * 0.52, MAX_WIDTH));
+    }
+
+    function clampWidth(value) {
+      return Math.min(maxWidth(), Math.max(MIN_WIDTH, Math.round(value)));
+    }
+
+    function applyWidth(value = currentWidth) {
+      currentWidth = clampWidth(value);
+      root.style.width = currentWidth + "px";
+    }
+
+    function persistWidth() {
+      localStorage.setItem(WIDTH_KEY, String(currentWidth));
+    }
+
+    function activeTab() {
+      return tabs.find(tab => tab.id === activeId) || null;
+    }
+
+    function refreshLayout() {
+      applyWidth();
+      if (activeTab()?.type === "web") showWebTab(activeTab());
+    }
+
+    function updateFeatureUi() {
+      for (const card of start.querySelectorAll("[data-rd-action]")) {
+        const action = card.dataset.rdAction;
+        const enabled = action === "file" || (action === "browser" && FEATURES.web) || (action === "project" && FEATURES.project);
+        card.disabled = !enabled;
+      }
+    }
+
+    function renderTabs() {
+      tabsEl.replaceChildren();
+      for (const tab of tabs) {
+        const item = el("div", "rd-tab" + (tab.id === activeId ? " active" : ""));
+        item.dataset.tabId = tab.id;
+        item.setAttribute("role", "tab");
+        item.setAttribute("aria-selected", String(tab.id === activeId));
+        item.tabIndex = 0;
+        item.title = tab.path || tab.url || tab.title || "";
+        const icon = el("span", "rd-tab-icon");
+        icon.innerHTML = tabIcon(tab);
+        const title = el("span", "rd-tab-title", tab.title || "未命名");
+        const close = el("button", "rd-tab-close", "×");
+        close.type = "button";
+        close.setAttribute("aria-label", "关闭标签 " + (tab.title || ""));
+        close.title = "关闭标签";
+        close.addEventListener("click", event => {
+          event.stopPropagation();
+          closeTab(tab.id);
+        });
+        item.append(icon, title, close);
+        item.addEventListener("click", () => activateTab(tab.id));
+        item.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            activateTab(tab.id);
+          }
+        });
+        tabsEl.append(item);
+      }
+      if (activeId) {
+        const active = tabsEl.querySelector('.rd-tab[data-tab-id="' + activeId + '"]');
+        active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+
+    function tabIcon(tab) {
+      if (tab.type === "project") return ICON.folder;
+      if (tab.type === "web") return ICON.globe;
+      if (tab.kind === "code") return ICON.code;
+      return ICON.file;
+    }
+
+    function syncPanels() {
+      start.hidden = tabs.length > 0;
+      for (const tab of tabs) {
+        tab.panel.hidden = tab.id !== activeId;
+      }
+      panels.hidden = tabs.length === 0;
+    }
+
+    function activateTab(id) {
+      if (!tabs.some(tab => tab.id === id)) return;
+      activeId = id;
+      renderTabs();
+      syncPanels();
+      const tab = activeTab();
+      if (tab?.type === "web") showWebTab(tab);
+      else hideWebViews(tab?.id || null);
+    }
+
+    function toggle(force) {
+      setVisible(force === undefined ? !visible : force);
+    }
+
+    function setVisible(next) {
+      const target = !!next;
+      visible = target;
+      root.hidden = !visible;
+      onVisibilityChange(visible);
+      if (visible) {
+        applyWidth();
+        if (!tabs.length) syncPanels();
+        if (activeTab()?.type === "web") showWebTab(activeTab());
+      } else {
+        hideWebViews(null);
+      }
+    }
+
+    function showStart() {
+      start.hidden = tabs.length > 0;
+    }
+
+    function removePanel(tab) {
+      tab.panel.remove();
+    }
+
+    function disposeTab(tab) {
+      tab.closed = true;
+      tab.token++;
+      if (tab.type === "web") destroyWebTab(tab);
+      try { tab.disposeView?.(); } catch {}
+      tab.disposeView = null;
+      if (tab.type === "project") projectTab = null;
+    }
+
+    function closeTab(id) {
+      const index = tabs.findIndex(tab => tab.id === id);
+      if (index < 0) return;
+      const [tab] = tabs.splice(index, 1);
+      disposeTab(tab);
+      removePanel(tab);
+      if (activeId === id) {
+        const next = tabs[index] || tabs[index - 1] || null;
+        activeId = next ? next.id : null;
+      }
+      renderTabs();
+      syncPanels();
+      if (activeId) activateTab(activeId);
+      else if (visible) hideWebViews(null);
+    }
+
+    function addTab(tab) {
+      tab.id = "rd-" + (++tabCounter);
+      tab.panel = el("section", "rd-panel");
+      tab.panel.dataset.tabId = tab.id;
+      tab.panel.setAttribute("role", "tabpanel");
+      tab.panel.hidden = true;
+      tab.token = 0;
+      tab.closed = false;
+      tab.disposeView = null;
+      panels.append(tab.panel);
+      tabs.push(tab);
+      setVisible(true);
+      activateTab(tab.id);
+      return tab;
+    }
+
+    function fileMessage(container, title, detail) {
+      const message = el("div", "rd-message");
+      const strong = el("strong", null, title);
+      message.append(strong);
+      if (detail) {
+        if (detail instanceof Node) message.append(detail);
+        else message.append(el("span", null, detail));
+      }
+      container.replaceChildren(message);
+    }
+
+    function decodeText(bytes) {
+      let text;
+      try {
+        text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+      } catch {
+        throw new Error("文件不是有效的 UTF-8 文本");
+      }
+      if (text.includes("\0")) throw new Error("文件包含二进制内容，无法作为文本预览");
+      return text.replace(/\r\n?/g, "\n");
+    }
+
+    async function renderMarkdownFile(body, tab, text) {
+      const scroll = el("div", "rd-viewer-scroll");
+      const article = el("div", "rd-markdown");
+      scroll.append(article);
+      body.append(scroll);
+      const spec = themeSpec(getTheme());
+      await Vditor.preview(article, text, {
+        mode: spec.mode,
+        lang: "zh_CN",
+        icon: "ant",
+        cdn: VENDOR_CDN,
+        theme: {
+          current: spec.contentTheme,
+          path: VENDOR_CDN + "/dist/css/content-theme",
+        },
+        hljs: {
+          enable: true,
+          lineNumber: false,
+          style: spec.codeTheme,
+        },
+        math: { engine: "KaTeX", inlineDigit: true },
+        markdown: {
+          ...PREVIEW_MARKDOWN_CONFIG,
+          linkBase: pathToDocUrl(dirName(tab.path)),
+        },
+        render: { media: { enable: false } },
+        anchor: 0,
+      });
+      article.querySelectorAll(".vditor-copy").forEach(node => node.remove());
+      const baseDir = dirName(tab.path);
+      for (const link of article.querySelectorAll("a[href]")) {
+        link.setAttribute("href", resolvePreviewUrl(link.getAttribute("href"), baseDir));
+      }
+      for (const image of article.querySelectorAll("img[src]")) {
+        image.setAttribute("src", resolvePreviewUrl(image.getAttribute("src"), baseDir));
+      }
+      article.addEventListener("click", event => {
+        const anchor = event.target.closest?.("a[href]");
+        if (!anchor) return;
+        const href = anchor.getAttribute("href");
+        if (!href || href.startsWith("#")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openHref(href, { basePath: tab.path });
+      });
+      tab.disposeView = () => {
+        scroll.remove();
+      };
+    }
+
+    function renderCodeFile(body, tab, text, language) {
+      const view = el("div", "rd-code-view");
+      const wrap = el("div", "rd-code-wrap");
+      const lineCount = text.split("\n").length;
+      const lines = el("pre", "rd-code-lines");
+      lines.textContent = Array.from({ length: lineCount }, (_, index) => String(index + 1)).join("\n");
+      const pre = el("pre", "rd-code-pre");
+      const code = el("code", "hljs");
+      const hljs = window.hljs;
+      if (hljs && language && language !== "plaintext" && hljs.getLanguage(language)) {
+        try {
+          code.innerHTML = hljs.highlight(text, { language, ignoreIllegals: true }).value;
+        } catch {
+          code.textContent = text;
+        }
+      } else {
+        code.textContent = text;
+      }
+      pre.append(code);
+      wrap.append(lines, pre);
+      view.append(wrap);
+      body.append(view);
+      tab.disposeView = () => {
+        view.remove();
+      };
+    }
+
+    function renderImageFile(body, tab, bytes) {
+      const extension = extensionOf(tab.path);
+      const url = URL.createObjectURL(new Blob([bytes], { type: IMAGE_TYPES[extension] || "application/octet-stream" }));
+      const view = el("div", "rd-image-view");
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = baseName(tab.path);
+      view.append(image);
+      body.append(view);
+      tab.disposeView = () => {
+        URL.revokeObjectURL(url);
+        view.remove();
+      };
+    }
+
+    async function renderFilePreview(tab, result, token) {
+      const classification = classifyFile(tab.path);
+      tab.kind = classification.kind;
+      const view = el("div", "rd-fileview");
+      const bar = el("div", "rd-filebar", tab.path);
+      bar.title = tab.path;
+      const body = el("div", "rd-viewer-body");
+      view.append(bar, body);
+      tab.panel.replaceChildren(view);
+
+      if (classification.kind === "markdown") {
+        const text = decodeText(result.bytes);
+        await renderMarkdownFile(body, tab, text);
+      } else if (classification.kind === "code") {
+        const text = decodeText(result.bytes);
+        renderCodeFile(body, tab, text, classification.language);
+      } else if (classification.kind === "image") {
+        renderImageFile(body, tab, result.bytes);
+      } else if (classification.kind === "pdf" || classification.kind === "word" || classification.kind === "sheet") {
+        const reader = await window.prepareReader(classification.kind, result.bytes, tab.path);
+        if (token !== tab.token || tab.closed) {
+          reader.dispose();
+          return;
+        }
+        body.append(reader.tools, reader.content);
+        tab.disposeView = () => reader.dispose();
+      } else {
+        fileMessage(body, "暂不支持预览此文件", "可以在系统中用默认程序打开；右侧浏览区只显示只读文本或支持的文件格式。");
+      }
+      if (token !== tab.token || tab.closed) {
+        tab.disposeView?.();
+        tab.disposeView = null;
+        return;
+      }
+      renderTabs();
+    }
+
+    async function loadFileTab(tab) {
+      const token = ++tab.token;
+      try { tab.disposeView?.(); } catch {}
+      tab.disposeView = null;
+      const loading = el("div", "rd-loading", "正在读取 " + baseName(tab.path) + "…");
+      tab.panel.replaceChildren(loading);
+      try {
+        const result = await api.readPreviewFile(tab.path);
+        if (token !== tab.token || tab.closed) return;
+        await renderFilePreview(tab, result, token);
+      } catch (error) {
+        if (token !== tab.token || tab.closed) return;
+        const message = el("div", "rd-fileview");
+        const bar = el("div", "rd-filebar", tab.path);
+        const body = el("div", "rd-viewer-body");
+        message.append(bar, body);
+        tab.panel.replaceChildren(message);
+        fileMessage(body, "无法打开文件", error?.message || String(error));
+      }
+    }
+
+    function openFile(filePath, { activate = true } = {}) {
+      if (!filePath) return null;
+      const existing = tabs.find(tab => tab.type === "file" && samePath(tab.path, filePath));
+      if (existing) {
+        setVisible(true);
+        if (activate) activateTab(existing.id);
+        return existing;
+      }
+      const tab = addTab({
+        type: "file",
+        path: filePath,
+        title: baseName(filePath),
+        kind: null,
+      });
+      loadFileTab(tab);
+      if (!activate) activateTab(activeId || tab.id);
+      return tab;
+    }
+
+    function openHref(href, { basePath = null } = {}) {
+      if (!href) return false;
+      if (href.startsWith("#")) return false;
+      if (/^https?:/i.test(href)) {
+        if (FEATURES.web) return openWeb(href);
+        api.openExternal(href).catch(error => showToast("无法打开链接：" + (error?.message || error), "error", 4000));
+        return true;
+      }
+      if (/^mailto:/i.test(href)) {
+        api.openExternal(href).catch(error => showToast("无法打开链接：" + (error?.message || error), "error", 4000));
+        return true;
+      }
+      const localPath = resolveLocalPath(href, basePath);
+      if (localPath) {
+        openFile(localPath);
+        return true;
+      }
+      showToast("无法解析链接：" + href, "error", 4000);
+      return false;
+    }
+
+    async function chooseAndOpenFile() {
+      try {
+        const filePath = await api.openFileDialog();
+        if (filePath) openFile(filePath);
+      } catch (error) {
+        showToast("打开文件失败：" + (error?.message || error), "error", 4000);
+      }
+    }
+
+    function openNewTabMenu() {
+      const rect = addButton.getBoundingClientRect();
+      const items = [];
+      if (FEATURES.web) items.push({ label: "新建网页", action: () => openWeb("about:blank") });
+      items.push({ label: "打开文件…", action: chooseAndOpenFile });
+      if (FEATURES.project) items.push({ label: "打开项目…", action: chooseAndOpenProject });
+      showContextMenu(Math.min(rect.left, window.innerWidth - 180), rect.bottom + 2, items);
+    }
+
+    function updateHighlightTheme() {
+      if (!hljsThemeLink) {
+        hljsThemeLink = document.createElement("link");
+        hljsThemeLink.rel = "stylesheet";
+        hljsThemeLink.id = "rd-hljs-theme";
+        document.head.append(hljsThemeLink);
+      }
+      const file = getTheme() === "dark" ? "atom-one-dark.min.css" : "github.min.css";
+      const href = VENDOR_CDN + "/dist/js/highlight.js/styles/" + file;
+      if (hljsThemeLink.getAttribute("href") !== href) hljsThemeLink.setAttribute("href", href);
+    }
+
+    async function refreshTheme() {
+      updateHighlightTheme();
+      for (const tab of tabs) {
+        if (tab.type === "file" && tab.kind === "markdown" && !tab.closed) {
+          loadFileTab(tab);
+        }
+      }
+    }
+
+    function showWebTab() {}
+    function hideWebViews() {}
+    function destroyWebTab() {}
+    function openWeb() { return false; }
+    function chooseAndOpenProject() {}
+
+    // Feature implementations are installed by later versions. The base dock
+    // keeps the Start page and single-file tabs usable on their own.
+    let projectHelpers = null;
+    let webHelpers = null;
+    function openProject() { return false; }
+
+    function onStartAction(action) {
+      if (action === "file") chooseAndOpenFile();
+      else if (action === "project" && FEATURES.project) chooseAndOpenProject();
+      else if (action === "browser" && FEATURES.web) openWeb("about:blank");
+    }
+
+    for (const card of start.querySelectorAll("[data-rd-action]")) {
+      card.addEventListener("click", () => onStartAction(card.dataset.rdAction));
+    }
+    addButton.addEventListener("click", openNewTabMenu);
+    start.addEventListener("contextmenu", event => {
+      if (event.target.closest("button")) return;
+      event.preventDefault();
+    });
+
+    applyWidth();
+    updateHighlightTheme();
+    updateFeatureUi();
+    syncPanels();
+
+    const resizeHandler = () => refreshLayout();
+    window.addEventListener("resize", resizeHandler);
+
+    grip.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      grip.setPointerCapture(event.pointerId);
+      document.body.style.setProperty("--drag-cursor", getComputedStyle(grip).cursor);
+      document.body.classList.add("resizing");
+    });
+    function resizeToPointer(event) {
+      if (!grip.hasPointerCapture(event.pointerId)) return;
+      applyWidth(root.getBoundingClientRect().right - event.clientX);
+    }
+    grip.addEventListener("pointermove", resizeToPointer);
+    grip.addEventListener("pointerup", resizeToPointer);
+    grip.addEventListener("lostpointercapture", () => {
+      document.body.classList.remove("resizing");
+      persistWidth();
+    });
+    grip.addEventListener("dblclick", () => {
+      localStorage.removeItem(WIDTH_KEY);
+      applyWidth(DEFAULT_WIDTH);
+    });
+
+    const originalDispose = () => {
+      disposed = true;
+      window.removeEventListener("resize", resizeHandler);
+      for (const tab of tabs.slice()) {
+        disposeTab(tab);
+        removePanel(tab);
+      }
+      tabs.length = 0;
+      activeId = null;
+      hideWebViews(null);
+    };
+
+    return {
+      toggle,
+      setVisible,
+      isVisible: () => visible,
+      openFile,
+      openHref,
+      refreshTheme,
+      closeTab,
+      showStart,
+      openWeb,
+      openProject,
+      getActiveTab: () => {
+        const tab = activeTab();
+        return tab ? { id: tab.id, type: tab.type, title: tab.title, path: tab.path || null, url: tab.url || null } : null;
+      },
+      getTabs: () => tabs.map(tab => ({ id: tab.id, type: tab.type, title: tab.title, path: tab.path || null, url: tab.url || null })),
+      getDisposed: () => disposed,
+      destroy: originalDispose,
+      __setProjectHelpers: helpers => {
+        projectHelpers = helpers;
+        FEATURES.project = !!helpers;
+        updateFeatureUi();
+      },
+      __setWebHelpers: helpers => {
+        webHelpers = helpers;
+        FEATURES.web = !!helpers;
+        updateFeatureUi();
+      },
+      __classifyFile: classifyFile,
+    };
+  }
+
+  window.createRightDock = createRightDock;
+})();

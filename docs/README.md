@@ -1,12 +1,13 @@
 ---
 title: App Typora 文档
 status: active
-updated: 2026-12-19
+updated: 2026-12-20
 canonical: this file
 ---
 
 # App Typora 文档
 
+- [v0.6.0–v0.6.3 需求设计 · 右侧浏览区](v0.6.0-requirements.md)
 - [v0.5.0 需求设计 · 多窗口管理与正文宽度调整](v0.5.0-requirements.md)
 
 - [自动更新与发布](updates.md)

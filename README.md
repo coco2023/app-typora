@@ -1,4 +1,4 @@
-# App Typora · v0.5.1
+# App Typora · v0.6.0
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -14,6 +14,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 - **三种工作视图**：即时渲染、源代码模式、分屏预览，随时切换。
 - **文件与文件夹**：打开多种文档、打开文件夹、新建文件/文件夹、重命名、移到回收站、在资源管理器中显示。
 - **PDF 连续阅读**：所有页面纵向连续排列，滚动时按需渲染；支持页码跳转、上一页/下一页、缩放、适应宽度和选择文字。
+- **右侧浏览区**：默认隐藏的独立多标签参考区，可只读打开 Markdown、代码、图片和现有 PDF/Office/表格文件；与主编辑区互不影响。
 - **多窗口**：同时打开多个独立窗口；再次启动、文件菜单或 `Ctrl+Shift+N` 新建窗口，右键文件或最近文件可在新窗口中打开。同一可编辑文件只允许一个窗口写入，其余窗口只读。
 - **正文宽度**：在阅读区拖动左右边界，对称调整正文宽度并保持居中；支持 Markdown、TXT 与 Word，宽度按窗口独立。
 - **大纲**：侧栏列出标题层级，点击跳转。
@@ -47,6 +48,16 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 只读预览不提供保存、自动保存、替换和 Markdown 导出。文件树里的重命名和移到回收站仍属于磁盘操作。按 `Ctrl+F` 查找当前预览内容，PDF 限当前已加载的连续页面，表格限当前分块（200 行 × 50 列），扫描件无 OCR。表格按原数据展示，不执行宏、不重算公式。CSV 推荐使用 UTF-8。Word 不保证还原分页、页眉页脚或复杂排版，表格不还原图表或透视表交互。加密文件请使用系统程序。
 
 版本变化见 [更新记录](CHANGELOG.md)。
+
+## 右侧浏览区
+
+右侧浏览区默认隐藏，可通过顶栏按钮、视图菜单或 `Ctrl+Shift+B` 展开；它与左侧工作区和主编辑区互相独立。宽度可拖动调整并记住。
+
+- 首次展开时显示 Start 默认页，可打开文件；「+」也可新建标签。关闭所有内容标签后回到 Start。
+- 标签页不会在重启后恢复。右侧内容全部只读，不改变主编辑区文档、未保存状态和编辑权。
+- 单文件标签支持任意路径文件，不要求属于某个项目树；重复打开同一文件会激活已有标签。
+- 支持 Markdown 渲染、代码语法高亮与行号、图片预览，以及现有 PDF、DOCX、XLSX、XLS、CSV 查看器。代码包括 Java、HTML、JavaScript、TypeScript、CSS、Python、Go、Rust、C/C++ 等常见开发文件。
+- 后续版本将增加主阅读区链接路由、项目树标签和内嵌浏览器；详见[右侧浏览区需求设计](docs/v0.6.0-requirements.md)。
 
 ## TXT 编辑模式
 
@@ -99,7 +110,7 @@ TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按�
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.5.1/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.6.0/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -127,7 +138,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.5.1/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.6.0/`：
 
 - `AppTypora-win32-x64/current/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`
@@ -138,7 +149,7 @@ pnpm package
 pnpm test
 ```
 
-测试使用 Playwright 驱动真实 Electron 进程；当前覆盖即时渲染、源码/分屏切换、文件树、查找替换、编辑保存、图片/公式插入、主题、聚焦/打字机、正文宽度拖拽、多窗口与只读保护、未保存退出检查、PDF 连续阅读、HTML/PDF 导出等路径，并且可以用环境变量 `APPTYPORA_TEST_EXE` 指向打包后的可执行文件再跑一遍。
+测试使用 Playwright 驱动真实 Electron 进程；当前覆盖即时渲染、源码/分屏切换、文件树、查找替换、编辑保存、图片/公式插入、主题、聚焦/打字机、正文宽度拖拽、多窗口与只读保护、未保存退出检查、PDF 连续阅读、右侧浏览区、HTML/PDF 导出等路径，并且可以用环境变量 `APPTYPORA_TEST_EXE` 指向打包后的可执行文件再跑一遍。
 
 ## 常用快捷键
 
@@ -154,6 +165,7 @@ pnpm test
 | 即时渲染 / 源代码 / 分屏 | `Ctrl+Alt+1` / `Ctrl+Alt+2` / `Ctrl+Alt+3` |
 | 整体放大 / 缩小 | `Ctrl++` 或 `Ctrl+=` / `Ctrl+-` |
 | 切换侧栏 | `Ctrl+Shift+L` |
+| 切换右侧浏览区 | `Ctrl+Shift+B` |
 | 聚焦模式 / 打字机模式 | `F8` / `F9` |
 | 设置 | `Ctrl+,` |
 
