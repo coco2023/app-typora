@@ -2784,23 +2784,50 @@ graph TD
     }
   }
 
+  function linkTargetFromElement(target) {
+    const anchor = target.closest ? target.closest("a[href]") : null;
+    if (anchor && !anchor.closest(".vditor-copy")) {
+      return anchor.getAttribute("href") || anchor.href || null;
+    }
+    const irLink = target.closest ? target.closest('.vditor-ir__node[data-type="a"]') : null;
+    if (irLink) {
+      return irLink.querySelector(".vditor-ir__marker--link")?.textContent?.trim() || null;
+    }
+    return null;
+  }
+
   function onEditorContextMenu(event) {
     const target = event.target;
     if (target.closest(".vditor-toolbar") || target.closest(".vditor-panel") || target.closest(".vditor-hint")) return;
+    const href = linkTargetFromElement(target);
+    if (href && !href.startsWith("#")) {
+      event.preventDefault();
+      showContextMenu(event.clientX, event.clientY, [
+        { label: "在右侧打开", action: () => openLink(href) },
+        { separator: true },
+        {
+          label: "复制链接地址",
+          action: () => navigator.clipboard?.writeText(href).catch(() => {}),
+        },
+      ]);
+      return;
+    }
     event.preventDefault();
     if (api.showEditContextMenu) api.showEditContextMenu().catch(() => {});
   }
 
   async function openLink(href) {
     if (!href) return;
-    if (href.startsWith("#")) return;
+    if (href.startsWith("#") || href.startsWith("app://")) return;
+    if (rightDock) {
+      rightDock.openHref(href, { basePath: state.currentFilePath });
+      return;
+    }
     let localPath = null;
     if (href.startsWith("doc://")) {
       localPath = docUrlToFsPath(href);
     } else if (href.startsWith("file:")) {
       localPath = pathFromDocOrFs(href);
-    } else if (href.startsWith("app://")) {
-      return;
     } else if (/^(https?:|mailto:)/i.test(href)) {
       try {
         await api.openExternal(href);
@@ -2825,15 +2852,100 @@ graph TD
     }
   }
 
+  function markdownLinkTargetAtPosition(text, position) {
+    if (typeof text !== "string" || position < 0) return null;
+    const linkPattern = /\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+["'][^"']*["'])?\s*\)/g;
+    let match;
+    while ((match = linkPattern.exec(text))) {
+      if (position >= match.index && position <= match.index + match[0].length) {
+        return match[1].replace(/^<|>$/g, "");
+      }
+    }
+    const autoPattern = /<((?:https?:\/\/|mailto:)[^>]+)>/g;
+    while ((match = autoPattern.exec(text))) {
+      if (position >= match.index && position <= match.index + match[0].length) return match[1];
+    }
+    return null;
+  }
+
+  function markdownLinkTargetAtPoint(clientX, clientY) {
+    const source = els.editor.querySelector(".vditor-sv");
+    if (!source) return null;
+    let node = null;
+    let offset = 0;
+    if (document.caretRangeFromPoint) {
+      const range = document.caretRangeFromPoint(clientX, clientY);
+      if (range) {
+        node = range.startContainer;
+        offset = range.startOffset;
+      }
+    } else if (document.caretPositionFromPoint) {
+      const position = document.caretPositionFromPoint(clientX, clientY);
+      if (position) {
+        node = position.offsetNode;
+        offset = position.offset;
+      }
+    }
+    if (!node || node.nodeType !== Node.TEXT_NODE) return null;
+    const line = node.parentElement?.closest(".cm-line, .vditor-sv__line, pre, .vditor-sv") || node.parentElement;
+    if (!line) return null;
+    let position = 0;
+    let current = null;
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    while ((current = walker.nextNode())) {
+      if (current === node) {
+        position += offset;
+        break;
+      }
+      position += current.nodeValue.length;
+    }
+    if (current !== node) return null;
+    return markdownLinkTargetAtPosition(line.textContent || "", position);
+  }
+
   function onEditorClick(event) {
     if (event.button !== undefined && event.button !== 0 && event.type === "click") return;
-    const anchor = event.target.closest ? event.target.closest("a") : null;
-    if (!anchor) return;
-    if (anchor.closest(".vditor-toolbar") || anchor.closest(".vditor-panel")) return;
-    const inPreview = !!anchor.closest(".vditor-preview");
     const modified = event.ctrlKey || event.metaKey || event.altKey;
     const isMiddle = event.type === "auxclick" && event.button === 1;
-    if (!inPreview && !modified && !isMiddle) return;
+    const anchor = event.target.closest ? event.target.closest("a") : null;
+    if (!anchor) {
+      const irLink = event.target.closest ? event.target.closest('.vditor-ir__node[data-type="a"]') : null;
+      if (irLink) {
+        if (!modified && !isMiddle) return;
+        const href = irLink.querySelector(".vditor-ir__marker--link")?.textContent?.trim();
+        if (href) {
+          event.preventDefault();
+          event.stopPropagation();
+          openLink(href);
+        }
+        return;
+      }
+      const sourceEditor = event.target.closest ? event.target.closest("textarea.vditor-sv") : null;
+      if (sourceEditor) {
+        if (!modified && !isMiddle) return;
+        const target = markdownLinkTargetAtPosition(sourceEditor.value, sourceEditor.selectionStart);
+        if (target) {
+          event.preventDefault();
+          event.stopPropagation();
+          openLink(target);
+        }
+        return;
+      }
+      if ((modified || isMiddle) && readUiMode() === "source") {
+        const target = markdownLinkTargetAtPoint(event.clientX, event.clientY);
+        if (target) {
+          event.preventDefault();
+          event.stopPropagation();
+          openLink(target);
+        }
+      }
+      return;
+    }
+    if (anchor.closest(".vditor-toolbar") || anchor.closest(".vditor-panel")) return;
+    if (!modified && !isMiddle) {
+      if (anchor.closest(".vditor-preview")) event.preventDefault();
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     const href = anchor.getAttribute("href");

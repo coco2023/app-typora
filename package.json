@@ -1,6 +1,6 @@
 {
   "name": "app-typora",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Offline Markdown and text editor with PDF, Word and spreadsheet previews for Windows.",
   "private": true,
   "main": "src/main/main.js",
@@ -13,7 +13,7 @@
     "start": "electron .",
     "vendor": "node scripts/copy-vendor.mjs",
     "package": "node scripts/package.mjs",
-    "test": "node tests/smoke.mjs && node tests/formats.mjs && node tests/workspaces.mjs && node tests/txt-modes.mjs && node tests/multiwindow.mjs && node tests/rightdock.mjs && node tests/updates.mjs"
+    "test": "node tests/smoke.mjs && node tests/formats.mjs && node tests/workspaces.mjs && node tests/txt-modes.mjs && node tests/multiwindow.mjs && node tests/rightdock.mjs && node tests/rightdock-links.mjs && node tests/updates.mjs"
   },
   "devDependencies": {
     "@e965/xlsx": "^0.20.3",
