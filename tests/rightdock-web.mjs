@@ -31,6 +31,13 @@ const server = http.createServer((request, response) => {
     response.end("<!doctype html><meta charset=\"utf-8\"><title>Linked Page</title><h1>Linked Page</h1>");
     return;
   }
+  if (pathname === "/slow") {
+    setTimeout(() => {
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      response.end("<!doctype html><meta charset=\"utf-8\"><title>Slow Page</title><h1>Slow Page</h1>");
+    }, 1200);
+    return;
+  }
   response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   response.end("not found");
 });
@@ -87,10 +94,27 @@ try {
   assert.equal(await normalize("localhost:3000"), "http://localhost:3000");
   assert.equal(await normalize("hello world"), "https://www.google.com/search?q=hello%20world");
 
-  // Browser card opens a blank web tab and focuses the address bar.
+  // Browser card opens a blank web tab with the Start navigation page inside it.
   await page.locator('#rightdock-start [data-rd-action="browser"]').click();
   await page.locator(".rd-web").waitFor();
   assert.equal(await activeTitle(), "新标签页");
+  const embeddedStart = page.locator(".rd-web-surface .rightdock-start");
+  await embeddedStart.waitFor();
+  assert.equal(await embeddedStart.isVisible(), true, "blank web tab should show Start navigation");
+  assert.equal(await embeddedStart.locator("[data-rd-action]").count(), 3);
+  await waitBrowser(list => list.length === 1 && list[0].attached === false);
+  assert.equal(await page.locator(".rd-web-surface .rightdock-start").isVisible(), true);
+
+  // Typing a URL must not be cleared while the page is still loading.
+  const slowUrl = `http://127.0.0.1:${port}/slow`;
+  await page.locator(".rd-web-address").fill(`127.0.0.1:${port}/slow`);
+  await page.locator(".rd-web-address").press("Enter");
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator(".rd-web-address").inputValue(), slowUrl, "address bar should keep the typed URL while loading");
+  await waitBrowser(list => list.length === 1 && list[0].url === slowUrl && list[0].title === "Slow Page", 15000);
+  await page.waitForFunction(() => document.querySelector(".rd-tab.active .rd-tab-title")?.textContent === "Slow Page");
+  assert.equal(await embeddedStart.isHidden(), true, "Start should hide once navigation begins");
+
   await page.locator(".rd-web-address").fill(`127.0.0.1:${port}`);
   await page.locator(".rd-web-address").press("Enter");
   await waitBrowser(list => list.length === 1 && list[0].url === base && list[0].title === "Home Page");
@@ -99,6 +123,18 @@ try {
   let list = await browserList();
   assert.equal(list[0].attached, true);
   assert.ok(list[0].bounds && list[0].bounds.width > 100 && list[0].bounds.height > 100, "native view should cover the web surface");
+
+  // The "+" menu must show every entry; the native view is suspended while it is open.
+  await page.click("#rightdock-add");
+  await page.locator("#context-menu").waitFor();
+  assert.deepEqual(
+    await page.locator("#context-menu button").allInnerTexts(),
+    ["新建网页", "打开文件…", "打开项目…"]
+  );
+  await waitBrowser(list => list.length === 1 && list[0].attached === false);
+  await page.keyboard.press("Escape");
+  await page.locator("#context-menu").waitFor({ state: "hidden" });
+  await waitBrowser(list => list.length === 1 && list[0].attached === true);
 
   // Address navigation, back and forward.
   await page.locator(".rd-web-address").fill(`127.0.0.1:${port}/second`);

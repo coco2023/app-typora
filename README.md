@@ -1,4 +1,4 @@
-# App Typora · v0.6.3
+# App Typora · v0.6.4
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -59,7 +59,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 - 支持 Markdown 渲染、代码语法高亮与行号、图片预览，以及现有 PDF、DOCX、XLSX、XLS、CSV 查看器。代码包括 Java、HTML、JavaScript、TypeScript、CSS、Python、Go、Rust、C/C++ 等常见开发文件。
 - 主阅读区链接：即时渲染和分屏预览中 `Ctrl + 点击` 链接，或右键链接选择“在右侧打开”；源码模式中 `Ctrl + 点击` Markdown 链接。目标已在右侧打开时激活原标签；右侧隐藏时自动展开并直接显示目标，不经过 Start。`http(s)` 链接在右侧打开网页标签，本地文件打开文件标签，本地文件夹打开项目树。
 - 项目树标签：从 Start 的“打开项目”或「+」菜单选择文件夹。标签内部为左侧文件详情 + 右侧项目文件树；每个窗口只保留一个项目树，再次打开项目会替换当前项目。目录按需加载，默认隐藏 `.git` 和 `node_modules`；支持过滤框、刷新、左右拖动分栏和收起文件树。点击文件在左侧详情只读显示，不新建标签；单文件标签不显示项目树，仍可独立打开任意路径文件。
-- 网页标签：从 Start 的“浏览器”或「+」菜单打开。使用应用内置 Chromium，地址栏可输入网址或搜索词；支持 `127.0.0.1:端口`、`localhost`、局域网 IP、HTTP/HTTPS、后退/前进/刷新、Cookie 和登录状态持久化。网页在独立会话中运行，不读取本机 Chrome 资料；`target="_blank"` 和 `window.open` 在右侧打开新标签。详见[右侧浏览区需求设计](docs/v0.6.0-requirements.md)。
+- 网页标签：从 Start 的“浏览器”或「+」菜单打开。空白网页标签同样显示“浏览器 / 打开文件 / 打开项目”导航页；输入网址或搜索词后进入网页。使用应用内置 Chromium，支持 `127.0.0.1:端口`、`localhost`、局域网 IP、HTTP/HTTPS、后退/前进/刷新、Cookie 和登录状态持久化。网页在独立会话中运行，不读取本机 Chrome 资料；`target="_blank"` 和 `window.open` 在右侧打开新标签。详见[右侧浏览区需求设计](docs/v0.6.0-requirements.md)。
 
 ## TXT 编辑模式
 
@@ -112,7 +112,7 @@ TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按�
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.6.3/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.6.4/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -140,7 +140,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.6.3/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.6.4/`：
 
 - `AppTypora-win32-x64/current/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`

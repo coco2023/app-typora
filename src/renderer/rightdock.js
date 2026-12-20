@@ -213,6 +213,7 @@
     let disposed = false;
     let projectTab = null;
     let browserEventOff = null;
+    let webSuspendCount = 0;
 
     function readSavedWidth() {
       const saved = Number(localStorage.getItem(WIDTH_KEY));
@@ -245,12 +246,18 @@
       if (activeTab()?.type === "web") showWebTab(activeTab());
     }
 
-    function updateFeatureUi() {
-      for (const card of start.querySelectorAll("[data-rd-action]")) {
-        const action = card.dataset.rdAction;
-        const enabled = action === "file" || (action === "browser" && FEATURES.web) || (action === "project" && FEATURES.project);
-        card.disabled = !enabled;
+    function actionEnabled(action) {
+      return action === "file" || (action === "browser" && FEATURES.web) || (action === "project" && FEATURES.project);
+    }
+
+    function syncStartCards(container) {
+      for (const card of container.querySelectorAll("[data-rd-action]")) {
+        card.disabled = !actionEnabled(card.dataset.rdAction);
       }
+    }
+
+    function updateFeatureUi() {
+      syncStartCards(start);
     }
 
     function renderTabs() {
@@ -958,6 +965,10 @@
     }
 
     function setWebError(tab, message) {
+      if (tab.navigateTarget) {
+        tab.url = tab.navigateTarget;
+        tab.navigateTarget = "";
+      }
       tab.errorText = message || "网页加载失败";
       tab.loading = false;
       if (tab.webError) tab.webError.hidden = false;
@@ -980,6 +991,7 @@
       if (tab.address && document.activeElement !== tab.address) {
         tab.address.value = tab.url && tab.url !== "about:blank" ? tab.url : "";
       }
+      if (tab.webStart) tab.webStart.hidden = !!tab.url || !!tab.errorText;
       if (tab.webError) tab.webError.hidden = !tab.errorText;
       if (tab.errorMessage) tab.errorMessage.textContent = tab.errorText || "";
     }
@@ -991,9 +1003,23 @@
       tab.canGoBack = !!state.canGoBack;
       tab.canGoForward = !!state.canGoForward;
       tab.loading = !!state.loading;
-      if (typeof state.url === "string") tab.url = state.url === "about:blank" ? "" : state.url;
-      if (typeof state.title === "string" && state.title) tab.title = state.title;
-      else if (!tab.title) tab.title = tab.url ? "网页" : "新标签页";
+      if (typeof state.url === "string") {
+        const incoming = state.url === "about:blank" ? "" : state.url;
+        if (tab.navigateTarget) {
+          if (incoming && incoming === tab.navigateTarget) {
+            tab.url = incoming;
+            tab.navigateTarget = "";
+          } else if (incoming && !state.loading) {
+            tab.url = incoming;
+            tab.navigateTarget = "";
+          }
+        } else {
+          tab.url = incoming;
+        }
+      }
+      const incomingTitle = typeof state.title === "string" ? state.title.trim() : "";
+      if (incomingTitle && incomingTitle !== "about:blank") tab.title = incomingTitle;
+      else if (!tab.url) tab.title = "新标签页";
       if (state.favicon) tab.favicon = state.favicon;
       if (tab.errorText && state.loading) clearWebError(tab);
       updateWebControls(tab);
@@ -1017,7 +1043,7 @@
 
     function showWebTab(tab) {
       if (!tab || tab.type !== "web") return;
-      if (!visible || tab.panel.hidden || tab.id !== activeId || !tab.webSurface || !tab.webReady || tab.errorText) {
+      if (!visible || webSuspendCount > 0 || tab.panel.hidden || tab.id !== activeId || !tab.webSurface || !tab.webReady || tab.errorText || !tab.url) {
         if (tab.id) api.rightBrowser.hide(tab.id).catch(() => {});
         return;
       }
@@ -1047,14 +1073,54 @@
       tab.address.select();
     }
 
-    function navigateWebAddress(tab) {
-      const url = normalizeBrowserInput(tab.address?.value);
+    function navigateWebTo(tab, raw) {
+      const url = normalizeBrowserInput(raw);
       clearWebError(tab);
-      tab.address?.blur();
-      api.rightBrowser.navigate(tab.id, url).catch(error => {
-        showToast("无法打开网页：" + (error?.message || error), "error", 4000);
-      });
+      tab.url = url === "about:blank" ? "" : url;
+      tab.navigateTarget = url === "about:blank" ? "" : url;
+      tab.loading = url !== "about:blank";
+      updateWebControls(tab);
       if (tab.id === activeId && visible) showWebTab(tab);
+      api.rightBrowser.navigate(tab.id, url).catch(error => {
+        setWebError(tab, error?.message || "无法打开网页");
+      });
+    }
+
+    function navigateWebAddress(tab) {
+      const value = tab.address?.value;
+      tab.address?.blur();
+      navigateWebTo(tab, value);
+    }
+
+    function createEmbeddedStart(tab) {
+      const clone = start.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
+      clone.classList.add("rd-web-start");
+      clone.hidden = true;
+      syncStartCards(clone);
+      for (const card of clone.querySelectorAll("[data-rd-action]")) {
+        card.addEventListener("click", event => {
+          event.preventDefault();
+          const action = card.dataset.rdAction;
+          if (action === "browser") focusWebAddress(tab);
+          else onStartAction(action);
+        });
+      }
+      return clone;
+    }
+
+    function suspendWebViews() {
+      webSuspendCount++;
+      hideWebViews(null);
+    }
+
+    function resumeWebViews() {
+      if (webSuspendCount > 0) webSuspendCount--;
+      if (webSuspendCount === 0) {
+        const tab = activeTab();
+        if (visible && tab?.type === "web") showWebTab(tab);
+      }
     }
 
     function initializeWebTab(tab, targetUrl) {
@@ -1084,10 +1150,12 @@
       errorBox.hidden = true;
       const errorTitle = el("strong", null, "无法加载网页");
       const errorMessage = el("span", "rd-web-error-detail");
+      const errorHint = el("span", "rd-web-error-hint", "请检查网址、网络连接或代理设置。");
       const retry = el("button", "rd-web-retry", "重试");
       retry.type = "button";
-      errorBox.append(errorTitle, errorMessage, retry);
-      surface.append(errorBox);
+      errorBox.append(errorTitle, errorMessage, errorHint, retry);
+      const webStart = createEmbeddedStart(tab);
+      surface.append(webStart, errorBox);
       web.append(toolbar, surface);
       tab.panel.replaceChildren(web);
       tab.webSurface = surface;
@@ -1098,11 +1166,13 @@
       tab.external = external;
       tab.webError = errorBox;
       tab.errorMessage = errorMessage;
+      tab.webStart = webStart;
       tab.webReady = false;
       if (targetUrl && targetUrl !== "about:blank") address.value = targetUrl;
       back.disabled = true;
       forward.disabled = true;
       external.disabled = !tab.url;
+      updateWebControls(tab);
       back.addEventListener("click", () => api.rightBrowser.action(tab.id, "back").catch(() => {}));
       forward.addEventListener("click", () => api.rightBrowser.action(tab.id, "forward").catch(() => {}));
       reload.addEventListener("click", () => {
@@ -1124,12 +1194,7 @@
         navigateWebAddress(tab);
       });
       retry.addEventListener("click", () => {
-        const url = normalizeBrowserInput(address.value || tab.url || "about:blank");
-        clearWebError(tab);
-        if (tab.id === activeId && visible) showWebTab(tab);
-        api.rightBrowser.navigate(tab.id, url).catch(error => {
-          setWebError(tab, error?.message || "无法加载网页");
-        });
+        navigateWebTo(tab, address.value || tab.url || "about:blank");
       });
       tab.webResizeObserver = new ResizeObserver(() => {
         if (tab.id === activeId && visible) showWebTab(tab);
@@ -1253,6 +1318,8 @@
       getTabs: () => tabs.map(tab => ({ id: tab.id, type: tab.type, title: tab.title, path: tab.path || null, url: tab.url || null })),
       getDisposed: () => disposed,
       destroy: originalDispose,
+      suspendWebViews,
+      resumeWebViews,
       __classifyFile: classifyFile,
       __normalizeAddress: normalizeBrowserInput,
     };

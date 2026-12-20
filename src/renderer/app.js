@@ -1251,16 +1251,19 @@ graph TD
   }
 
   function hideContextMenu() {
+    const wasOpen = !els.contextMenu.hidden;
     if (contextMenuDismiss) {
       document.removeEventListener("mousedown", contextMenuDismiss, true);
       contextMenuDismiss = null;
     }
     els.contextMenu.hidden = true;
     els.contextMenu.innerHTML = "";
+    if (wasOpen) rightDock?.resumeWebViews?.();
   }
 
   function showContextMenu(clientX, clientY, items) {
     hideContextMenu();
+    rightDock?.suspendWebViews?.();
     for (const item of items) {
       if (item.separator) {
         const separator = document.createElement("div");
@@ -3053,6 +3056,7 @@ graph TD
   }
 
   function openSettings() {
+    if (els.settingsModal.hidden) rightDock?.suspendWebViews?.();
     syncSettingsModal();
     els.settingsModal.hidden = false;
   }
@@ -3060,6 +3064,7 @@ graph TD
   function closeSettings() {
     if (els.settingsModal.hidden) return;
     els.settingsModal.hidden = true;
+    rightDock?.resumeWebViews?.();
     focusEditor();
   }
 
