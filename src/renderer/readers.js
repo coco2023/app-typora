@@ -28,57 +28,390 @@ window.prepareReader = async function (kind, bytes, path) {
     lib.GlobalWorkerOptions.workerSrc = base + "build/pdf.worker.min.mjs";
     const task = lib.getDocument({ data: bytes, isEvalSupported: false, cMapUrl: base + "cmaps/",
       cMapPacked: true, standardFontDataUrl: base + "standard_fonts/", wasmUrl: base + "wasm/" });
-    dispose = () => task.destroy().catch(() => {});
-    const doc = await task.promise;
-    let current = 1, scale = 1.25, busy = false;
-    const prev = button("上一页", () => draw(current - 1));
-    const page = node("input");
-    page.type = "number";
-    page.min = 1;
-    page.max = doc.numPages;
-    page.setAttribute("aria-label", "页码");
-    page.onchange = () => draw(Number(page.value)).catch(error => status.textContent = error.message);
-    tools.append(page, node("span", "/ " + doc.numPages));
-    const next = button("下一页", () => draw(current + 1));
-    button("−", () => draw(current, scale - 0.25));
-    button("+", () => draw(current, scale + 0.25));
-    button("适应宽度", () => draw(current, 0));
-    async function draw(number, zoom = scale) {
-      if (busy) return;
-      busy = true;
+    const entries = [];
+    const renderQueue = [];
+    const entryByPaper = new Map();
+    const RENDER_MARGIN = 800;
+    const RELEASE_DELAY = 1500;
+    const MAX_RENDER = 2;
+    let disposed = false;
+    let doc = null;
+    let scale = 1.25;
+    let current = 1;
+    let fitWidth = false;
+    let renderActive = 0;
+    let observer = null;
+    let resizeObserver = null;
+    let scrollFrame = 0;
+    let resizeFrame = 0;
+    let layoutValid = false;
+    let stackTop = 0;
+    let layoutTops = [];
+    let pageInput = null;
+    let prev = null;
+    let next = null;
+    let onScroll = null;
+    let lastCurrent = 0;
+
+    dispose = () => {
+      disposed = true;
+      observer?.disconnect();
+      resizeObserver?.disconnect();
+      window.cancelAnimationFrame(scrollFrame);
+      window.cancelAnimationFrame(resizeFrame);
+      if (onScroll) content.removeEventListener("scroll", onScroll);
+      for (const entry of entries) {
+        window.clearTimeout(entry.releaseTimer);
+        entry.token++;
+        try { entry.renderTask?.cancel(); } catch {}
+        try { entry.textLayer?.cancel(); } catch {}
+        entry.paper.replaceChildren();
+      }
+      renderQueue.length = 0;
+      content.replaceChildren();
+      if (doc) doc.destroy().catch(() => {});
+      else task.destroy().catch(() => {});
+    };
+
+    doc = await task.promise;
+
+    // Read every page's dimensions once so all pages can be laid out before rendering.
+    const pageSizes = new Array(doc.numPages);
+    for (let start = 0; start < doc.numPages; start += 32) {
+      const batch = Math.min(32, doc.numPages - start);
+      await Promise.all(Array.from({ length: batch }, (_, index) => {
+        const number = start + index + 1;
+        return doc.getPage(number).then((pdfPage) => {
+          const viewport = pdfPage.getViewport({ scale: 1 });
+          pageSizes[number - 1] = { width: viewport.width, height: viewport.height };
+          pdfPage.cleanup();
+        });
+      }));
+    }
+    if (disposed) return;
+    const maxPageWidth = Math.max(...pageSizes.map(size => size.width));
+
+    const stack = node("div");
+    stack.className = "pdf-pages";
+    content.append(stack);
+
+    for (let index = 0; index < doc.numPages; index++) {
+      const paper = node("div");
+      paper.className = "pdf-paper";
+      paper.dataset.pageNumber = String(index + 1);
+      const entry = {
+        number: index + 1,
+        paper,
+        width: pageSizes[index].width,
+        height: pageSizes[index].height,
+        canvas: null,
+        text: null,
+        textLayer: null,
+        renderTask: null,
+        token: 0,
+        state: "idle",
+        inView: false,
+        releaseTimer: 0,
+        top: 0,
+      };
+      entries.push(entry);
+      entryByPaper.set(paper, entry);
+      stack.append(paper);
+    }
+
+    pageInput = node("input");
+    pageInput.type = "number";
+    pageInput.min = 1;
+    pageInput.max = doc.numPages;
+    pageInput.value = 1;
+    pageInput.setAttribute("aria-label", "页码");
+    pageInput.onchange = () => goToPage(Number(pageInput.value));
+    pageInput.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      goToPage(Number(pageInput.value));
+      pageInput.blur();
+    });
+
+    prev = button("上一页", () => goToPage(current - 1));
+    tools.append(pageInput, node("span", "/ " + doc.numPages));
+    next = button("下一页", () => goToPage(current + 1));
+    button("−", () => zoomBy(-0.25));
+    button("+", () => zoomBy(0.25));
+    button("适应宽度", () => fitToWidth());
+
+    function ensureLayout() {
+      if (layoutValid || !content.isConnected) return;
+      const contentRect = content.getBoundingClientRect();
+      const stackRect = stack.getBoundingClientRect();
+      stackTop = stackRect.top - contentRect.top + content.scrollTop;
+      for (const entry of entries) entry.top = stackTop + entry.paper.offsetTop;
+      layoutTops = entries.map(entry => entry.top);
+      layoutValid = true;
+    }
+
+    function applyScale() {
+      for (const entry of entries) {
+        entry.paper.style.width = entry.width * scale + "px";
+        entry.paper.style.height = entry.height * scale + "px";
+        entry.paper.style.setProperty("--total-scale-factor", scale);
+      }
+      layoutValid = false;
+      ensureLayout();
+      status.textContent = Math.round(scale * 100) + "%";
+    }
+
+    function clearEntry(entry) {
+      window.clearTimeout(entry.releaseTimer);
+      entry.releaseTimer = 0;
+      entry.token++;
+      try { entry.renderTask?.cancel(); } catch {}
+      entry.renderTask = null;
+      try { entry.textLayer?.cancel(); } catch {}
+      entry.textLayer = null;
+      entry.paper.replaceChildren();
+      entry.canvas = null;
+      entry.text = null;
+      entry.state = "idle";
+    }
+
+    function resetRendering() {
+      renderQueue.length = 0;
+      for (const entry of entries) clearEntry(entry);
+    }
+
+    function pageIndexAt(y) {
+      let low = 0, high = layoutTops.length - 1, result = 0;
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        if (layoutTops[mid] <= y) { result = mid; low = mid + 1; }
+        else high = mid - 1;
+      }
+      return result;
+    }
+
+    function currentPageIndex() {
+      ensureLayout();
+      return pageIndexAt(content.scrollTop + content.clientHeight / 2);
+    }
+
+    function captureAnchor() {
+      const index = currentPageIndex();
+      const entry = entries[index];
+      if (!entry) return null;
+      const center = content.scrollTop + content.clientHeight / 2;
+      return { index, fraction: (center - entry.top) / (entry.height * scale || 1) };
+    }
+
+    function restoreAnchor(anchor) {
+      const entry = entries[anchor.index];
+      if (!entry) return;
+      const fraction = Math.min(1, Math.max(0, anchor.fraction));
+      content.scrollTop = entry.top + fraction * entry.height * scale - content.clientHeight / 2;
+    }
+
+    function setScale(nextScale, { anchor = true } = {}) {
+      nextScale = Math.round(Math.min(4, Math.max(0.25, nextScale)) * 100) / 100;
+      if (Math.abs(nextScale - scale) < 0.001) return;
+      const anchorState = anchor && content.isConnected ? captureAnchor() : null;
+      scale = nextScale;
+      resetRendering();
+      applyScale();
+      if (anchorState) restoreAnchor(anchorState);
+      updateCurrent();
+      renderNearby();
+    }
+
+    function zoomBy(delta) {
+      fitWidth = false;
+      setScale(scale + delta);
+    }
+
+    function fitToWidth() {
+      fitWidth = true;
+      if (!content.isConnected || content.clientWidth < 80) return;
+      setScale((content.clientWidth - 40) / maxPageWidth);
+    }
+
+    function updateCurrent() {
+      if (!entries.length) return;
+      current = currentPageIndex() + 1;
+      if (pageInput && document.activeElement !== pageInput) pageInput.value = String(current);
+      if (prev) prev.disabled = current <= 1;
+      if (next) next.disabled = current >= doc.numPages;
+    }
+
+    function goToPage(number) {
+      ensureLayout();
+      const target = Math.max(1, Math.min(doc.numPages, Math.round(number) || 1));
+      const entry = entries[target - 1];
+      content.scrollTop = entry.top;
+      current = target;
+      if (pageInput) pageInput.value = String(target);
+      prev.disabled = target <= 1;
+      next.disabled = target >= doc.numPages;
+      renderNearby();
+    }
+
+    function enqueue(entry) {
+      if (entry.state !== "idle" || disposed) return;
+      entry.state = "queued";
+      renderQueue.push(entry);
+      pumpQueue();
+    }
+
+    function pumpQueue() {
+      while (renderActive < MAX_RENDER && renderQueue.length) {
+        const entry = renderQueue.shift();
+        if (!entry || entry.state !== "queued") continue;
+        renderActive++;
+        renderPage(entry).catch(() => {}).finally(() => {
+          renderActive--;
+          pumpQueue();
+        });
+      }
+    }
+
+    function renderNearby() {
+      if (!content.isConnected) return;
+      ensureLayout();
+      const top = content.scrollTop - RENDER_MARGIN;
+      const bottom = content.scrollTop + content.clientHeight + RENDER_MARGIN;
+      for (const entry of entries) {
+        if (entry.top + entry.height * scale >= top && entry.top <= bottom) enqueue(entry);
+      }
+    }
+
+    function scheduleRelease(entry) {
+      if (entry.releaseTimer || disposed) return;
+      entry.releaseTimer = window.setTimeout(() => {
+        entry.releaseTimer = 0;
+        if (disposed || entry.inView || entry.state === "idle") return;
+        // Keep loaded pages while searching so match ranges stay valid.
+        const findBar = document.getElementById("findbar");
+        if (findBar && !findBar.hidden) return;
+        const hadText = !!entry.text;
+        clearEntry(entry);
+        if (hadText) content.dispatchEvent(new Event("pagechange"));
+      }, RELEASE_DELAY);
+    }
+
+    async function renderPage(entry) {
+      entry.state = "rendering";
+      const token = entry.token;
+      const renderScale = scale;
+      let pdfPage = null;
       try {
-        number = Math.max(1, Math.min(doc.numPages, Math.round(number) || 1));
-        const p = await doc.getPage(number);
-        const normal = p.getViewport({ scale: 1 });
-        zoom = Math.min(4, Math.max(0.25, zoom || (content.clientWidth - 48) / normal.width));
-        const viewport = p.getViewport({ scale: zoom });
-        const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(12000000 / (viewport.width * viewport.height)));
-        const paper = node("div");
-        paper.className = "pdf-paper";
-        paper.style.width = viewport.width + "px";
-        paper.style.height = viewport.height + "px";
-        paper.style.setProperty("--total-scale-factor", zoom);
+        pdfPage = await doc.getPage(entry.number);
+        if (token !== entry.token || disposed || renderScale !== scale) return;
+        const viewport = pdfPage.getViewport({ scale: renderScale });
+        const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(12000000 / (viewport.width * viewport.height))) || 1;
         const canvas = node("canvas");
         canvas.width = Math.ceil(viewport.width * ratio);
         canvas.height = Math.ceil(viewport.height * ratio);
         const text = node("div");
         text.className = "textLayer";
-        paper.append(canvas, text);
-        await p.render({ canvasContext: canvas.getContext("2d"), viewport, transform: [ratio,0,0,ratio,0,0] }).promise;
-        await new lib.TextLayer({ textContentSource: await p.getTextContent(), container: text, viewport }).render();
-        content.replaceChildren(paper);
+        entry.paper.replaceChildren(canvas, text);
+        entry.canvas = canvas;
+        entry.text = text;
+        const renderTask = pdfPage.render({
+          canvasContext: canvas.getContext("2d"),
+          viewport,
+          transform: [ratio, 0, 0, ratio, 0, 0],
+        });
+        entry.renderTask = renderTask;
+        await renderTask.promise;
+        entry.renderTask = null;
+        if (token !== entry.token || disposed || renderScale !== scale) return;
+        const textLayer = new lib.TextLayer({
+          textContentSource: await pdfPage.getTextContent(),
+          container: text,
+          viewport,
+        });
+        if (token !== entry.token || disposed || renderScale !== scale) {
+          textLayer.cancel();
+          return;
+        }
+        entry.textLayer = textLayer;
+        await textLayer.render();
+        entry.textLayer = null;
+        if (token !== entry.token || disposed || renderScale !== scale) return;
+        entry.state = "rendered";
         content.dispatchEvent(new Event("pagechange"));
-        content.scrollTo(0, 0);
-        current = number;
-        scale = zoom;
-        page.value = number;
-        prev.disabled = number === 1;
-        next.disabled = number === doc.numPages;
-        status.textContent = Math.round(zoom * 100) + "%";
-        p.cleanup();
-      } finally { busy = false; }
+      } catch (error) {
+        if (token === entry.token && !disposed) {
+          const cancelled = error?.name === "RenderingCancelledException" || error?.name === "AbortException";
+          try { entry.renderTask?.cancel(); } catch {}
+          entry.renderTask = null;
+          try { entry.textLayer?.cancel(); } catch {}
+          entry.textLayer = null;
+          entry.paper.replaceChildren();
+          entry.canvas = null;
+          entry.text = null;
+          entry.state = "idle";
+          if (!cancelled) status.textContent = "第 " + entry.number + " 页加载失败";
+        }
+      } finally {
+        if (pdfPage) pdfPage.cleanup();
+      }
     }
-    await draw(1);
+
+    onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        ensureLayout();
+        updateCurrent();
+        if (current !== lastCurrent) {
+          lastCurrent = current;
+          content.dispatchEvent(new Event("pagechange"));
+        }
+      });
+    };
+    content.addEventListener("scroll", onScroll, { passive: true });
+
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver((records) => {
+        for (const record of records) {
+          const entry = entryByPaper.get(record.target);
+          if (!entry || disposed) continue;
+          entry.inView = record.isIntersecting;
+          if (record.isIntersecting) {
+            window.clearTimeout(entry.releaseTimer);
+            entry.releaseTimer = 0;
+            ensureLayout();
+            enqueue(entry);
+          } else {
+            scheduleRelease(entry);
+          }
+        }
+        updateCurrent();
+      }, { root: content, rootMargin: RENDER_MARGIN + "px 0px" });
+      for (const entry of entries) observer.observe(entry.paper);
+    }
+
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        if (!fitWidth || disposed) return;
+        window.cancelAnimationFrame(resizeFrame);
+        resizeFrame = window.requestAnimationFrame(() => {
+          resizeFrame = 0;
+          if (!fitWidth || disposed || !content.isConnected || content.clientWidth < 80) return;
+          const nextScale = Math.min(4, (content.clientWidth - 40) / maxPageWidth);
+          if (Math.abs(nextScale - scale) > 0.005) setScale(nextScale);
+        });
+      });
+      resizeObserver.observe(content);
+    }
+
+    applyScale();
+    updateCurrent();
+    window.requestAnimationFrame(() => {
+      if (disposed) return;
+      ensureLayout();
+      updateCurrent();
+      renderNearby();
+    });
   }
 
   async function word() {

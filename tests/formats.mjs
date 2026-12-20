@@ -60,13 +60,15 @@ try {
   assert.equal(await open(path.join(folder,"bad.docx")), false);
   assert.equal(await input.inputValue(), "# 标题\n**literal**  !");
   console.log("Plain text, BOM, CRLF, failed open: OK");
-  const pdf = await app.evaluate(async ({ BrowserWindow }) => {
+  const pdf = await app.evaluate(async ({ BrowserWindow }, pages) => {
     const win = new BrowserWindow({show:false});
-    await win.loadURL("data:text/html,<h1>PDF Sample</h1><p style='break-before:page'>Next</p>");
+    const body = Array.from({ length: pages }, (_, index) =>
+      `<h1 style="${index ? "break-before:page;" : ""}">PDF Sample ${index + 1}</h1><p>Body ${index + 1}</p>`).join("");
+    await win.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(`<!doctype html><meta charset="utf-8">${body}`));
     const result = await win.webContents.printToPDF({});
     win.destroy();
     return result.toString("base64");
-  });
+  }, 8);
   fs.writeFileSync(file("pdf"), Buffer.from(pdf,"base64"));
   for (const ext of ["docx","xlsx","xls","csv","pdf"]) {
     const original = fs.readFileSync(file(ext));
@@ -90,10 +92,53 @@ try {
     }
     if (ext === "csv") assert.match(await page.locator(".sheet").innerText(), /001.*中文/);
     if (ext === "pdf") {
-      assert.ok(await page.locator(".pdf canvas").isVisible());
-      assert.match(await page.locator(".textLayer").textContent(), /PDF Sample/);
-      await page.getByRole("button",{name:"下一页"}).click();
-      await page.waitForFunction(() => document.querySelector(".textLayer")?.textContent.includes("Next"));
+      const firstText = page.locator('.pdf-paper[data-page-number="1"] .textLayer');
+      await page.waitForFunction(() =>
+        document.querySelector('.pdf-paper[data-page-number="1"] .textLayer')?.textContent.includes("PDF Sample 1"));
+      assert.match(await firstText.textContent(), /PDF Sample 1/);
+      assert.equal(await page.locator(".pdf-paper").count(), 8, "all PDF pages should be laid out");
+      assert.equal(await page.locator('.pdf-paper[data-page-number="8"] canvas').count(), 0,
+        "far pages should stay lazy until scrolled near");
+      const reader = page.locator("#reader .reader-content");
+      const pageInput = page.locator('#reader input[aria-label="页码"]');
+      await page.locator("#reader").getByRole("button", { name: "下一页", exact: true }).click();
+      await page.waitForFunction(() => {
+        const el = document.querySelector("#reader .reader-content");
+        return el && el.scrollTop > 200;
+      });
+      assert.equal(await pageInput.inputValue(), "2", "page indicator should follow page jumps");
+      await pageInput.fill("6");
+      await pageInput.dispatchEvent("change");
+      await pageInput.blur();
+      const sixth = page.locator('.pdf-paper[data-page-number="6"] .textLayer');
+      await page.waitForFunction(() =>
+        document.querySelector('.pdf-paper[data-page-number="6"] .textLayer')?.textContent.includes("PDF Sample 6"));
+      assert.match(await sixth.textContent(), /PDF Sample 6/);
+      assert.equal(await pageInput.inputValue(), "6");
+      await reader.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      const eighth = page.locator('.pdf-paper[data-page-number="8"] .textLayer');
+      await page.waitForFunction(() =>
+        document.querySelector('.pdf-paper[data-page-number="8"] .textLayer')?.textContent.includes("PDF Sample 8"));
+      assert.match(await eighth.textContent(), /PDF Sample 8/);
+      await page.waitForFunction(() => document.querySelector('#reader input[aria-label="页码"]')?.value === "8");
+      const widthBefore = await page.locator('.pdf-paper[data-page-number="8"]')
+        .evaluate(el => el.getBoundingClientRect().width);
+      await page.locator("#reader").getByRole("button", { name: "+", exact: true }).click();
+      await page.waitForFunction((before) => {
+        const el = document.querySelector('.pdf-paper[data-page-number="8"]');
+        return el && el.getBoundingClientRect().width > before + 10;
+      }, widthBefore);
+      assert.equal(await page.locator(".pdf-paper").count(), 8);
+      assert.equal(await pageInput.inputValue(), "8", "zooming should keep the reading position");
+      await page.locator("#reader").getByRole("button", { name: "适应宽度", exact: true }).click();
+      await page.waitForFunction(() => {
+        const content = document.querySelector("#reader .reader-content");
+        const paper = document.querySelector(".pdf-paper");
+        if (!content || !paper) return false;
+        return paper.getBoundingClientRect().width <= content.clientWidth - 30;
+      });
+      await reader.evaluate(el => { el.scrollTop = 0; });
+      await page.waitForFunction(() => document.querySelector('#reader input[aria-label="页码"]')?.value === "1");
     }
     console.log(ext, "preview and write protection: OK");
   }
@@ -101,7 +146,7 @@ try {
   await page.locator('#file-tree .tree-label:text-is("sample.xlsx")').click();
   await page.locator(".sheet td").first().waitFor();
   await page.locator('#recent-list .recent-name:text-is("sample.pdf")').click();
-  await page.locator(".pdf canvas").waitFor();
+  await page.locator(".pdf canvas").first().waitFor();
   await page.locator('#file-tree .tree-label:text-is("sample.log")').click();
   await input.waitFor();
   assert.equal(await input.inputValue(), "# 标题\n**literal**  !");

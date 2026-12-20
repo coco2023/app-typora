@@ -1,4 +1,4 @@
-# App Typora · v0.5.0
+# App Typora · v0.5.1
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -13,6 +13,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 - **即时渲染**：类似 Typora 的 Live Preview，在当前光标处直接看到排版结果。
 - **三种工作视图**：即时渲染、源代码模式、分屏预览，随时切换。
 - **文件与文件夹**：打开多种文档、打开文件夹、新建文件/文件夹、重命名、移到回收站、在资源管理器中显示。
+- **PDF 连续阅读**：所有页面纵向连续排列，滚动时按需渲染；支持页码跳转、上一页/下一页、缩放、适应宽度和选择文字。
 - **多窗口**：同时打开多个独立窗口；再次启动、文件菜单或 `Ctrl+Shift+N` 新建窗口，右键文件或最近文件可在新窗口中打开。同一可编辑文件只允许一个窗口写入，其余窗口只读。
 - **正文宽度**：在阅读区拖动左右边界，对称调整正文宽度并保持居中；支持 Markdown、TXT 与 Word，宽度按窗口独立。
 - **大纲**：侧栏列出标题层级，点击跳转。
@@ -37,13 +38,13 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 | TXT | txt | 默认即时渲染，可切换源码和分屏，按文件记忆模式 |
 | 纯文本 | log、json、xml、sql、yaml、yml、properties | 按原文编辑，支持查找替换、保存、另存为、自动保存 |
 | Word | docx | 只读预览正文、基础样式、表格和常用内嵌位图 |
-| PDF | pdf | 只读，翻页、跳页、缩放、适应宽度和选择文字 |
+| PDF | pdf | 只读，全文连续纵向滚动，支持页码跳转、缩放、适应宽度和选择文字 |
 | 表格 | xlsx、xls、csv | 只读，切换工作表，查看合并单元格和缓存值 |
 | 旧版 Word | doc | 交给已关联的系统程序打开 |
 
 在工作区新建文件时，输入带扩展名的文件名（例如 `request.json`）即可创建空白纯文本。省略扩展名默认新建 Markdown。可编辑文件使用 UTF-8，保存时保留 BOM 状态及 LF 或 CRLF 风格。非 UTF-8 文件请先在其他工具中转码。
 
-只读预览不提供保存、自动保存、替换和 Markdown 导出。文件树里的重命名和移到回收站仍属于磁盘操作。按 `Ctrl+F` 查找当前预览内容，PDF 限当前页，表格限当前分块（200 行 × 50 列），扫描件无 OCR。表格按原数据展示，不执行宏、不重算公式。CSV 推荐使用 UTF-8。Word 不保证还原分页、页眉页脚或复杂排版，表格不还原图表或透视表交互。加密文件请使用系统程序。
+只读预览不提供保存、自动保存、替换和 Markdown 导出。文件树里的重命名和移到回收站仍属于磁盘操作。按 `Ctrl+F` 查找当前预览内容，PDF 限当前已加载的连续页面，表格限当前分块（200 行 × 50 列），扫描件无 OCR。表格按原数据展示，不执行宏、不重算公式。CSV 推荐使用 UTF-8。Word 不保证还原分页、页眉页脚或复杂排版，表格不还原图表或透视表交互。加密文件请使用系统程序。
 
 版本变化见 [更新记录](CHANGELOG.md)。
 
@@ -98,7 +99,7 @@ TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按�
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.5.0/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.5.1/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -126,7 +127,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.5.0/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.5.1/`：
 
 - `AppTypora-win32-x64/current/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`
@@ -137,7 +138,7 @@ pnpm package
 pnpm test
 ```
 
-测试使用 Playwright 驱动真实 Electron 进程；当前覆盖即时渲染、源码/分屏切换、文件树、查找替换、编辑保存、图片/公式插入、主题、聚焦/打字机、正文宽度拖拽、多窗口与只读保护、未保存退出检查、HTML/PDF 导出等路径，并且可以用环境变量 `APPTYPORA_TEST_EXE` 指向打包后的可执行文件再跑一遍。
+测试使用 Playwright 驱动真实 Electron 进程；当前覆盖即时渲染、源码/分屏切换、文件树、查找替换、编辑保存、图片/公式插入、主题、聚焦/打字机、正文宽度拖拽、多窗口与只读保护、未保存退出检查、PDF 连续阅读、HTML/PDF 导出等路径，并且可以用环境变量 `APPTYPORA_TEST_EXE` 指向打包后的可执行文件再跑一遍。
 
 ## 常用快捷键
 
