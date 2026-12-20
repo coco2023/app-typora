@@ -1,4 +1,4 @@
-# App Typora · v0.6.2
+# App Typora · v0.6.3
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -14,7 +14,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 - **三种工作视图**：即时渲染、源代码模式、分屏预览，随时切换。
 - **文件与文件夹**：打开多种文档、打开文件夹、新建文件/文件夹、重命名、移到回收站、在资源管理器中显示。
 - **PDF 连续阅读**：所有页面纵向连续排列，滚动时按需渲染；支持页码跳转、上一页/下一页、缩放、适应宽度和选择文字。
-- **右侧浏览区**：默认隐藏的独立多标签参考区，可只读打开 Markdown、代码、图片、项目文件树和现有 PDF/Office/表格文件；主阅读区链接可直接路由到右侧，与主编辑区互不影响。
+- **右侧浏览区**：默认隐藏的独立多标签参考区，可只读打开 Markdown、代码、图片、项目文件树和现有 PDF/Office/表格文件，也可用内嵌 Chromium 浏览网页；主阅读区链接可直接路由到右侧，与主编辑区互不影响。
 - **多窗口**：同时打开多个独立窗口；再次启动、文件菜单或 `Ctrl+Shift+N` 新建窗口，右键文件或最近文件可在新窗口中打开。同一可编辑文件只允许一个窗口写入，其余窗口只读。
 - **正文宽度**：在阅读区拖动左右边界，对称调整正文宽度并保持居中；支持 Markdown、TXT 与 Word，宽度按窗口独立。
 - **大纲**：侧栏列出标题层级，点击跳转。
@@ -57,9 +57,9 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 - 标签页不会在重启后恢复。右侧内容全部只读，不改变主编辑区文档、未保存状态和编辑权。
 - 单文件标签支持任意路径文件，不要求属于某个项目树；重复打开同一文件会激活已有标签。
 - 支持 Markdown 渲染、代码语法高亮与行号、图片预览，以及现有 PDF、DOCX、XLSX、XLS、CSV 查看器。代码包括 Java、HTML、JavaScript、TypeScript、CSS、Python、Go、Rust、C/C++ 等常见开发文件。
-- 主阅读区链接：即时渲染和分屏预览中 `Ctrl + 点击` 链接，或右键链接选择“在右侧打开”；源码模式中 `Ctrl + 点击` Markdown 链接。目标已在右侧打开时激活原标签；右侧隐藏时自动展开并直接显示目标，不经过 Start。网页链接在 v0.6.3 前仍由系统浏览器打开。
+- 主阅读区链接：即时渲染和分屏预览中 `Ctrl + 点击` 链接，或右键链接选择“在右侧打开”；源码模式中 `Ctrl + 点击` Markdown 链接。目标已在右侧打开时激活原标签；右侧隐藏时自动展开并直接显示目标，不经过 Start。`http(s)` 链接在右侧打开网页标签，本地文件打开文件标签，本地文件夹打开项目树。
 - 项目树标签：从 Start 的“打开项目”或「+」菜单选择文件夹。标签内部为左侧文件详情 + 右侧项目文件树；每个窗口只保留一个项目树，再次打开项目会替换当前项目。目录按需加载，默认隐藏 `.git` 和 `node_modules`；支持过滤框、刷新、左右拖动分栏和收起文件树。点击文件在左侧详情只读显示，不新建标签；单文件标签不显示项目树，仍可独立打开任意路径文件。
-- 后续版本将增加内嵌浏览器；详见[右侧浏览区需求设计](docs/v0.6.0-requirements.md)。
+- 网页标签：从 Start 的“浏览器”或「+」菜单打开。使用应用内置 Chromium，地址栏可输入网址或搜索词；支持 `127.0.0.1:端口`、`localhost`、局域网 IP、HTTP/HTTPS、后退/前进/刷新、Cookie 和登录状态持久化。网页在独立会话中运行，不读取本机 Chrome 资料；`target="_blank"` 和 `window.open` 在右侧打开新标签。详见[右侧浏览区需求设计](docs/v0.6.0-requirements.md)。
 
 ## TXT 编辑模式
 
@@ -112,7 +112,7 @@ TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按�
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.6.2/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.6.3/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -140,7 +140,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.6.2/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.6.3/`：
 
 - `AppTypora-win32-x64/current/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`
@@ -151,7 +151,7 @@ pnpm package
 pnpm test
 ```
 
-测试使用 Playwright 驱动真实 Electron 进程；当前覆盖即时渲染、源码/分屏切换、文件树、查找替换、编辑保存、图片/公式插入、主题、聚焦/打字机、正文宽度拖拽、多窗口与只读保护、未保存退出检查、PDF 连续阅读、右侧浏览区、右侧链接路由、右侧项目树、HTML/PDF 导出等路径，并且可以用环境变量 `APPTYPORA_TEST_EXE` 指向打包后的可执行文件再跑一遍。
+测试使用 Playwright 驱动真实 Electron 进程；当前覆盖即时渲染、源码/分屏切换、文件树、查找替换、编辑保存、图片/公式插入、主题、聚焦/打字机、正文宽度拖拽、多窗口与只读保护、未保存退出检查、PDF 连续阅读、右侧浏览区、右侧链接路由、右侧项目树、内嵌网页与 Cookie 持久化、HTML/PDF 导出等路径，并且可以用环境变量 `APPTYPORA_TEST_EXE` 指向打包后的可执行文件再跑一遍。
 
 ## 常用快捷键
 
@@ -171,7 +171,7 @@ pnpm test
 | 聚焦模式 / 打字机模式 | `F8` / `F9` |
 | 设置 | `Ctrl+,` |
 
-在即时渲染、分屏预览或源码模式下，按住 `Ctrl` 单击链接会在右侧浏览区打开本地文件；分屏预览中的链接也可以右键选择“在右侧打开”。网页链接在 v0.6.3 前仍由系统浏览器打开。图片可以通过编辑器工具栏的图片按钮插入。
+在即时渲染、分屏预览或源码模式下，按住 `Ctrl` 单击链接会在右侧浏览区打开本地文件或网页；分屏预览中的链接也可以右键选择“在右侧打开”。图片可以通过编辑器工具栏的图片按钮插入。
 
 ## 已知差异与限制
 
@@ -196,6 +196,7 @@ pnpm test
 | `src/main/export.js` | HTML 导出文档生成、KaTeX 字体与本地图片内嵌、PDF 渲染 |
 | `src/preload/preload.js` | `contextBridge` 白名单 API |
 | `src/renderer/` | 应用界面：顶栏、侧栏文件树、大纲、查找替换、设置、Vditor 集成 |
+| `src/renderer/rightdock.js` | 右侧浏览区：Start、多标签、本地只读查看、项目树和内嵌网页 |
 | `src/formats.js` | 扩展名、打开方式和写入权限 |
 | `vendor/readers/` | 随包携带 PDF.js、JSZip、SheetJS 及其许可证 |
 | `tests/workspaces.mjs` | 多根目录、旧配置迁移、排序、定位、折叠和移除权限 |
@@ -204,6 +205,7 @@ pnpm test
 | `vendor/vditor/` | 随应用打包的 Vditor 4.0.1 资源（MIT） |
 | `scripts/` | Vditor 资源复制、图标生成、Windows 打包 |
 | `tests/smoke.mjs` | Playwright 端到端冒烟测试 |
+| `tests/rightdock*.mjs` | 右侧浏览区文件、链接路由、项目树、内嵌网页和 Cookie 测试 |
 | `docs/` | Typora 功能研究、竞品矩阵、功能规划、截图 |
 
 渲染内核使用 [Vditor](https://github.com/Vanessa219/vditor)（MIT）；桌面壳使用 [Electron](https://www.electronjs.org/)（MIT）。项目自身以 MIT 许可发布，详见 [LICENSE](LICENSE)。

@@ -3684,11 +3684,13 @@ graph TD
           isVisible: () => !!rightDock?.isVisible(),
           openFile: (filePath) => rightDock?.openFile(filePath),
           openProject: (folder) => rightDock?.openProject(folder),
+          openWeb: (url) => rightDock?.openWeb(url),
           openHref: (href, basePath) => rightDock?.openHref(href, { basePath }),
           closeTab: (id) => rightDock?.closeTab(id),
           getTabs: () => rightDock?.getTabs() || [],
           getActiveTab: () => rightDock?.getActiveTab() || null,
           classifyFile: (filePath) => rightDock?.__classifyFile(filePath),
+          normalizeAddress: (value) => rightDock?.__normalizeAddress(value),
         },
       };
     }

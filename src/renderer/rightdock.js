@@ -7,7 +7,7 @@
   const DEFAULT_WIDTH = 420;
   const MIN_WIDTH = 300;
   const MAX_WIDTH = 720;
-  const FEATURES = { project: true, web: false };
+  const FEATURES = { project: true, web: true };
 
   const MARKDOWN_EXT = new Set(["md", "markdown", "mdown", "mkd", "mdwn"]);
   const SHEET_EXT = new Set(["xls", "xlsx", "csv"]);
@@ -69,7 +69,28 @@
     refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>',
     collapse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7"/><path d="M12 5l7 7-7 7"/></svg>',
     tree: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v5H4z"/><path d="M14 3h6v5h-6z"/><path d="M14 16h6v5h-6z"/><path d="M7 10v9h7"/><path d="M7 14h7"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+    forward: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    external: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>',
   };
+  const SEARCH_URL = "https://www.google.com/search?q=";
+
+  function normalizeBrowserInput(value) {
+    const text = String(value || "").trim();
+    if (!text) return "about:blank";
+    if (/^https?:\/\//i.test(text)) return text;
+    if (text === "about:blank") return text;
+    if (text.startsWith("//")) return "https:" + text;
+    if (/^(localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|\[::1\]|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?([/?#].*)?$/i.test(text)) {
+      return "http://" + text;
+    }
+    if (/^[a-z0-9-]+:\d+([/?#].*)?$/i.test(text)) return "http://" + text;
+    if (/^[a-z0-9.-]+\.[a-z]{2,}(:\d+)?([/?#].*)?$/i.test(text)) {
+      return (/^[^/?#]+:\d+/.test(text) ? "http://" : "https://") + text;
+    }
+    return SEARCH_URL + encodeURIComponent(text);
+  }
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -191,6 +212,7 @@
     let hljsThemeLink = null;
     let disposed = false;
     let projectTab = null;
+    let browserEventOff = null;
 
     function readSavedWidth() {
       const saved = Number(localStorage.getItem(WIDTH_KEY));
@@ -288,8 +310,12 @@
       renderTabs();
       syncPanels();
       const tab = activeTab();
-      if (tab?.type === "web") showWebTab(tab);
-      else hideWebViews(tab?.id || null);
+      if (tab?.type === "web") {
+        hideWebViews(tab.id);
+        showWebTab(tab);
+      } else {
+        hideWebViews(null);
+      }
     }
 
     function toggle(force) {
@@ -868,8 +894,7 @@
       if (!href) return false;
       if (href.startsWith("#")) return false;
       if (/^https?:/i.test(href)) {
-        if (FEATURES.web) return openWeb(href);
-        api.openExternal(href).catch(error => showToast("无法打开链接：" + (error?.message || error), "error", 4000));
+        openWeb(href);
         return true;
       }
       if (/^mailto:/i.test(href)) {
@@ -897,7 +922,7 @@
     function openNewTabMenu() {
       const rect = addButton.getBoundingClientRect();
       const items = [];
-      if (FEATURES.web) items.push({ label: "新建网页", action: () => openWeb("about:blank") });
+      if (FEATURES.web) items.push({ label: "新建网页", action: () => openWeb("about:blank", { reuse: false, focus: true }) });
       items.push({ label: "打开文件…", action: chooseAndOpenFile });
       if (FEATURES.project) items.push({ label: "打开项目…", action: chooseAndOpenProject });
       showContextMenu(Math.min(rect.left, window.innerWidth - 180), rect.bottom + 2, items);
@@ -926,15 +951,235 @@
       }
     }
 
-    function showWebTab() {}
-    function hideWebViews() {}
-    function destroyWebTab() {}
-    function openWeb() { return false; }
+    function clearWebError(tab) {
+      tab.errorText = "";
+      if (tab.webError) tab.webError.hidden = true;
+      if (tab.errorMessage) tab.errorMessage.textContent = "";
+    }
+
+    function setWebError(tab, message) {
+      tab.errorText = message || "网页加载失败";
+      tab.loading = false;
+      if (tab.webError) tab.webError.hidden = false;
+      if (tab.errorMessage) tab.errorMessage.textContent = tab.errorText;
+      api.rightBrowser.hide(tab.id).catch(() => {});
+      updateWebControls(tab);
+      renderTabs();
+      if (tab.id === activeId) showWebTab(tab);
+    }
+
+    function updateWebControls(tab) {
+      if (tab.back) tab.back.disabled = !tab.canGoBack;
+      if (tab.forward) tab.forward.disabled = !tab.canGoForward;
+      if (tab.reload) {
+        tab.reload.title = tab.loading ? "停止加载" : "刷新";
+        tab.reload.setAttribute("aria-label", tab.loading ? "停止加载" : "刷新");
+        tab.reload.innerHTML = tab.loading ? ICON.stop : ICON.refresh;
+      }
+      if (tab.external) tab.external.disabled = !tab.url;
+      if (tab.address && document.activeElement !== tab.address) {
+        tab.address.value = tab.url && tab.url !== "about:blank" ? tab.url : "";
+      }
+      if (tab.webError) tab.webError.hidden = !tab.errorText;
+      if (tab.errorMessage) tab.errorMessage.textContent = tab.errorText || "";
+    }
+
+    function applyBrowserState(tab, state) {
+      if (!tab || tab.type !== "web" || !state) return;
+      const oldTitle = tab.title;
+      const oldLoading = tab.loading;
+      tab.canGoBack = !!state.canGoBack;
+      tab.canGoForward = !!state.canGoForward;
+      tab.loading = !!state.loading;
+      if (typeof state.url === "string") tab.url = state.url === "about:blank" ? "" : state.url;
+      if (typeof state.title === "string" && state.title) tab.title = state.title;
+      else if (!tab.title) tab.title = tab.url ? "网页" : "新标签页";
+      if (state.favicon) tab.favicon = state.favicon;
+      if (tab.errorText && state.loading) clearWebError(tab);
+      updateWebControls(tab);
+      if (oldTitle !== tab.title || oldLoading !== tab.loading) renderTabs();
+      if (tab.id === activeId && visible) {
+        if (tab.errorText) api.rightBrowser.hide(tab.id).catch(() => {});
+        else showWebTab(tab);
+      }
+    }
+
+    function handleBrowserEvent(event) {
+      if (!event || !event.tabId) return;
+      const tab = tabs.find(item => item.type === "web" && item.id === event.tabId);
+      if (!tab || tab.closed) return;
+      if (event.type === "state") applyBrowserState(tab, event.state);
+      else if (event.type === "error") setWebError(tab, event.message);
+      else if (event.type === "new-window") {
+        openWeb(event.url || "about:blank", { reuse: false, focus: event.url === "about:blank" });
+      }
+    }
+
+    function showWebTab(tab) {
+      if (!tab || tab.type !== "web") return;
+      if (!visible || tab.panel.hidden || tab.id !== activeId || !tab.webSurface || !tab.webReady || tab.errorText) {
+        if (tab.id) api.rightBrowser.hide(tab.id).catch(() => {});
+        return;
+      }
+      const rect = tab.webSurface.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) {
+        api.rightBrowser.hide(tab.id).catch(() => {});
+        return;
+      }
+      api.rightBrowser.show(tab.id, { x: rect.left, y: rect.top, width: rect.width, height: rect.height }).catch(() => {});
+    }
+
+    function hideWebViews(exceptId = null) {
+      for (const tab of tabs) {
+        if (tab.type === "web" && tab.id !== exceptId) api.rightBrowser.hide(tab.id).catch(() => {});
+      }
+    }
+
+    function destroyWebTab(tab) {
+      try { tab.webResizeObserver?.disconnect(); } catch {}
+      tab.webResizeObserver = null;
+      if (api.rightBrowser) api.rightBrowser.close(tab.id).catch(() => {});
+    }
+
+    function focusWebAddress(tab) {
+      if (!tab?.address) return;
+      tab.address.focus();
+      tab.address.select();
+    }
+
+    function navigateWebAddress(tab) {
+      const url = normalizeBrowserInput(tab.address?.value);
+      clearWebError(tab);
+      tab.address?.blur();
+      api.rightBrowser.navigate(tab.id, url).catch(error => {
+        showToast("无法打开网页：" + (error?.message || error), "error", 4000);
+      });
+      if (tab.id === activeId && visible) showWebTab(tab);
+    }
+
+    function initializeWebTab(tab, targetUrl) {
+      const web = el("div", "rd-web");
+      const toolbar = el("div", "rd-web-toolbar");
+      const button = (title, icon) => {
+        const item = el("button", "rd-web-btn");
+        item.type = "button";
+        item.title = title;
+        item.setAttribute("aria-label", title);
+        item.innerHTML = icon;
+        return item;
+      };
+      const back = button("后退", ICON.back);
+      const forward = button("前进", ICON.forward);
+      const reload = button("刷新", ICON.refresh);
+      const external = button("在系统浏览器中打开", ICON.external);
+      const address = el("input", "rd-web-address");
+      address.type = "text";
+      address.placeholder = "输入网址或搜索";
+      address.spellcheck = false;
+      address.autocomplete = "off";
+      address.setAttribute("aria-label", "网页地址");
+      toolbar.append(back, forward, reload, address, external);
+      const surface = el("div", "rd-web-surface");
+      const errorBox = el("div", "rd-web-error");
+      errorBox.hidden = true;
+      const errorTitle = el("strong", null, "无法加载网页");
+      const errorMessage = el("span", "rd-web-error-detail");
+      const retry = el("button", "rd-web-retry", "重试");
+      retry.type = "button";
+      errorBox.append(errorTitle, errorMessage, retry);
+      surface.append(errorBox);
+      web.append(toolbar, surface);
+      tab.panel.replaceChildren(web);
+      tab.webSurface = surface;
+      tab.address = address;
+      tab.back = back;
+      tab.forward = forward;
+      tab.reload = reload;
+      tab.external = external;
+      tab.webError = errorBox;
+      tab.errorMessage = errorMessage;
+      tab.webReady = false;
+      if (targetUrl && targetUrl !== "about:blank") address.value = targetUrl;
+      back.disabled = true;
+      forward.disabled = true;
+      external.disabled = !tab.url;
+      back.addEventListener("click", () => api.rightBrowser.action(tab.id, "back").catch(() => {}));
+      forward.addEventListener("click", () => api.rightBrowser.action(tab.id, "forward").catch(() => {}));
+      reload.addEventListener("click", () => {
+        if (tab.loading) {
+          api.rightBrowser.action(tab.id, "stop").catch(() => {});
+          return;
+        }
+        clearWebError(tab);
+        if (tab.id === activeId && visible) showWebTab(tab);
+        api.rightBrowser.action(tab.id, "reload").catch(() => {});
+      });
+      external.addEventListener("click", () => {
+        if (tab.url) api.openExternal(tab.url).catch(() => {});
+      });
+      address.addEventListener("focus", () => address.select());
+      address.addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        navigateWebAddress(tab);
+      });
+      retry.addEventListener("click", () => {
+        const url = normalizeBrowserInput(address.value || tab.url || "about:blank");
+        clearWebError(tab);
+        if (tab.id === activeId && visible) showWebTab(tab);
+        api.rightBrowser.navigate(tab.id, url).catch(error => {
+          setWebError(tab, error?.message || "无法加载网页");
+        });
+      });
+      tab.webResizeObserver = new ResizeObserver(() => {
+        if (tab.id === activeId && visible) showWebTab(tab);
+      });
+      tab.webResizeObserver.observe(surface);
+      api.rightBrowser.create(tab.id, targetUrl).then(result => {
+        if (tab.closed) {
+          api.rightBrowser.close(tab.id).catch(() => {});
+          return;
+        }
+        tab.webReady = true;
+        if (result?.state) applyBrowserState(tab, result.state);
+        updateWebControls(tab);
+        if (tab.id === activeId && visible) showWebTab(tab);
+      }).catch(error => {
+        if (tab.closed) return;
+        setWebError(tab, "无法创建网页视图：" + (error?.message || error));
+      });
+    }
+
+    function openWeb(url = "about:blank", { reuse = true, focus = false } = {}) {
+      const target = !url || url === "about:blank" ? "about:blank" : (/^https?:\/\//i.test(url) ? url : normalizeBrowserInput(url));
+      if (reuse && target !== "about:blank") {
+        const existing = tabs.find(tab => tab.type === "web" && tab.url === target);
+        if (existing) {
+          setVisible(true);
+          activateTab(existing.id);
+          if (focus) focusWebAddress(existing);
+          return existing;
+        }
+      }
+      const tab = addTab({
+        type: "web",
+        url: target === "about:blank" ? "" : target,
+        title: "新标签页",
+        loading: false,
+        canGoBack: false,
+        canGoForward: false,
+        errorText: "",
+        webReady: false,
+      });
+      initializeWebTab(tab, target);
+      if (focus) window.requestAnimationFrame(() => focusWebAddress(tab));
+      return tab;
+    }
 
     function onStartAction(action) {
       if (action === "file") chooseAndOpenFile();
       else if (action === "project" && FEATURES.project) chooseAndOpenProject();
-      else if (action === "browser" && FEATURES.web) openWeb("about:blank");
+      else if (action === "browser" && FEATURES.web) openWeb("about:blank", { reuse: false, focus: true });
     }
 
     for (const card of start.querySelectorAll("[data-rd-action]")) {
@@ -950,6 +1195,7 @@
     updateHighlightTheme();
     updateFeatureUi();
     syncPanels();
+    browserEventOff = api.onRightBrowserEvent ? api.onRightBrowserEvent(handleBrowserEvent) : null;
 
     const resizeHandler = () => refreshLayout();
     window.addEventListener("resize", resizeHandler);
@@ -977,6 +1223,8 @@
 
     const originalDispose = () => {
       disposed = true;
+      browserEventOff?.();
+      browserEventOff = null;
       window.removeEventListener("resize", resizeHandler);
       for (const tab of tabs.slice()) {
         disposeTab(tab);
@@ -1006,6 +1254,7 @@
       getDisposed: () => disposed,
       destroy: originalDispose,
       __classifyFile: classifyFile,
+      __normalizeAddress: normalizeBrowserInput,
     };
   }
 

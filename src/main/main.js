@@ -11,6 +11,8 @@ const {
   protocol,
   nativeTheme,
   screen,
+  WebContentsView,
+  session,
 } = require("electron");
 const fs = require("node:fs");
 const fsp = fs.promises;
@@ -286,6 +288,135 @@ const windowInfo = new Map();
 const editLocks = new Map();
 const pendingSaveRequests = new Map();
 let saveRequestCounter = 0;
+const RIGHT_BROWSER_PARTITION = "persist:rightdock-browser";
+let rightBrowserSession = null;
+
+function browserUserAgent() {
+  return String(app.userAgentFallback || "")
+    .replace(/\s+Electron\/[^\s]+/i, "")
+    .replace(/\s+AppTypora\/[^\s]+/i, "");
+}
+
+function isAllowedBrowserUrl(urlString) {
+  if (urlString === "about:blank") return true;
+  try {
+    return ["http:", "https:"].includes(new URL(urlString).protocol);
+  } catch {
+    return false;
+  }
+}
+
+function getRightBrowserSession() {
+  if (rightBrowserSession) return rightBrowserSession;
+  rightBrowserSession = session.fromPartition(RIGHT_BROWSER_PARTITION);
+  rightBrowserSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+  rightBrowserSession.setPermissionCheckHandler(() => false);
+  return rightBrowserSession;
+}
+
+function rightBrowserState(entry) {
+  const webContents = entry.view.webContents;
+  const history = webContents.navigationHistory;
+  return {
+    url: webContents.getURL(),
+    title: webContents.getTitle(),
+    loading: webContents.isLoading(),
+    canGoBack: !!history?.canGoBack?.(),
+    canGoForward: !!history?.canGoForward?.(),
+  };
+}
+
+function sendRightBrowserEvent(entry, payload) {
+  const owner = BrowserWindow.fromId(entry.windowId);
+  if (!owner || owner.isDestroyed()) return;
+  owner.webContents.send("rightbrowser:event", { tabId: entry.tabId, ...payload });
+}
+
+function detachRightBrowser(entry) {
+  if (!entry?.attached) return;
+  entry.attached = false;
+  const owner = BrowserWindow.fromId(entry.windowId);
+  if (!owner || owner.isDestroyed()) return;
+  try {
+    owner.contentView.removeChildView(entry.view);
+  } catch {
+    // The owner window may already be closing.
+  }
+}
+
+function destroyRightBrowser(entry) {
+  if (!entry) return;
+  detachRightBrowser(entry);
+  try {
+    entry.view.webContents.close();
+  } catch {
+    // Ignore views that have already been destroyed.
+  }
+}
+
+function getRightBrowserEntry(event, tabId) {
+  const info = windowInfo.get(event.sender.id);
+  if (!info) return null;
+  return info.rightBrowsers?.get(String(tabId)) || null;
+}
+
+function createRightBrowserEntry(window, info, tabId, initialUrl) {
+  getRightBrowserSession();
+  const view = new WebContentsView({
+    webPreferences: {
+      partition: RIGHT_BROWSER_PARTITION,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true,
+    },
+  });
+  const entry = {
+    tabId,
+    view,
+    attached: false,
+    windowId: window.id,
+    ownerWebContentsId: window.webContents.id,
+  };
+  info.rightBrowsers.set(tabId, entry);
+  view.webContents.setUserAgent(browserUserAgent());
+  const emitState = () => sendRightBrowserEvent(entry, { type: "state", state: rightBrowserState(entry) });
+  const restrictNavigation = (event, url) => {
+    if (!isAllowedBrowserUrl(url)) event.preventDefault();
+  };
+  view.webContents.on("page-title-updated", emitState);
+  view.webContents.on("did-start-loading", emitState);
+  view.webContents.on("did-stop-loading", emitState);
+  view.webContents.on("did-navigate", emitState);
+  view.webContents.on("did-navigate-in-page", (_event, _url, isMainFrame) => {
+    if (isMainFrame) emitState();
+  });
+  view.webContents.on("page-favicon-updated", (_event, favicons) => {
+    sendRightBrowserEvent(entry, {
+      type: "state",
+      state: { ...rightBrowserState(entry), favicon: favicons?.[0] || null },
+    });
+  });
+  view.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return;
+    sendRightBrowserEvent(entry, {
+      type: "error",
+      message: errorDescription || "网页加载失败",
+      url: validatedURL,
+    });
+  });
+  view.webContents.on("render-process-gone", () => {
+    sendRightBrowserEvent(entry, { type: "error", message: "网页进程已退出" });
+  });
+  view.webContents.on("will-navigate", restrictNavigation);
+  view.webContents.on("will-redirect", restrictNavigation);
+  view.webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedBrowserUrl(url)) sendRightBrowserEvent(entry, { type: "new-window", url });
+    return { action: "deny" };
+  });
+  view.webContents.loadURL(initialUrl).catch(() => {});
+  return entry;
+}
 
 function pathKey(filePath) {
   return path.resolve(String(filePath || "")).toLowerCase();
@@ -474,6 +605,7 @@ function createWindow({ file = null, folder = null, primary = false } = {}) {
     initialFile: file,
     initialFolder: folder,
     primary,
+    rightBrowsers: new Map(),
   };
   windowInfo.set(webContentsId, info);
   window.on("focus", () => { mainWindow = window; });
@@ -516,6 +648,11 @@ function createWindow({ file = null, folder = null, primary = false } = {}) {
   window.on("closed", () => {
     resolveSaveRequestsForWindow(webContentsId, false);
     releaseWindowLocks(webContentsId);
+    const closedInfo = windowInfo.get(webContentsId);
+    if (closedInfo?.rightBrowsers) {
+      for (const entry of closedInfo.rightBrowsers.values()) destroyRightBrowser(entry);
+      closedInfo.rightBrowsers.clear();
+    }
     windowInfo.delete(webContentsId);
     if (mainWindow === window) mainWindow = BrowserWindow.getAllWindows()[0] || null;
   });
@@ -1097,6 +1234,124 @@ function registerIpc() {
     });
     return result.canceled ? null : result.filePaths[0];
   });
+
+  ipcMain.handle("rightbrowser:create", (event, payload = {}) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    const info = windowInfo.get(event.sender.id);
+    if (!window || !info) throw new Error("窗口不可用");
+    const tabId = String(payload.tabId || "");
+    if (!tabId) throw new Error("缺少网页标签标识");
+    if (info.rightBrowsers.has(tabId)) {
+      return { ok: true, state: rightBrowserState(info.rightBrowsers.get(tabId)) };
+    }
+    const url = String(payload.url || "about:blank");
+    if (!isAllowedBrowserUrl(url)) throw new Error("不支持的网页地址");
+    const entry = createRightBrowserEntry(window, info, tabId, url);
+    return { ok: true, state: rightBrowserState(entry) };
+  });
+
+  ipcMain.handle("rightbrowser:show", (event, payload = {}) => {
+    const entry = getRightBrowserEntry(event, payload.tabId);
+    if (!entry) return false;
+    const window = BrowserWindow.fromId(entry.windowId);
+    if (!window || window.isDestroyed()) return false;
+    const info = windowInfo.get(event.sender.id);
+    for (const other of info?.rightBrowsers?.values() || []) {
+      if (other !== entry) detachRightBrowser(other);
+    }
+    const zoom = window.webContents.getZoomFactor();
+    const bounds = payload.bounds || {};
+    const content = window.getContentBounds();
+    const x = Math.max(0, Math.round((Number(bounds.x) || 0) * zoom));
+    const y = Math.max(0, Math.round((Number(bounds.y) || 0) * zoom));
+    const width = Math.max(0, Math.min(content.width - x, Math.round((Number(bounds.width) || 0) * zoom)));
+    const height = Math.max(0, Math.min(content.height - y, Math.round((Number(bounds.height) || 0) * zoom)));
+    if (width < 1 || height < 1) {
+      detachRightBrowser(entry);
+      return false;
+    }
+    entry.view.setBounds({ x, y, width, height });
+    if (!entry.attached) {
+      window.contentView.addChildView(entry.view);
+      entry.attached = true;
+    }
+    if (typeof entry.view.setVisible === "function") entry.view.setVisible(true);
+    return true;
+  });
+
+  ipcMain.handle("rightbrowser:hide", (event, payload = {}) => {
+    const entry = getRightBrowserEntry(event, payload.tabId);
+    if (entry) detachRightBrowser(entry);
+    return true;
+  });
+
+  ipcMain.handle("rightbrowser:navigate", (event, payload = {}) => {
+    const entry = getRightBrowserEntry(event, payload.tabId);
+    if (!entry) return false;
+    const url = String(payload.url || "about:blank");
+    if (!isAllowedBrowserUrl(url)) throw new Error("不支持的网页地址");
+    entry.view.webContents.loadURL(url).catch(() => {});
+    return true;
+  });
+
+  ipcMain.handle("rightbrowser:action", (event, payload = {}) => {
+    const entry = getRightBrowserEntry(event, payload.tabId);
+    if (!entry) return false;
+    const webContents = entry.view.webContents;
+    const history = webContents.navigationHistory;
+    const action = String(payload.action || "");
+    if (action === "back" && history?.canGoBack?.()) history.goBack();
+    else if (action === "forward" && history?.canGoForward?.()) history.goForward();
+    else if (action === "reload") webContents.reload();
+    else if (action === "stop") webContents.stop();
+    else return false;
+    return true;
+  });
+
+  ipcMain.handle("rightbrowser:state", (event, payload = {}) => {
+    const entry = getRightBrowserEntry(event, payload.tabId);
+    return entry ? rightBrowserState(entry) : null;
+  });
+
+  ipcMain.handle("rightbrowser:close", (event, payload = {}) => {
+    const info = windowInfo.get(event.sender.id);
+    const tabId = String(payload.tabId || "");
+    const entry = info?.rightBrowsers?.get(tabId);
+    if (!entry) return false;
+    destroyRightBrowser(entry);
+    info.rightBrowsers.delete(tabId);
+    return true;
+  });
+
+  if (IS_TEST) {
+    globalThis.__appTyporaTest = {
+      listRightBrowsers: () => {
+        const result = [];
+        for (const info of windowInfo.values()) {
+          for (const entry of info.rightBrowsers?.values() || []) {
+            result.push({
+              tabId: entry.tabId,
+              ...rightBrowserState(entry),
+              attached: entry.attached,
+              bounds: entry.attached ? entry.view.getBounds() : null,
+            });
+          }
+        }
+        return result;
+      },
+      executeRightBrowser: (tabId, code) => {
+        for (const info of windowInfo.values()) {
+          const entry = info.rightBrowsers?.get(String(tabId));
+          if (entry) return entry.view.webContents.executeJavaScript(code);
+        }
+        throw new Error("未找到网页标签");
+      },
+      rightBrowserCookies: (url) => {
+        const filter = url ? { url } : {};
+        return getRightBrowserSession().cookies.get(filter);
+      },
+    };
+  }
 
   ipcMain.handle("fs:create-file", async (_event, payload = {}) => {
     const parent = path.resolve(String(payload.parent || ""));

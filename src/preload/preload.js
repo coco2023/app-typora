@@ -61,6 +61,16 @@ const api = {
   exportPdf: (options) => ipcRenderer.invoke("export:pdf", options),
   showEditContextMenu: () => ipcRenderer.invoke("menu:edit-context"),
 
+  rightBrowser: {
+    create: (tabId, url) => ipcRenderer.invoke("rightbrowser:create", { tabId, url }),
+    show: (tabId, bounds) => ipcRenderer.invoke("rightbrowser:show", { tabId, bounds }),
+    hide: (tabId) => ipcRenderer.invoke("rightbrowser:hide", { tabId }),
+    navigate: (tabId, url) => ipcRenderer.invoke("rightbrowser:navigate", { tabId, url }),
+    action: (tabId, action) => ipcRenderer.invoke("rightbrowser:action", { tabId, action }),
+    state: (tabId) => ipcRenderer.invoke("rightbrowser:state", { tabId }),
+    close: (tabId) => ipcRenderer.invoke("rightbrowser:close", { tabId }),
+  },
+
   onCommand: (callback) => {
     const listener = (_event, message) => callback(message);
     ipcRenderer.on("app:command", listener);
@@ -90,6 +100,11 @@ const api = {
     const listener = (_event, request) => callback(request);
     ipcRenderer.on("app:save-request", listener);
     return () => ipcRenderer.removeListener("app:save-request", listener);
+  },
+  onRightBrowserEvent: (callback) => {
+    const listener = (_event, message) => callback(message);
+    ipcRenderer.on("rightbrowser:event", listener);
+    return () => ipcRenderer.removeListener("rightbrowser:event", listener);
   },
   respondSaveRequest: (id, ok) => ipcRenderer.send("app:save-response", { id, ok }),
 };
