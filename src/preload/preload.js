@@ -26,6 +26,7 @@ const api = {
 
   openFileDialog: () => ipcRenderer.invoke("dialog:open-file"),
   openFolderDialog: () => ipcRenderer.invoke("dialog:open-folder"),
+  openProjectDialog: () => ipcRenderer.invoke("dialog:open-project"),
   saveFileDialog: (options) => ipcRenderer.invoke("dialog:save-file", options),
   pickImage: () => ipcRenderer.invoke("dialog:pick-image"),
 
@@ -37,6 +38,8 @@ const api = {
   newWindow: (filePath) => ipcRenderer.invoke("window:new", filePath ? { file: filePath } : {}),
 
   readDir: (dirPath) => ipcRenderer.invoke("fs:read-dir", dirPath),
+  readProjectDir: (dirPath) => ipcRenderer.invoke("fs:read-project-dir", dirPath),
+  pathKind: (targetPath) => ipcRenderer.invoke("fs:path-kind", targetPath),
   createFile: (parent, name, content) =>
     ipcRenderer.invoke("fs:create-file", { parent, name, content }),
   createFolder: (parent, name) => ipcRenderer.invoke("fs:create-folder", { parent, name }),

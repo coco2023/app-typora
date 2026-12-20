@@ -7,7 +7,7 @@
   const DEFAULT_WIDTH = 420;
   const MIN_WIDTH = 300;
   const MAX_WIDTH = 720;
-  const FEATURES = { project: false, web: false };
+  const FEATURES = { project: true, web: false };
 
   const MARKDOWN_EXT = new Set(["md", "markdown", "mdown", "mkd", "mdwn"]);
   const SHEET_EXT = new Set(["xls", "xlsx", "csv"]);
@@ -65,6 +65,10 @@
     code: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/></svg>',
     folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
     globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>',
+    collapse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7"/><path d="M12 5l7 7-7 7"/></svg>',
+    tree: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v5H4z"/><path d="M14 3h6v5h-6z"/><path d="M14 16h6v5h-6z"/><path d="M7 10v9h7"/><path d="M7 14h7"/></svg>',
   };
 
   function el(tag, className, text) {
@@ -103,6 +107,10 @@
 
   function samePath(a, b) {
     return String(a || "").replace(/\//g, "\\").toLowerCase() === String(b || "").replace(/\//g, "\\").toLowerCase();
+  }
+
+  function treeKey(filePath) {
+    return String(filePath || "").replace(/\//g, "\\").toLowerCase();
   }
 
   function pathToDocUrl(folderPath) {
@@ -316,7 +324,15 @@
       if (tab.type === "web") destroyWebTab(tab);
       try { tab.disposeView?.(); } catch {}
       tab.disposeView = null;
-      if (tab.type === "project") projectTab = null;
+      if (tab.type === "project") {
+        if (tab.detail) {
+          tab.detail.closed = true;
+          tab.detail.token++;
+          try { tab.detail.disposeView?.(); } catch {}
+          tab.detail.disposeView = null;
+        }
+        if (projectTab === tab) projectTab = null;
+      }
     }
 
     function closeTab(id) {
@@ -542,6 +558,312 @@
       return tab;
     }
 
+    function projectEmptyState(detail) {
+      const message = el("div", "rd-message");
+      message.append(
+        el("strong", null, "从右侧选择文件"),
+        el("span", null, "点击右侧项目树中的文件，将在这里以只读方式显示。")
+      );
+      detail.replaceChildren(message);
+    }
+
+    function projectRowIcon(entry) {
+      if (entry.isDirectory) return ICON.folder;
+      return classifyFile(entry.path).kind === "code" ? ICON.code : ICON.file;
+    }
+
+    function projectTreeNode(entry, depth, tab) {
+      const node = el("div", "rd-tree-node");
+      node.dataset.path = entry.path;
+      node.dataset.dir = String(entry.isDirectory);
+      node.dataset.depth = String(depth);
+      const row = el("div", "rd-tree-row");
+      row.style.paddingLeft = 8 + depth * 14 + "px";
+      row.title = entry.path;
+      row.setAttribute("role", "treeitem");
+      const twisty = entry.isDirectory ? el("button", "rd-tree-twisty") : el("span", "rd-tree-twisty empty");
+      if (entry.isDirectory) {
+        twisty.type = "button";
+        twisty.setAttribute("aria-label", "展开或折叠文件夹");
+        twisty.innerHTML = ICON.chevron;
+      }
+      const icon = el("span", "rd-tree-icon");
+      icon.innerHTML = projectRowIcon(entry);
+      const label = el("span", "rd-tree-label", entry.name);
+      row.append(twisty, icon, label);
+      node.append(row);
+      if (entry.isDirectory) {
+        const children = el("div", "rd-tree-children");
+        children.hidden = true;
+        node.append(children);
+        row.addEventListener("click", () => toggleProjectDir(tab, node));
+      } else {
+        row.addEventListener("click", () => openProjectFile(tab, entry.path));
+      }
+      return node;
+    }
+
+    function projectBody(tab) {
+      return tab.projectBody || tab.panel.querySelector(".rd-project");
+    }
+
+    function updateProjectSelection(tab) {
+      if (!tab.tree) return;
+      for (const node of tab.tree.querySelectorAll(".rd-tree-node")) {
+        if (node.dataset.dir !== "false") continue;
+        node.classList.toggle("active", samePath(node.dataset.path, tab.selectedPath));
+      }
+    }
+
+    function openProjectFile(tab, filePath) {
+      if (!tab.detail || tab.closed) return;
+      const detail = tab.detail;
+      detail.closed = true;
+      detail.token++;
+      try { detail.disposeView?.(); } catch {}
+      detail.disposeView = null;
+      detail.closed = false;
+      detail.path = filePath;
+      detail.kind = null;
+      tab.selectedPath = filePath;
+      updateProjectSelection(tab);
+      loadFileTab(detail);
+    }
+
+    function applyProjectFilter(tab) {
+      if (!tab.tree || !tab.filterInput) return;
+      const query = tab.filterInput.value.trim().toLowerCase();
+      const tree = tab.tree;
+      if (!query) {
+        for (const node of tree.querySelectorAll(".rd-tree-node")) {
+          node.classList.remove("rd-filter-hidden");
+          const key = treeKey(node.dataset.path);
+          const expanded = tab.treeExpanded.has(key);
+          node.classList.toggle("expanded", expanded);
+          const children = node.querySelector(":scope > .rd-tree-children");
+          if (children) children.hidden = !expanded;
+        }
+        if (tab.noMatch) tab.noMatch.hidden = true;
+        return;
+      }
+      const visit = node => {
+        const label = node.querySelector(":scope > .rd-tree-row .rd-tree-label")?.textContent.toLowerCase() || "";
+        const childNodes = Array.from(node.querySelectorAll(":scope > .rd-tree-children > .rd-tree-node"));
+        let childMatch = false;
+        for (const child of childNodes) {
+          if (visit(child)) childMatch = true;
+        }
+        const match = label.includes(query) || childMatch;
+        node.classList.toggle("rd-filter-hidden", !match);
+        const children = node.querySelector(":scope > .rd-tree-children");
+        if (children && childMatch) children.hidden = false;
+        return match;
+      };
+      for (const node of tree.querySelectorAll(":scope > .rd-tree-node")) visit(node);
+      const visible = tree.querySelector(".rd-tree-node:not(.rd-filter-hidden)");
+      if (tab.noMatch) tab.noMatch.hidden = !!visible;
+    }
+
+    async function toggleProjectDir(tab, node) {
+      if (tab.closed) return;
+      const key = treeKey(node.dataset.path);
+      const children = node.querySelector(":scope > .rd-tree-children");
+      if (!children) return;
+      const expanded = tab.treeExpanded.has(key);
+      if (expanded) {
+        tab.treeExpanded.delete(key);
+        node.classList.remove("expanded");
+        children.hidden = true;
+        applyProjectFilter(tab);
+        return;
+      }
+      tab.treeExpanded.add(key);
+      node.classList.add("expanded");
+      children.hidden = false;
+      if (node.dataset.loaded === "true") {
+        applyProjectFilter(tab);
+        return;
+      }
+      node.dataset.loaded = "true";
+      children.replaceChildren(el("div", "rd-loading", "正在读取…"));
+      try {
+        const entries = await api.readProjectDir(node.dataset.path);
+        if (tab.closed || !node.isConnected) return;
+        children.replaceChildren();
+        if (!entries.length) children.append(el("div", "rd-tree-empty", "空文件夹"));
+        for (const entry of entries) {
+          children.append(projectTreeNode(entry, Number(node.dataset.depth) + 1, tab));
+        }
+        applyProjectFilter(tab);
+      } catch (error) {
+        node.dataset.loaded = "false";
+        children.replaceChildren();
+        children.append(el("div", "rd-tree-empty", error?.message || "无法读取目录"));
+      }
+    }
+
+    async function loadProjectRoot(tab) {
+      if (!tab.tree) return;
+      const token = ++tab.treeToken;
+      tab.tree.replaceChildren(el("div", "rd-loading", "正在读取项目…"));
+      if (tab.noMatch) tab.noMatch.hidden = true;
+      try {
+        const entries = await api.readProjectDir(tab.root);
+        if (token !== tab.treeToken || tab.closed) return;
+        tab.tree.replaceChildren();
+        if (!entries.length) {
+          tab.tree.append(el("div", "rd-tree-empty", "项目为空"));
+        } else {
+          tab.tree.append(el("div", "rd-tree-all", "全部文件"));
+          for (const entry of entries) tab.tree.append(projectTreeNode(entry, 0, tab));
+        }
+        applyProjectFilter(tab);
+        updateProjectSelection(tab);
+      } catch (error) {
+        if (token !== tab.treeToken || tab.closed) return;
+        tab.tree.replaceChildren(el("div", "rd-tree-empty", error?.message || "无法读取项目"));
+      }
+    }
+
+    function initializeProjectTab(tab) {
+      const body = el("div", "rd-project");
+      const detail = el("div", "rd-project-detail");
+      const splitter = el("div", "rd-project-splitter");
+      splitter.setAttribute("role", "separator");
+      splitter.setAttribute("aria-orientation", "vertical");
+      splitter.title = "左右拖动调整文件树宽度";
+      const treePane = el("div", "rd-project-tree-pane");
+      const head = el("div", "rd-tree-head");
+      const rootLabel = el("span", "rd-tree-root", tab.title);
+      rootLabel.title = tab.root;
+      const actions = el("div", "rd-tree-actions");
+      const refresh = el("button", "rd-tree-btn");
+      refresh.type = "button";
+      refresh.title = "刷新项目树";
+      refresh.setAttribute("aria-label", "刷新项目树");
+      refresh.innerHTML = ICON.refresh;
+      const collapse = el("button", "rd-tree-btn");
+      collapse.type = "button";
+      collapse.title = "收起文件树";
+      collapse.setAttribute("aria-label", "收起文件树");
+      collapse.innerHTML = ICON.collapse;
+      actions.append(refresh, collapse);
+      head.append(rootLabel, actions);
+      const filter = el("input", "rd-tree-filter");
+      filter.type = "search";
+      filter.placeholder = "Filter files...";
+      filter.setAttribute("aria-label", "过滤文件");
+      const treeScroll = el("div", "rd-tree-scroll");
+      const tree = el("div", "rd-project-tree");
+      tree.setAttribute("role", "tree");
+      tree.setAttribute("aria-label", "项目文件树");
+      const noMatch = el("div", "rd-tree-empty", "没有匹配的文件");
+      noMatch.hidden = true;
+      treeScroll.append(tree, noMatch);
+      treePane.append(head, filter, treeScroll);
+      const reopen = el("button", "rd-tree-reopen");
+      reopen.type = "button";
+      reopen.title = "显示文件树";
+      reopen.innerHTML = ICON.tree + "<span>文件树</span>";
+      body.append(detail, splitter, treePane, reopen);
+      tab.panel.replaceChildren(body);
+      tab.projectBody = body;
+      tab.detail = { panel: detail, path: null, token: 0, closed: false, kind: null, disposeView: null };
+      tab.tree = tree;
+      tab.filterInput = filter;
+      tab.noMatch = noMatch;
+      tab.treePane = treePane;
+      tab.treeExpanded = new Set();
+      tab.treeToken = 0;
+      tab.rootLabel = rootLabel;
+      projectEmptyState(detail);
+      filter.addEventListener("input", () => applyProjectFilter(tab));
+      refresh.addEventListener("click", () => {
+        tab.treeExpanded.clear();
+        loadProjectRoot(tab);
+      });
+      collapse.addEventListener("click", () => body.classList.add("tree-collapsed"));
+      reopen.addEventListener("click", () => body.classList.remove("tree-collapsed"));
+      splitter.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        splitter.setPointerCapture(event.pointerId);
+        document.body.style.setProperty("--drag-cursor", getComputedStyle(splitter).cursor);
+        document.body.classList.add("resizing");
+      });
+      splitter.addEventListener("pointermove", event => {
+        if (!splitter.hasPointerCapture(event.pointerId)) return;
+        const rect = body.getBoundingClientRect();
+        const width = Math.max(170, Math.min(rect.width * 0.68, rect.right - event.clientX));
+        treePane.style.width = width + "px";
+      });
+      splitter.addEventListener("lostpointercapture", () => document.body.classList.remove("resizing"));
+      loadProjectRoot(tab);
+    }
+
+    function resetProjectTab(tab, folder) {
+      tab.root = folder;
+      tab.title = baseName(folder);
+      tab.path = folder;
+      tab.selectedPath = null;
+      tab.treeExpanded?.clear();
+      tab.treeToken = (tab.treeToken || 0) + 1;
+      if (tab.rootLabel) {
+        tab.rootLabel.textContent = tab.title;
+        tab.rootLabel.title = folder;
+      }
+      if (tab.filterInput) tab.filterInput.value = "";
+      if (tab.detail) {
+        tab.detail.closed = true;
+        tab.detail.token++;
+        try { tab.detail.disposeView?.(); } catch {}
+        tab.detail.disposeView = null;
+        tab.detail.path = null;
+        tab.detail.kind = null;
+        projectEmptyState(tab.detail.panel);
+      }
+      tab.projectBody?.classList.remove("tree-collapsed");
+      loadProjectRoot(tab);
+      renderTabs();
+    }
+
+    function openProject(folder) {
+      if (!folder) return null;
+      setVisible(true);
+      if (projectTab && !projectTab.closed && tabs.includes(projectTab)) {
+        resetProjectTab(projectTab, folder);
+        activateTab(projectTab.id);
+        return projectTab;
+      }
+      const tab = addTab({
+        type: "project",
+        root: folder,
+        title: baseName(folder),
+        path: folder,
+        selectedPath: null,
+      });
+      projectTab = tab;
+      initializeProjectTab(tab);
+      return tab;
+    }
+
+    function openLocalTarget(localPath) {
+      api.pathKind(localPath).then(info => {
+        if (info && info.isDirectory) openProject(localPath);
+        else openFile(localPath);
+      }).catch(error => {
+        openFile(localPath);
+      });
+    }
+
+    async function chooseAndOpenProject() {
+      try {
+        const folder = await api.openProjectDialog();
+        if (folder) openProject(folder);
+      } catch (error) {
+        showToast("打开项目失败：" + (error?.message || error), "error", 4000);
+      }
+    }
+
     function openHref(href, { basePath = null } = {}) {
       if (!href) return false;
       if (href.startsWith("#")) return false;
@@ -556,7 +878,7 @@
       }
       const localPath = resolveLocalPath(href, basePath);
       if (localPath) {
-        openFile(localPath);
+        openLocalTarget(localPath);
         return true;
       }
       showToast("无法解析链接：" + href, "error", 4000);
@@ -598,6 +920,8 @@
       for (const tab of tabs) {
         if (tab.type === "file" && tab.kind === "markdown" && !tab.closed) {
           loadFileTab(tab);
+        } else if (tab.type === "project" && tab.detail?.kind === "markdown" && tab.detail.path && !tab.closed) {
+          loadFileTab(tab.detail);
         }
       }
     }
@@ -606,13 +930,6 @@
     function hideWebViews() {}
     function destroyWebTab() {}
     function openWeb() { return false; }
-    function chooseAndOpenProject() {}
-
-    // Feature implementations are installed by later versions. The base dock
-    // keeps the Start page and single-file tabs usable on their own.
-    let projectHelpers = null;
-    let webHelpers = null;
-    function openProject() { return false; }
 
     function onStartAction(action) {
       if (action === "file") chooseAndOpenFile();
@@ -688,16 +1005,6 @@
       getTabs: () => tabs.map(tab => ({ id: tab.id, type: tab.type, title: tab.title, path: tab.path || null, url: tab.url || null })),
       getDisposed: () => disposed,
       destroy: originalDispose,
-      __setProjectHelpers: helpers => {
-        projectHelpers = helpers;
-        FEATURES.project = !!helpers;
-        updateFeatureUi();
-      },
-      __setWebHelpers: helpers => {
-        webHelpers = helpers;
-        FEATURES.web = !!helpers;
-        updateFeatureUi();
-      },
       __classifyFile: classifyFile,
     };
   }

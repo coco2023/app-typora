@@ -3683,6 +3683,7 @@ graph TD
           setVisible: (visible) => rightDock?.setVisible(visible),
           isVisible: () => !!rightDock?.isVisible(),
           openFile: (filePath) => rightDock?.openFile(filePath),
+          openProject: (folder) => rightDock?.openProject(folder),
           openHref: (href, basePath) => rightDock?.openHref(href, { basePath }),
           closeTab: (id) => rightDock?.closeTab(id),
           getTabs: () => rightDock?.getTabs() || [],

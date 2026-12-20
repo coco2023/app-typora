@@ -2379,6 +2379,304 @@ body.resizing #rightdock-grip::after {
   font-size: 12.5px;
 }
 
+/* Right dock project tree */
+.rd-project {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--bg-panel);
+}
+
+.rd-project-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+}
+
+.rd-project-splitter {
+  flex: 0 0 5px;
+  width: 5px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+}
+
+.rd-project-splitter::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1px;
+  width: 1px;
+  background: var(--border);
+  transition: background .12s ease;
+}
+
+.rd-project-splitter:hover::after,
+body.resizing .rd-project-splitter::after {
+  background: var(--accent);
+  width: 2px;
+}
+
+.rd-project-tree-pane {
+  flex: 0 0 auto;
+  width: 250px;
+  min-width: 0;
+  max-width: 68%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+}
+
+.rd-project.tree-collapsed .rd-project-tree-pane,
+.rd-project.tree-collapsed .rd-project-splitter {
+  display: none;
+}
+
+.rd-tree-reopen {
+  display: none;
+  position: absolute;
+  top: 54px;
+  right: 8px;
+  z-index: 4;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  box-shadow: var(--shadow-sm);
+}
+
+.rd-tree-reopen:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.rd-tree-reopen svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rd-project.tree-collapsed .rd-tree-reopen {
+  display: inline-flex;
+}
+
+.rd-tree-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 9px 7px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rd-tree-root {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.rd-tree-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 3px;
+}
+
+.rd-tree-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.rd-tree-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.rd-tree-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rd-tree-filter {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 9px 10px 7px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
+.rd-tree-filter:focus {
+  border-color: var(--accent);
+}
+
+.rd-tree-filter::placeholder {
+  color: var(--text-muted);
+}
+
+.rd-tree-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 4px 16px;
+}
+
+.rd-project-tree {
+  min-width: max-content;
+}
+
+.rd-tree-all {
+  padding: 4px 8px 6px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.rd-tree-node {
+  line-height: 1.4;
+}
+
+.rd-tree-row {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 8px;
+  border-radius: 5px;
+  cursor: default;
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rd-tree-row:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.rd-tree-node.active > .rd-tree-row {
+  background: var(--bg-active);
+  color: var(--text-primary);
+}
+
+.rd-tree-twisty {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.rd-tree-twisty.empty {
+  visibility: hidden;
+}
+
+.rd-tree-twisty svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .12s ease;
+}
+
+.rd-tree-node.expanded > .rd-tree-row .rd-tree-twisty svg {
+  transform: rotate(90deg);
+}
+
+.rd-tree-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  display: inline-flex;
+}
+
+.rd-tree-icon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rd-tree-node[data-dir="true"] > .rd-tree-row .rd-tree-icon {
+  color: #d5a021;
+}
+
+.rd-tree-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rd-tree-children[hidden] {
+  display: none;
+}
+
+.rd-tree-empty {
+  padding: 12px 10px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.rd-filter-hidden {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rd-tab,
   .rd-start-card,

@@ -1060,6 +1060,44 @@ function registerIpc() {
       });
   });
 
+  ipcMain.handle("fs:read-project-dir", async (_event, dirPath) => {
+    const resolved = path.resolve(String(dirPath || ""));
+    const entries = await fsp.readdir(resolved, { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.name !== ".git" && entry.name !== "node_modules")
+      .map((entry) => {
+        const fullPath = path.join(resolved, entry.name);
+        return {
+          name: entry.name,
+          path: fullPath,
+          isDirectory: entry.isDirectory(),
+        };
+      })
+      .sort((a, b) => {
+        if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
+        return a.name.localeCompare(b.name, "zh-CN", { numeric: true, sensitivity: "base" });
+      });
+  });
+
+  ipcMain.handle("fs:path-kind", async (_event, targetPath) => {
+    const resolved = path.resolve(String(targetPath || ""));
+    try {
+      const stat = await fsp.stat(resolved);
+      return { exists: true, isFile: stat.isFile(), isDirectory: stat.isDirectory() };
+    } catch {
+      return { exists: false, isFile: false, isDirectory: false };
+    }
+  });
+
+  ipcMain.handle("dialog:open-project", async (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    const result = await dialog.showOpenDialog(window, {
+      title: "打开项目文件夹",
+      properties: ["openDirectory"],
+    });
+    return result.canceled ? null : result.filePaths[0];
+  });
+
   ipcMain.handle("fs:create-file", async (_event, payload = {}) => {
     const parent = path.resolve(String(payload.parent || ""));
     const name = validateEntryName(payload.name);

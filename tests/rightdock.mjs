@@ -82,7 +82,7 @@ try {
   assert.equal(await page.locator("#rightdock").isVisible(), true);
   assert.equal(await page.locator(".rd-tab").count(), 0);
   assert.equal(await page.locator('#rightdock-start [data-rd-action="file"]').isEnabled(), true);
-  assert.equal(await page.locator('#rightdock-start [data-rd-action="project"]').isDisabled(), true);
+  assert.equal(await page.locator('#rightdock-start [data-rd-action="project"]').isEnabled(), true);
   assert.equal(await page.locator('#rightdock-start [data-rd-action="browser"]').isDisabled(), true);
 
   const before = await page.evaluate(() => window.__appTest.getState());
