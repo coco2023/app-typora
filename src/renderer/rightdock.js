@@ -281,6 +281,15 @@
         });
         item.append(icon, title, close);
         item.addEventListener("click", () => activateTab(tab.id));
+        item.addEventListener("mousedown", event => {
+          if (event.button === 1) event.preventDefault(); // Disable Windows auto-scroll.
+        });
+        item.addEventListener("auxclick", event => {
+          if (event.button !== 1) return;
+          event.preventDefault();
+          event.stopPropagation();
+          closeTab(tab.id);
+        });
         item.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();

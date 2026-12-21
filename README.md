@@ -1,4 +1,4 @@
-# App Typora · v0.6.9
+# App Typora · v0.6.10
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
@@ -54,7 +54,7 @@ GitHub：[coco2023/app-typora](https://github.com/coco2023/app-typora)
 右侧浏览区默认隐藏，可通过顶栏按钮、视图菜单或 `Ctrl+Shift+B` 展开；它与左侧工作区和主编辑区互相独立。宽度可拖动调整并记住。
 
 - 将鼠标移到主编辑区或右侧阅读区后按 `Ctrl+F`，右上角共用的搜索栏会显示当前查找范围。移动鼠标不会改变已打开的查找范围，再按一次 `Ctrl+F` 可重新定位。右侧搜索当前标签中的网页、文档或项目中打开的文件，支持跨 PDF 文本页和工作表查找。按 Enter / Shift+Enter 切换结果，Esc 关闭。右侧只读，不支持替换或图片文字识别。
-- 首次展开时显示 Start 默认页，可打开文件；「+」也可新建标签。关闭所有内容标签后回到 Start。
+- 首次展开时显示 Start 默认页，可打开文件；「+」也可新建标签。在标签上按下鼠标中键（滚轮）或点击「×」即可关闭该标签。关闭后台标签时保留当前页，关闭最后一个标签后回到 Start。
 - 标签页不会在重启后恢复。右侧内容全部只读，不改变主编辑区文档、未保存状态和编辑权。
 - 单文件标签支持任意路径文件，不要求属于某个项目树；重复打开同一文件会激活已有标签。
 - 支持 Markdown 渲染、代码语法高亮与行号、图片预览，以及现有 PDF、DOCX、XLSX、XLS、CSV 查看器。代码包括 Java、HTML、JavaScript、TypeScript、CSS、Python、Go、Rust、C/C++ 等常见开发文件。
@@ -114,7 +114,7 @@ TXT 与 Markdown 共用 Vditor 的「即时」「源码」「分屏」三个按�
 
 ### 直接使用打包版
 
-从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.6.9/`；无需安装，也无需额外的 Node.js 环境。
+从 [GitHub Releases](https://github.com/coco2023/app-typora/releases) 下载最新 Windows x64 便携包，完整解压后运行 `AppTypora-win32-x64/current/AppTypora.exe` 即可。源码工作区的打包产物位于 `data/app-typora/release/v0.6.10/`；无需安装，也无需额外的 Node.js 环境。
 
 - 系统：Windows 10/11 x64
 - 首次启动会显示一篇欢迎示例；保存后即可正常编辑磁盘上的 Markdown。
@@ -142,7 +142,7 @@ node node_modules/electron/install.js
 pnpm package
 ```
 
-从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.6.9/`：
+从项目目录向上两级，在该目录下生成 `data/app-typora/release/v0.6.10/`：
 
 - `AppTypora-win32-x64/current/AppTypora.exe`
 - `App-Typora-<版本>-win-x64.zip`

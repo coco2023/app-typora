@@ -86,6 +86,7 @@ try {
   assert.equal(await page.locator('#rightdock-start [data-rd-action="project"]').isEnabled(), true);
   assert.equal(await page.locator('#rightdock-start [data-rd-action="browser"]').isEnabled(), true);
 
+  await page.waitForFunction(path => window.__appTest.getState().currentFilePath === path, starter);
   const before = await page.evaluate(() => window.__appTest.getState());
 
   // Markdown renders read-only with local images resolved.
@@ -193,15 +194,27 @@ try {
   await page.click("#btn-rightdock");
   assert.equal(await page.locator("#rightdock").isVisible(), true);
   assert.equal(await page.locator(".rd-tab").count(), 5);
-  while (await page.locator(".rd-tab-close").count()) {
+  const beforeMiddleClick = await page.evaluate(() => window.__appTest.getState());
+  assert.equal(beforeMiddleClick.markdown, before.markdown);
+  assert.equal(beforeMiddleClick.dirty, false, "main document should be clean before middle click");
+  const activeId = await page.locator(".rd-tab.active").getAttribute("data-tab-id");
+  const background = page.locator(".rd-tab:not(.active) .rd-tab-title").first();
+  await background.click({ button: "right" });
+  assert.equal(await page.locator(".rd-tab").count(), 5);
+  await background.click({ button: "middle" });
+  assert.equal(await page.locator(".rd-tab").count(), 4);
+  assert.equal(await page.locator(".rd-tab.active").getAttribute("data-tab-id"), activeId);
+  while (await page.locator(".rd-tab-close").count() > 1) {
     await page.locator(".rd-tab-close").first().click();
   }
+  await page.locator(".rd-tab.active").click({ button: "middle" });
   await page.locator("#rightdock-start").waitFor();
   assert.equal(await page.locator(".rd-tab").count(), 0);
   assert.equal(await page.locator("#rightdock-start").isVisible(), true);
 
   const after = await page.evaluate(() => window.__appTest.getState());
   assert.equal(after.currentFilePath, before.currentFilePath, "right dock must not change the main editor document");
+  assert.equal(after.markdown, before.markdown);
   assert.equal(after.dirty, false, "right dock must not dirty the main document");
   assert.deepEqual(errors, []);
   console.log("RIGHT DOCK FILE TESTS PASSED");

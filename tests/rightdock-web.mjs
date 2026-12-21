@@ -144,7 +144,7 @@ try {
   assert.equal(await page.locator(".rd-tab").count(), 2);
   assert.equal(await page.locator(".rd-tab.active .rd-tab-title").innerText(), "新标签页");
   assert.equal(await embeddedStart.locator("[data-rd-action]:visible").count(), 3);
-  await page.locator(".rd-tab.active .rd-tab-close").click();
+  await page.locator(".rd-tab.active .rd-tab-title").click({ button: "middle" });
   await waitBrowser(items => items.length === 1 && items[0].tabId === originalId && items[0].attached && items[0].url === base);
 
   // Address navigation, back and forward.
