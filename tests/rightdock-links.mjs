@@ -30,6 +30,28 @@ fs.writeFileSync(linker, [
   "",
   "[网页](https://example.com)",
   "",
+  "[跳转中文](#支付说明)",
+  "",
+  "[跳转英文](#api-guide)",
+  "",
+  "[重复标题](#支付说明-1)",
+  "",
+  "[编码空格](#支付%20流程)",
+  "",
+  "正文\n\n".repeat(45),
+  "## 支付说明",
+  "",
+  "内容\n\n".repeat(35),
+  "## API Guide",
+  "",
+  "内容\n\n".repeat(35),
+  "## 支付说明",
+  "",
+  "内容\n\n".repeat(35),
+  "## 支付 流程",
+  "",
+  "结尾\n\n".repeat(25),
+  "",
 ].join("\n"), "utf8");
 
 const packagedExe = process.env.APPTYPORA_TEST_EXE;
@@ -55,6 +77,20 @@ try {
   const activeTitle = () => page.locator(".rd-tab.active .rd-tab-title").innerText();
   const link = label => page.locator('#editor .vditor-ir__node[data-type="a"]', { hasText: label }).first();
   const rightVisible = () => page.locator("#rightdock").isVisible();
+
+  const expectHeading = (mode, index) => page.waitForFunction(([mode, index]) => {
+    const rect = document.querySelectorAll("#editor ." + mode + " h2")[index]?.getBoundingClientRect();
+    const pane = document.querySelector("#editor ." + mode).getBoundingClientRect();
+    return rect && rect.top >= pane.top - 1 && rect.bottom <= pane.bottom + 1;
+  }, [mode, index], { timeout: 2500 });
+  await link("跳转中文").click();
+  await expectHeading("vditor-ir", 0);
+  await link("跳转英文").click({ modifiers: ["Control"] });
+  await expectHeading("vditor-ir", 1);
+  await link("重复标题").click();
+  await expectHeading("vditor-ir", 2);
+  await link("编码空格").click();
+  await expectHeading("vditor-ir", 3);
 
   // The right dock starts hidden. Ctrl+click opens the target directly, not Start.
   assert.equal(await rightVisible(), false);
@@ -104,9 +140,23 @@ try {
   await page.locator("#rightdock-panels .rd-panel:not([hidden]) .rd-code-view").waitFor();
   assert.equal(await activeTitle(), "Sample.java");
 
+  const sourceJump = await page.evaluate(() => {
+    const sv = document.querySelector("#editor textarea.vditor-sv");
+    const offset = sv.value.indexOf("#支付说明");
+    sv.setSelectionRange(offset, offset);
+    sv.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true, button: 0 }));
+    return sv.value.slice(sv.selectionStart).startsWith("## 支付说明");
+  });
+  assert.ok(sourceJump);
+
   // Split preview: single click does not navigate; Ctrl+click opens the target.
   await page.evaluate(() => window.__appTest.setMode("split"));
   await page.locator("#editor .vditor-preview").waitFor();
+  await page.locator(".vditor-preview a", { hasText: "跳转中文" }).first().click();
+  await expectHeading("vditor-preview", 0);
+  await page.locator(".vditor-preview a", { hasText: "跳转英文" }).first().click({ modifiers: ["Control"] });
+  await expectHeading("vditor-preview", 1);
+  assert.equal(await activeTitle(), "Sample.java");
   const previewLink = page.locator("#editor .vditor-preview a", { hasText: "表格" }).first();
   await previewLink.click();
   await page.waitForTimeout(300);

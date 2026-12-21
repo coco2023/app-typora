@@ -2941,10 +2941,63 @@ graph TD
     return markdownLinkTargetAtPosition(line.textContent || "", position);
   }
 
+  function jumpToFragment(href, pane) {
+    let fragment = href.slice(1);
+    try { fragment = decodeURIComponent(fragment); } catch { /* Literal % in a title. */ }
+    const normalize = text => text.trim().normalize("NFC").toLowerCase();
+    const key = normalize(fragment);
+    const source = pane.matches("textarea.vditor-sv");
+    const scroll = node => node.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    if (!key) {
+      if (source) pane.scrollTop = 0;
+      else scroll(pane.querySelector(".vditor-reset")?.firstElementChild || pane.firstElementChild || pane);
+      return;
+    }
+    if (!source) {
+      const explicit = pane.querySelector("#" + CSS.escape(fragment) + ", a[name=" + CSS.escape(fragment) + "]");
+      if (explicit) return scroll(explicit);
+    }
+
+    // Vditor generates different heading IDs in IR and split preview.
+    const headings = source ? parseHeadings(pane.value) :
+      Array.from(pane.querySelectorAll("h1,h2,h3,h4,h5,h6"), node => {
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll(".vditor-ir__marker, .vditor-anchor").forEach(marker => marker.remove());
+        return { node, text: copy.textContent };
+      });
+    const used = new Set();
+    for (const heading of headings) {
+      const title = normalize(heading.text);
+      const base = title.replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, "").replace(/\s+/g, "-");
+      let slug = base;
+      for (let i = 1; used.has(slug); i++) slug = base + "-" + i;
+      used.add(slug);
+      if (key !== title && key !== slug && key !== title.replace(/\s+/g, "-")) continue;
+      if (!source) return scroll(heading.node);
+      pane.focus();
+      pane.setSelectionRange(heading.start, heading.start);
+      scrollTextareaToPosition(pane, heading.start);
+      updateCursorStatus();
+      return;
+    }
+    showToast("未找到文档内锚点：" + href, "info", 2500);
+  }
+
   function onEditorClick(event) {
     if (event.button !== undefined && event.button !== 0 && event.type === "click") return;
     const modified = event.ctrlKey || event.metaKey || event.altKey;
     const isMiddle = event.type === "auxclick" && event.button === 1;
+    const pane = event.target.closest(".vditor-preview, .vditor-ir, .vditor-wysiwyg");
+    const editingMarker = !modified && event.target.closest(".vditor-ir__marker");
+    if (pane && event.button === 0 && !editingMarker && !event.target.closest(".vditor-panel, .vditor-toolbar")) {
+      const href = linkTargetFromElement(event.target);
+      if (href?.startsWith("#")) {
+        event.preventDefault();
+        event.stopPropagation();
+        jumpToFragment(href, pane);
+        return;
+      }
+    }
     const anchor = event.target.closest ? event.target.closest("a") : null;
     if (!anchor) {
       const irLink = event.target.closest ? event.target.closest('.vditor-ir__node[data-type="a"]') : null;
@@ -2965,7 +3018,8 @@ graph TD
         if (target) {
           event.preventDefault();
           event.stopPropagation();
-          openLink(target);
+          if (target.startsWith("#")) jumpToFragment(target, sourceEditor);
+          else openLink(target);
         }
         return;
       }
