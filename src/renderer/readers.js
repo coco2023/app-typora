@@ -241,6 +241,18 @@ window.prepareReader = async function (kind, bytes, path) {
       if (next) next.disabled = current >= doc.numPages;
     }
 
+    // Search virtual pages without rendering a canvas for every page.
+    const pageText = new Map();
+    content.pdfText = async number => {
+      if (!pageText.has(number)) {
+        const page = await doc.getPage(number);
+        const data = await page.getTextContent();
+        pageText.set(number, data.items.map(item => item.str || "").join(""));
+      }
+      return pageText.get(number);
+    };
+    content.goToPage = goToPage;
+
     function goToPage(number) {
       ensureLayout();
       const target = Math.max(1, Math.min(doc.numPages, Math.round(number) || 1));
@@ -482,10 +494,28 @@ window.prepareReader = async function (kind, bytes, path) {
     function load(r, c) {
       worker.postMessage({ index: select.selectedIndex, row: r, col: c });
     }
+    let request = 0, pending;
+    content.sheetMatches = query => new Promise((resolve, reject) => {
+      pending?.resolve([]);
+      pending = { resolve, reject };
+      worker.postMessage({ request: ++request, query });
+    });
+    content.showCell = hit => {
+      select.selectedIndex = hit.index;
+      load(Math.floor(hit.r / 200) * 200, Math.floor(hit.c / 50) * 50);
+    };
     select.onchange = () => load(0, 0);
     await new Promise((resolve, reject) => {
       worker.onerror = () => reject(new Error("工作表解析失败"));
       worker.onmessage = ({ data }) => {
+        if (data.request) {
+          if (data.request === request && pending) {
+            if (data.error) pending.reject(new Error(data.error));
+            else pending.resolve(data.hits);
+            pending = null;
+          }
+          return;
+        }
         if (data.error) { status.textContent = data.error; reject(new Error(data.error)); return; }
         if (data.names) {
           data.names.forEach(name => select.append(node("option", name)));
@@ -501,17 +531,18 @@ window.prepareReader = async function (kind, bytes, path) {
         data.rows.forEach((cells, i) => {
           const tr = body.insertRow();
           tr.append(node("th", row + i + 1));
-          for (const cell of cells) {
+          for (const [j, cell] of cells.entries()) {
             if (!cell) continue;
             const td = node("td", cell.value);
+            td.dataset.cell = [data.index, row + i, col + j].join("-");
             td.colSpan = cell.width || 1;
             td.rowSpan = cell.height || 1;
             tr.append(td);
           }
         });
         content.replaceChildren(table);
-        content.dispatchEvent(new Event("pagechange"));
         content.scrollTo(0, 0);
+        content.dispatchEvent(new Event("pagechange"));
         prev.disabled = !row;
         next.disabled = row + 200 >= data.height;
         left.hidden = right.hidden = data.width <= 50;

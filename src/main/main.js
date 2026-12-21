@@ -384,6 +384,18 @@ function createRightBrowserEntry(window, info, tabId, initialUrl) {
   const restrictNavigation = (event, url) => {
     if (!isAllowedBrowserUrl(url)) event.preventDefault();
   };
+  view.webContents.on("focus", () => sendRightBrowserEvent(entry, { type: "focus" }));
+  view.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || input.alt || input.shift || !(input.control || input.meta) || input.key.toLowerCase() !== "f") return;
+    event.preventDefault();
+    window.webContents.focus();
+    sendRightBrowserEvent(entry, { type: "find-open" });
+  });
+  view.webContents.on("found-in-page", (_, result) => {
+    if (entry.findId === result.requestId) sendRightBrowserEvent(entry, {
+      type: "find-result", current: result.activeMatchOrdinal, total: result.matches
+    });
+  });
   view.webContents.on("page-title-updated", emitState);
   view.webContents.on("did-start-loading", emitState);
   view.webContents.on("did-stop-loading", emitState);
@@ -1292,6 +1304,18 @@ function registerIpc() {
     if (!isAllowedBrowserUrl(url)) throw new Error("不支持的网页地址");
     entry.view.webContents.loadURL(url).catch(() => {});
     return true;
+  });
+
+  ipcMain.handle("rightbrowser:find", (event, { tabId, text, direction }) => {
+    const entry = getRightBrowserEntry(event, tabId);
+    if (!entry || typeof text !== "string") return;
+    const wc = entry.view.webContents;
+    if (!text) {
+      entry.findId = null;
+      wc.stopFindInPage("clearSelection");
+    } else if (entry.attached) {
+      entry.findId = wc.findInPage(text, { forward: direction !== -1, findNext: !direction });
+    }
   });
 
   ipcMain.handle("rightbrowser:action", (event, payload = {}) => {

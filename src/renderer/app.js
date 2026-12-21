@@ -1869,6 +1869,7 @@ graph TD
       getTheme: () => state.settings.theme,
       showToast,
       resolveLocalPath: resolveLinkPath,
+      closeMainFind: () => closeFindBar({ focusEditor: false }),
       onVisibilityChange: (visible) => {
         els.btnRightDock?.setAttribute("aria-pressed", String(visible));
         els.btnRightDock?.classList.toggle("active", visible);
@@ -2527,6 +2528,7 @@ graph TD
   }
 
   function openFindBar(replace = false) {
+    rightDock?.find.close();
     if (preview || state.readOnly) replace = false;
     state.findOpen = true;
     els.findbar.hidden = false;
@@ -3132,16 +3134,16 @@ graph TD
         }
         break;
       case "find":
-        openFindBar(false);
+        if (!rightDock?.find.open()) openFindBar(false);
         break;
       case "replace":
-        openFindBar(true);
+        if (!rightDock?.find.focused()) openFindBar(true);
         break;
       case "find-next":
-        findNext(1);
+        if (!rightDock?.find.step(1)) findNext(1);
         break;
       case "find-prev":
-        findNext(-1);
+        if (!rightDock?.find.step(-1)) findNext(-1);
         break;
       case "toggle-sidebar":
         toggleSidebar();

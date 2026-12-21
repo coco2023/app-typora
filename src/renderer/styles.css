@@ -2844,3 +2844,10 @@ body.resizing .rd-project-splitter::after {
 }
 #update-link { margin-top: 14px; }
 #update-actions { flex-wrap: wrap; }
+
+/* Apply while Mermaid measures HTML labels, before SVG dimensions are fixed. */
+svg[id^="mermaid"] .node foreignObject > div,
+svg[aria-roledescription^="flowchart"] foreignObject > div:has(.nodeLabel) {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}

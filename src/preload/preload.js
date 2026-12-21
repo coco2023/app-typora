@@ -62,6 +62,7 @@ const api = {
   showEditContextMenu: () => ipcRenderer.invoke("menu:edit-context"),
 
   rightBrowser: {
+    find: (tabId, text, direction) => ipcRenderer.invoke("rightbrowser:find", { tabId, text, direction }),
     create: (tabId, url) => ipcRenderer.invoke("rightbrowser:create", { tabId, url }),
     show: (tabId, bounds) => ipcRenderer.invoke("rightbrowser:show", { tabId, bounds }),
     hide: (tabId) => ipcRenderer.invoke("rightbrowser:hide", { tabId }),

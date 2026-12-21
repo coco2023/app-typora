@@ -310,7 +310,10 @@
       panels.hidden = tabs.length === 0;
     }
 
+    const find = window.createRightFind(root, activeTab, options.closeMainFind);
+
     function activateTab(id) {
+      if (id !== activeId) find.close();
       if (!tabs.some(tab => tab.id === id)) return;
       activeId = id;
       renderTabs();
@@ -330,6 +333,7 @@
 
     function setVisible(next) {
       const target = !!next;
+      if (!target) find.close();
       visible = target;
       root.hidden = !visible;
       onVisibilityChange(visible);
@@ -370,6 +374,7 @@
     function closeTab(id) {
       const index = tabs.findIndex(tab => tab.id === id);
       if (index < 0) return;
+      if (id === activeId) find.close();
       const [tab] = tabs.splice(index, 1);
       disposeTab(tab);
       removePanel(tab);
@@ -551,6 +556,7 @@
     }
 
     async function loadFileTab(tab) {
+      if (tab === activeTab() || tab === activeTab()?.detail) find.close();
       const token = ++tab.token;
       try { tab.disposeView?.(); } catch {}
       tab.disposeView = null;
@@ -833,6 +839,7 @@
     }
 
     function resetProjectTab(tab, folder) {
+      if (tab === activeTab()) find.close();
       tab.root = folder;
       tab.title = baseName(folder);
       tab.path = folder;
@@ -1024,6 +1031,7 @@
       if (!event || !event.tabId) return;
       const tab = tabs.find(item => item.type === "web" && item.id === event.tabId);
       if (!tab || tab.closed) return;
+      if (tab.id === activeId && find.handle(event)) return;
       if (event.type === "state") applyBrowserState(tab, event.state);
       else if (event.type === "error") setWebError(tab, event.message);
       else if (event.type === "new-window") {
@@ -1064,6 +1072,7 @@
     }
 
     function navigateWebTo(tab, raw) {
+      if (tab === activeTab()) find.close();
       const url = normalizeBrowserInput(raw);
       clearWebError(tab);
       tab.url = url === "about:blank" ? "" : url;
@@ -1278,6 +1287,7 @@
 
     const originalDispose = () => {
       disposed = true;
+      find.destroy();
       browserEventOff?.();
       browserEventOff = null;
       window.removeEventListener("resize", resizeHandler);
@@ -1293,6 +1303,7 @@
     return {
       toggle,
       setVisible,
+      find,
       isVisible: () => visible,
       openFile,
       openHref,

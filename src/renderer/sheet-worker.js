@@ -11,6 +11,24 @@ onmessage = ({ data }) => {
       postMessage({ names: book.SheetNames });
       return;
     }
+    if (data.query) {
+      const hits = [];
+      const query = data.query.toLowerCase();
+      book.SheetNames.forEach((name, index) => {
+        const sheet = book.Sheets[name];
+        for (const key of Object.keys(sheet)) {
+          if (key.startsWith("!")) continue;
+          const value = XLSX.utils.format_cell(sheet[key]).toLowerCase();
+          const { r, c } = XLSX.utils.decode_cell(key);
+          let ordinal = 0;
+          for (let i = value.indexOf(query); i >= 0; i = value.indexOf(query, i + query.length))
+            hits.push({ index, r, c, ordinal: ordinal++ });
+        }
+      });
+      hits.sort((a,b) => a.index-b.index || a.r-b.r || a.c-b.c);
+      postMessage({ hits, request: data.request });
+      return;
+    }
     const { index, row, col } = data;
     const sheet = book.Sheets[book.SheetNames[index]];
     const end = sheet["!ref"] ? XLSX.utils.decode_range(sheet["!ref"]).e : { r: -1, c: -1 };
@@ -29,6 +47,6 @@ onmessage = ({ data }) => {
       for (let r = top; r <= bottom; r++) rows[r-row].fill(null, left-col, right-col+1);
       rows[top-row][left-col] = { value: value(s.r,s.c), width: right-left+1, height: bottom-top+1 };
     }
-    postMessage({ row, col, width, height, rows, columns });
-  } catch (error) { postMessage({ error: error.message || "无法打开工作表" }); }
+    postMessage({ index, row, col, width, height, rows, columns });
+  } catch (error) { postMessage({ request: data.request, error: error.message || "无法打开工作表" }); }
 };

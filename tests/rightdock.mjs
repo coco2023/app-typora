@@ -45,6 +45,7 @@ const unknown = path.join(docs, "archive.bin");
 fs.writeFileSync(unknown, Buffer.from([0, 1, 2, 3, 4, 5]));
 const workbook = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["名称", "数量"], ["Alpha", 2]]), "Sheet1");
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([...Array(210).fill([]), ["BeyondPage"]]), "Sheet2");
 const sheet = path.join(docs, "table.xlsx");
 fs.writeFileSync(sheet, XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }));
 
@@ -97,12 +98,30 @@ try {
     const image = document.querySelector("#rightdock-panels .rd-panel:not([hidden]) .rd-markdown img");
     return image && image.complete && image.naturalWidth > 0;
   });
+  await activePanel().locator(".rd-markdown").click();
+  await page.keyboard.press("Control+f");
+  const search = page.locator("#rd-find-input");
+  await search.waitFor({timeout:3000});
+  await search.fill("右侧参考文档");
+  await page.waitForFunction(() => document.querySelector("#rd-find-count").textContent === "1/1");
+  assert.equal(await page.locator("#findbar").isVisible(), false);
+  await page.locator("#editor .vditor-ir .vditor-reset").first().click();
+  await page.keyboard.press("Control+f");
+  await page.locator("#find-input").waitFor({timeout:3000});
+  assert.equal(await search.isVisible(), false);
+  await page.keyboard.press("Escape");
   assert.match(await activePanel().locator(".rd-markdown img").getAttribute("src"), /^doc:\/\/local\//);
 
   // Java code is highlighted and read-only, and reopening activates the same tab.
   await openRightFile(code);
   await activePanel().locator(".rd-code-view").waitFor();
   assert.equal(await activeTitle(), "Sample.java");
+  await activePanel().locator(".rd-code-pre").click();
+  await page.keyboard.press("Control+f");
+  await search.fill("public class Sample");
+  await page.waitForFunction(() => CSS.highlights.get("rd-current")?.size === 1);
+  await search.press("Escape");
+  assert.equal(await search.isVisible(), false);
   assert.match(await activePanel().locator(".rd-code-view").innerText(), /public class Sample/);
   assert.ok(await activePanel().locator(".rd-code-lines").innerText().then(text => text.split("\n").length >= 8));
   assert.ok(await activePanel().locator(".rd-code-pre .hljs-keyword").count() > 0, "Java keywords should be highlighted");
@@ -126,6 +145,33 @@ try {
   await openRightFile(sheet);
   await activePanel().locator(".sheet").waitFor();
   assert.match(await activePanel().locator(".sheet").innerText(), /Alpha/);
+
+  await activePanel().locator(".sheet td").first().click();
+  await page.keyboard.press("Control+f");
+  await search.fill("BeyondPage");
+  await activePanel().getByText("BeyondPage").waitFor();
+  await page.waitForFunction(() => CSS.highlights.get("rd-current")?.size === 1);
+  await search.press("Escape");
+
+  const pdf = await app.evaluate(async ({ BrowserWindow }, pages) => {
+    const win = new BrowserWindow({show:false});
+    const body = Array.from({ length: pages }, (_, index) =>
+      `<h1 style="${index ? "break-before:page;" : ""}">PDF Sample ${index + 1}</h1><p>Body ${index + 1}</p>`).join("");
+    await win.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(`<!doctype html><meta charset="utf-8">${body}`));
+    const result = await win.webContents.printToPDF({});
+    win.destroy();
+    return result.toString("base64");
+  }, 8);
+  const pdfPath = path.join(docs, "search.pdf");
+  fs.writeFileSync(pdfPath, Buffer.from(pdf,"base64"));
+  await openRightFile(pdfPath);
+  await activePanel().locator(".pdf-paper").first().click();
+  await page.keyboard.press("Control+f");
+  await search.fill("PDF Sample 8");
+  await page.waitForFunction(() => CSS.highlights.get("rd-current")?.size === 1);
+  assert.equal(await page.locator("#rd-find-count").innerText(), "1/1");
+  await activePanel().locator('.pdf-paper[data-page-number="8"] canvas').waitFor();
+  await page.locator(".rd-tab.active .rd-tab-close").click();
 
   // Hide/show keeps tabs; closing all returns to Start.
   await page.click("#btn-rightdock");

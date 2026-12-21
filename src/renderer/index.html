@@ -8,6 +8,7 @@
 <link rel="icon" href="../../assets/icon.png">
 <link rel="stylesheet" href="../../vendor/vditor/dist/index.css">
 <link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./rightfind.css">
 </head>
 <body>
 <div id="app">
@@ -173,6 +174,13 @@
           <div id="rightdock-tabs" class="rightdock-tabs" role="tablist" aria-label="右侧浏览区标签"></div>
           <button id="rightdock-add" class="rightdock-add" type="button" title="新建右侧标签" aria-label="新建右侧标签">+</button>
         </div>
+        <div id="rd-find" class="find-row" hidden>
+          <input id="rd-find-input" class="find-input" placeholder="查找右侧内容" aria-label="查找右侧内容" autocomplete="off">
+          <span id="rd-find-count" aria-live="polite"></span>
+          <button class="find-btn" title="上一个 (Shift+Enter)">↑</button>
+          <button class="find-btn" title="下一个 (Enter)">↓</button>
+          <button class="find-btn" title="关闭 (Esc)">×</button>
+        </div>
         <div id="rightdock-body" class="rightdock-body">
           <section id="rightdock-start" class="rightdock-start" aria-label="右侧浏览区开始页">
             <div class="rd-start-brand" aria-hidden="true">
@@ -305,6 +313,7 @@
 <script src="../formats.js"></script>
 <script src="../../vendor/readers/jszip/dist/jszip.min.js"></script>
 <script src="./readers.js"></script>
+<script src="./rightfind.js"></script>
 <script src="./rightdock.js"></script>
 <script src="./updates-ui.js"></script>
 <script src="./app.js"></script>

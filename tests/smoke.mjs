@@ -59,7 +59,7 @@ $$
 
 \`\`\`mermaid
 graph TD
-  A[开始] --> B[结束]
+  A{"用户这次要做什么？<br/>取链基址 https://account.api.example.com/verification"} --> B["沿用账户 · 10011<br/>PUT /v1/accounts/{accountId}/verification"]
 \`\`\`
 
 ## 图片
@@ -143,6 +143,16 @@ try {
   assert.equal(initial.title, "demo.md");
   assert.equal(initial.dirty, false);
   assert.ok(initial.katex > 0, "KaTeX should be rendered");
+  const labels = await page.locator("#editor .vditor-ir__preview svg .node foreignObject").evaluateAll(nodes =>
+    nodes.map(node => {
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node.querySelector(".nodeLabel"));
+      const text = range.getBoundingClientRect();
+      return { label: node.textContent, fits: text.left >= box.left - 1 && text.right <= box.right + 1 &&
+        text.top >= box.top - 1 && text.bottom <= box.bottom + 1 };
+    }));
+  assert.ok(labels.length >= 2 && labels.every(label => label.fits), JSON.stringify(labels));
   assert.ok(initial.mermaid > 0, "Mermaid SVG should be rendered");
   assert.ok(initial.tables >= 1, "table should be rendered");
   assert.ok(initial.taskInputs >= 2, "task list checkboxes should be rendered");
