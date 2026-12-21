@@ -149,7 +149,10 @@ function registerUpdates({ app, ipcMain, getInfo, reviewUnsaved, test, folder = 
             fs.writeFileSync(path.join(root,jobName,"ready"),current,{flag:"wx"});
             require("electron").BrowserWindow.fromWebContents(sender).show();
           }
-          return {...settings(), rollback:process.argv.includes("--update-rolled-back")};
+          const failedJob = process.argv.find(x => /^--update-job=update-[0-9a-f]{32}$/.test(x));
+          return {...settings(), rollback:process.argv.includes("--update-rolled-back"),
+            updateBusy:process.argv.includes("--update-busy"),
+            logFolder:failedJob ? path.join(root,failedJob.split("=")[1]) : ""};
         case "status": return settings();
         case "enable": case "disable":
           prefs.enabled = command === "enable";

@@ -80,15 +80,17 @@ async function native() {
   fs.writeFileSync(source, [
     'using System; using System.IO; using System.Threading;',
     'class Fixture { static void Main(string[] args) {',
+    'if (args.Length == 1 && args[0] == "child") { Thread.Sleep(8000); return; }',
+    'if (args.Length == 3 && args[0] == "lock") { using (File.OpenRead(args[1])) Thread.Sleep(int.Parse(args[2])); return; }',
     'if (args.Length == 0) { Thread.Sleep(5000); return; }',
-    'if (args[0] == "--update-rolled-back") { File.WriteAllText("restored","yes"); return; }',
+    'if (args[0] == "--update-rolled-back") { File.WriteAllText("restored",String.Join(" ",args)); return; }',
     'if (File.Exists("broken")) return;',
     'File.WriteAllText(Path.Combine("..",args[0].Split(\'=\')[1],"ready"), "ok");',
     'Thread.Sleep(500); }}'
   ].join("\n"));
   execFileSync(path.join(process.env.SystemRoot,"Microsoft.NET","Framework64","v4.0.30319","csc.exe"),
     ["/nologo","/target:winexe","/out:"+exe,source]);
-  for (const scenario of ["success","broken","tamper"]) {
+  for (const scenario of ["success","broken","tamper","locked"]) {
     const root=path.join(tmp,scenario),current=path.join(root,"current");
     const id="update-"+crypto.randomUUID().replaceAll("-","");
     const job=path.join(root,id);
@@ -108,6 +110,8 @@ async function native() {
     if (scenario==="tamper") data[0]^=1;
     fs.writeFileSync(path.join(job,"package.zip"),data);
     const parent=spawn(path.join(current,"AppTypora.exe"),[],{cwd:current});
+    const child=scenario==="success" ? spawn(path.join(current,"AppTypora.exe"),["child"],{cwd:root}) : null;
+    const locker=child || scenario==="locked" ? spawn(exe,["lock",path.join(current,"old"),child?"13000":"39000"],{cwd:root}) : null;
     const updater=spawn(path.join(job,"AppUpdater.exe"),[String(parent.pid),version],{cwd:job});
     const [code]=await once(updater,"exit");
     if (code !== (scenario==="success"?0:1)) {
@@ -116,11 +120,27 @@ async function native() {
         if (fs.existsSync(log)) console.error(file+":\n"+fs.readFileSync(log,"utf8"));
       }
     }
+    if (locker) {
+      const trace=fs.readFileSync(path.join(job,"update.log"),"utf8");
+      if (child) assert.ok(trace.includes("AppTypora PID="+child.pid),trace);
+      assert.ok(trace.includes("PID="+locker.pid) && trace.includes("source=") && trace.includes("target="),trace);
+      if (child) assert.equal(child.exitCode,0);
+    }
     assert.equal(code,scenario==="success"?0:1,scenario);
     for(let i=0;i<50 && scenario!=="success" && !fs.existsSync(path.join(current,"restored"));i++) await sleep(100);
     assert.ok(fs.existsSync(path.join(current,scenario==="success"?"success":"restored")));
     assert.ok(fs.existsSync(path.join(scenario==="success"?path.join(root,"backup-"+id):current,"old")));
     assert.equal(fs.readFileSync(path.join(root,"user-note.txt"),"utf8"),"preserved");
+    if (scenario!=="success") {
+      const args=fs.readFileSync(path.join(current,"restored"),"utf8");
+      assert.ok(args.includes("--update-job="+id));
+      assert.equal(args.includes("--update-busy"),scenario==="locked");
+    }
+    if (scenario==="locked") {
+      assert.match(fs.readFileSync(path.join(job,"failure.log"),"utf8"),/Move timed out/);
+      assert.ok(!fs.existsSync(path.join(root,"backup-"+id)));
+      if (locker.exitCode===null) await once(locker,"exit");
+    }
     console.log("Native update "+scenario+": OK");
   }
 }
@@ -129,13 +149,18 @@ async function ui() {
   const executablePath=process.env.APPTYPORA_TEST_EXE;
   const app=await electron.launch({
     executablePath:executablePath||path.resolve("node_modules/electron/dist/electron.exe"),
-    args:executablePath?[]:["."],
+    args:[...(executablePath?[]:["."]),"--update-rolled-back","--update-busy","--update-job=update-"+"a".repeat(32)],
     env:{...process.env,APPTYPORA_TEST:"1",APPTYPORA_USER_DATA:path.join(tmp,"profile")}
   });
   try {
     const page=await app.firstWindow();
     page.setDefaultTimeout(10000);
     await page.waitForFunction(()=>window.checkAppUpdates);
+    await page.waitForSelector("#update-dialog[open]");
+    assert.match(await page.innerText("#update-title"),/更新失败/);
+    assert.match(await page.innerText("#update-detail"),/占用/);
+    assert.ok((await page.innerText("#update-detail")).includes("update-"+"a".repeat(32)));
+    await page.locator("#update-actions button").last().click();
     await app.evaluate((_,release)=>{
       globalThis.fetch=async url=>({ok:true,url,json:async()=>release});
     },fixture);

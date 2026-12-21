@@ -85,12 +85,109 @@ internal static class AppUpdater {
             "archive is missing AppTypora.exe or AppUpdater.exe");
     }
 
+    static void Log(string message) {
+        try { File.AppendAllText(Path.Combine(job,"update.log"), DateTime.Now.ToString("O") + " " + message + Environment.NewLine); }
+        catch { } // Diagnostics must never prevent recovery.
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int MessageBox(IntPtr owner, string text, string title, uint flags);
+
+    static void Alert(string text) {
+        MessageBox(IntPtr.Zero, text + "\n\n日志目录：" + job, "App Typora 更新失败", 0x10);
+    }
+
+    // Restart Manager reports file owners without requesting that they shut down.
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct Owner {
+        public int pid;
+        public System.Runtime.InteropServices.ComTypes.FILETIME start;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=256)] public string name;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=64)] public string service;
+        public uint type, status, session;
+        public int restartable;
+    }
+    [DllImport("rstrtmgr.dll", CharSet=CharSet.Unicode)]
+    static extern int RmStartSession(out uint handle, uint flags, StringBuilder key);
+    [DllImport("rstrtmgr.dll", CharSet=CharSet.Unicode)]
+    static extern int RmRegisterResources(uint handle, uint count, string[] files, uint apps, IntPtr processes, uint services, IntPtr names);
+    [DllImport("rstrtmgr.dll")]
+    static extern int RmGetList(uint handle, out uint needed, ref uint count, [In,Out] Owner[] owners, ref uint reasons);
+    [DllImport("rstrtmgr.dll")]
+    static extern int RmEndSession(uint handle);
+
+    static void FindLocks(string source) {
+        try {
+            var files = new System.Collections.Generic.List<string>();
+            var dirs = new System.Collections.Generic.Stack<string>();
+            dirs.Push(source);
+            while (dirs.Count > 0) {
+                string dir = dirs.Pop();
+                foreach (string sub in Directory.GetDirectories(dir))
+                    if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0) dirs.Push(sub);
+                foreach (string file in Directory.GetFiles(dir)) {
+                    try { using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None)) {} }
+                    catch (IOException) { files.Add(file); }
+                    catch (UnauthorizedAccessException) { files.Add(file); }
+                }
+            }
+            if (files.Count == 0) { Log("No conflicting file handle identified; check directory handles and permissions."); return; }
+            uint handle;
+            int result = RmStartSession(out handle, 0, new StringBuilder(33));
+            if (result != 0) { Log("RmStartSession error=" + result); return; }
+            try {
+                result = RmRegisterResources(handle, (uint)files.Count, files.ToArray(), 0, IntPtr.Zero, 0, IntPtr.Zero);
+                if (result != 0) { Log("RmRegisterResources error=" + result); return; }
+                uint count = 16, needed, reasons = 0;
+                Owner[] owners = new Owner[count];
+                result = RmGetList(handle, out needed, ref count, owners, ref reasons);
+                if (result == 234) {
+                    count = needed;
+                    owners = new Owner[count];
+                    result = RmGetList(handle, out needed, ref count, owners, ref reasons);
+                }
+                Log("Restart Manager result=" + result + " files=" + String.Join(", ", files.ToArray()));
+                if (result == 0) for (int i=0; i<count; i++)
+                    Log("File owner PID=" + owners[i].pid + " name=" + owners[i].name);
+            } finally { RmEndSession(handle); }
+        } catch (Exception e) { Log("Lock diagnostics: " + e.Message); }
+    }
+
     static void Move(string source, string target) {
-        for (int i = 0; ; i++) {
-            try { Directory.Move(source, target); return; }
-            catch (IOException) { if (i >= 24) throw; }
-            catch (UnauthorizedAccessException) { if (i >= 24) throw; }
-            Thread.Sleep(250);
+        string paths = "source=" + source + " target=" + target;
+        Log("Moving " + paths);
+        var timer = Stopwatch.StartNew();
+        int attempt = 0;
+        string previous = "";
+        while (true) {
+            if (source == current) {
+                var active = new StringBuilder();
+                foreach (Process process in Process.GetProcessesByName("AppTypora")) {
+                    using (process) {
+                        try {
+                            if (String.Equals(CanonicalPath(process.MainModule.FileName), CanonicalPath(app), StringComparison.OrdinalIgnoreCase))
+                                active.Append(" AppTypora PID=" + process.Id);
+                        } catch { /* Exited or inaccessible. Directory.Move remains authoritative. */ }
+                    }
+                }
+                if (active.Length > 0) {
+                    if (previous != active.ToString()) Log("Waiting for" + active);
+                    previous = active.ToString();
+                    if (timer.ElapsedMilliseconds >= 30000) throw new TimeoutException("App still running:" + active + " " + paths);
+                    Thread.Sleep(500);
+                    continue;
+                }
+            }
+            try { Directory.Move(source, target); Log("Moved " + paths); return; }
+            catch (Exception e) {
+                int code = e.HResult & 0xffff;
+                if (!(e is IOException || e is UnauthorizedAccessException) ||
+                    (code != 5 && code != 32 && code != 33)) throw;
+                Log("Move blocked code=" + code + " attempt=" + (++attempt) + " " + paths);
+                if (timer.ElapsedMilliseconds >= 30000) throw new IOException("Move timed out: " + paths, e);
+                if (attempt == 1) FindLocks(source);
+            }
+            Thread.Sleep(500);
         }
     }
 
@@ -100,7 +197,7 @@ internal static class AppUpdater {
 
     static int Main(string[] args) {
         if (!Regex.IsMatch(id, @"^update-[0-9a-f]{32}$") || args.Length != 2 || !File.Exists(app)) return 2;
-        bool moved = false, replaced = false;
+        bool extracted = false, moved = false, replaced = false;
         Process next = null;
         try {
             Process parent = null;
@@ -114,7 +211,11 @@ internal static class AppUpdater {
                 using (parent) {
                     Require(IsCurrentAppProcess(parent), "unexpected parent process");
                     File.WriteAllText(Path.Combine(job, "waiting"), "ok");
-                    if (!parent.WaitForExit(90000)) return 3;
+                    if (!parent.WaitForExit(90000)) {
+                        Log("Parent AppTypora PID=" + parent.Id + " source=" + current + " target=" + backup);
+                        Alert("原应用未能退出，更新已取消。请保存文档并退出所有窗口后重试。");
+                        return 3;
+                    }
                 }
             }
         } catch (Exception error) {
@@ -123,6 +224,7 @@ internal static class AppUpdater {
         }
         try {
             Extract(args[1]);
+            extracted = true;
             Move(current, backup);
             moved = true;
             Move(stage, current);
@@ -137,6 +239,10 @@ internal static class AppUpdater {
             }
             throw new TimeoutException("Startup timeout");
         } catch (Exception error) {
+            Log(error.ToString());
+            try { File.WriteAllText(Path.Combine(job,"failure.log"), error.ToString()); } catch {}
+            bool busy = extracted && !replaced &&
+                (error is TimeoutException || error is IOException || error is UnauthorizedAccessException);
             try {
                 if (next != null && !next.HasExited) {
                     // Only the hidden candidate launched above can be terminated here.
@@ -145,11 +251,11 @@ internal static class AppUpdater {
                 }
                 if (replaced) Move(current, Path.Combine(job,"failed"));
                 if (moved) Move(backup, current);
-                Start("--update-rolled-back");
+                Start("--update-rolled-back --update-job=" + id + (busy ? " --update-busy" : ""));
             } catch (Exception recovery) {
-                File.WriteAllText(Path.Combine(job,"recovery.log"), recovery.ToString());
+                try { File.WriteAllText(Path.Combine(job,"recovery.log"), recovery.ToString()); } catch {}
+                Alert("无法自动恢复或启动原版本。请保留安装目录和备份，查看恢复日志。");
             }
-            File.WriteAllText(Path.Combine(job,"failure.log"), error.ToString());
             return 1;
         }
     }

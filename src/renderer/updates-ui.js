@@ -126,7 +126,14 @@ window.initUpdates = function ({ save, dirty, busy, notify, primary = false }) {
   window.checkAppUpdates = checkUpdates;
   api.updateCommand("ready").then(info => {
     status(info);
-    if (info.rollback) notify("更新未完成，已恢复原版本。","error",8000);
+    if (info.rollback) {
+      const reason = info.updateBusy
+        ? "安装目录可能被占用或无法写入。请关闭其他应用窗口和使用安装目录的程序，确认写入权限后重试。"
+        : "请查看更新日志，确认原因后再重试。";
+      show("更新失败","当前仍在使用 v" + info.current + "。" + reason +
+        (info.logFolder ? " 日志目录：" + info.logFolder : ""));
+      button("知道了",close,true);
+    }
     else if (info.installed && info.enabled && primary) setTimeout(() => checkUpdates(false),2500);
   });
 };
