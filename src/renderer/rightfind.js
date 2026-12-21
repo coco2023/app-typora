@@ -1,15 +1,19 @@
 "use strict";
 
 window.createRightFind = function (root, activeTab, closeMainFind) {
-  const bar = root.querySelector("#rd-find");
-  const input = bar.querySelector("input");
-  const count = bar.querySelector("#rd-find-count");
-  const [prev, next, dismiss] = bar.querySelectorAll("button");
+  const bar = document.getElementById("findbar");
+  const input = document.getElementById("find-input");
+  const count = document.getElementById("find-count");
   let right = false, matches = [], index = -1, generation = 0, timer;
   let reader, web, pendingPage;
-  const track = event => { right = root.contains(event.target); };
+  const active = () => !bar.hidden && bar.dataset.scope === "right";
+  const track = event => {
+    if (bar.contains(event.target)) { right = active(); return; }
+    if (root.contains(event.target)) right = true;
+    else if (event.target.closest("#workspace")) right = false;
+  };
+  document.addEventListener("pointermove", track, true);
   document.addEventListener("pointerdown", track, true);
-  document.addEventListener("focusin", track, true);
 
   function clear() {
     generation++;
@@ -23,7 +27,7 @@ window.createRightFind = function (root, activeTab, closeMainFind) {
   }
 
   function close() {
-    if (bar.hidden) return;
+    if (!active()) return;
     clear();
     if (web) window.api.rightBrowser.find(web, "", 0).catch(() => {});
     reader?.removeEventListener("pagechange", pageChanged);
@@ -156,9 +160,13 @@ window.createRightFind = function (root, activeTab, closeMainFind) {
 
   function open() {
     if (!right || root.hidden) return false;
-    closeMainFind();
-    const tab = activeTab();
-    if (bar.hidden) {
+    if (!active()) {
+      closeMainFind();
+      const tab = activeTab();
+      bar.dataset.scope = "right";
+      document.getElementById("find-scope").textContent = "右侧阅读区";
+      document.getElementById("replace-row").hidden = true;
+      input.classList.remove("invalid");
       web = tab?.type === "web" && tab.url && !tab.errorText ? tab.id : null;
       reader = tab?.panel.querySelector(".rd-code-pre, .rd-markdown, .reader-content");
       reader?.addEventListener("pagechange", pageChanged);
@@ -171,40 +179,27 @@ window.createRightFind = function (root, activeTab, closeMainFind) {
   }
 
   function step(direction) {
-    if (!right || root.hidden) return false;
-    if (bar.hidden) return open();
+    if (!active()) return false;
     if (web && input.value) window.api.rightBrowser.find(web, input.value, direction).catch(() => {});
     else select(index + direction);
     return true;
   }
 
   function handle(event) {
-    if (event.type === "focus") right = true;
-    else if (event.type === "find-open") { right = true; open(); }
+    if (event.type === "pointer") right = true;
     else if (event.type === "find-result" && web === event.tabId)
       count.textContent = Math.max(0, event.current) + "/" + event.total;
     else return false;
     return true;
   }
 
-  input.oninput = () => {
+  function refresh() {
     clear();
     timer = setTimeout(search, 100);
-  };
-  bar.onkeydown = event => {
-    if (event.isComposing) return;
-    if (event.key === "Escape") close();
-    else if (event.key === "Enter" && event.target === input) step(event.shiftKey ? -1 : 1);
-    else return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  prev.onclick = () => step(-1);
-  next.onclick = () => step(1);
-  dismiss.onclick = close;
-  return { open, close, step, handle, focused: () => right && !root.hidden, destroy() {
+  }
+  return { open, close, active, step, refresh, handle, focused: () => right && !root.hidden, destroy() {
     close();
     document.removeEventListener("pointerdown", track, true);
-    document.removeEventListener("focusin", track, true);
+    document.removeEventListener("pointermove", track, true);
   } };
 };

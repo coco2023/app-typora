@@ -100,10 +100,10 @@ try {
   assert.equal(await page.locator(".rd-tab").count(), 1, "project tree file click must not create a new tab");
   await page.locator(".rd-project-detail .rd-code-pre").click();
   await page.keyboard.press("Control+f");
-  await page.locator("#rd-find-input").fill("public class App");
-  await page.waitForFunction(() => document.querySelector("#rd-find-count").textContent === "1/1");
+  await page.locator("#find-input").fill("public class App");
+  await page.waitForFunction(() => document.querySelector("#find-count").textContent === "1/1");
   await clickTree(path.join(repo, "src/main/Other.java"));
-  assert.equal(await page.locator("#rd-find").isHidden(), true);
+  assert.equal(await page.locator("#findbar").isHidden(), true);
   await page.waitForFunction(() => {
     const view = document.querySelector(".rd-project-detail .rd-code-view");
     return view && view.innerText.includes("public class Other");

@@ -80,6 +80,25 @@
     </div>
   </header>
 
+  <div id="findbar" class="findbar" hidden>
+    <div class="find-row">
+      <span id="find-scope">主编辑区</span>
+      <input id="find-input" class="find-input" type="text" placeholder="查找" autocomplete="off" spellcheck="false" aria-label="查找">
+      <span id="find-count" aria-live="polite" class="find-count">0/0</span>
+      <button id="find-prev" class="find-btn" type="button" title="上一个 (Shift+Enter)">↑</button>
+      <button id="find-next" class="find-btn" type="button" title="下一个 (Enter)">↓</button>
+      <button id="find-case" class="find-btn toggle" type="button" title="区分大小写" aria-pressed="false">Aa</button>
+      <button id="find-regex" class="find-btn toggle" type="button" title="正则表达式" aria-pressed="false">.*</button>
+      <button id="find-expand" class="find-btn" type="button" title="显示替换栏" aria-pressed="false">替换</button>
+      <button id="find-close" class="find-btn" type="button" title="关闭 (Esc)">×</button>
+    </div>
+    <div id="replace-row" class="find-row replace-row" hidden>
+      <input id="replace-input" class="find-input" type="text" placeholder="替换为" autocomplete="off" spellcheck="false" aria-label="替换为">
+      <button id="replace-one" class="find-action-btn" type="button">替换</button>
+      <button id="replace-all" class="find-action-btn" type="button">全部替换</button>
+    </div>
+  </div>
+
   <div id="shell">
     <aside id="sidebar" aria-label="侧栏">
       <div class="sidebar-tabs" role="tablist">
@@ -147,24 +166,6 @@
         <div id="editor-width-left" class="editor-width-edge" role="separator" aria-label="调整正文左边界" title="左右拖动调整正文宽度，双击恢复默认"></div>
         <div id="editor-width-right" class="editor-width-edge" role="separator" aria-label="调整正文右边界" title="左右拖动调整正文宽度，双击恢复默认"></div>
       </div>
-
-      <div id="findbar" class="findbar" hidden>
-        <div class="find-row">
-          <input id="find-input" class="find-input" type="text" placeholder="查找" autocomplete="off" spellcheck="false" aria-label="查找">
-          <span id="find-count" class="find-count">0/0</span>
-          <button id="find-prev" class="find-btn" type="button" title="上一个 (Shift+Enter)">↑</button>
-          <button id="find-next" class="find-btn" type="button" title="下一个 (Enter)">↓</button>
-          <button id="find-case" class="find-btn toggle" type="button" title="区分大小写" aria-pressed="false">Aa</button>
-          <button id="find-regex" class="find-btn toggle" type="button" title="正则表达式" aria-pressed="false">.*</button>
-          <button id="find-expand" class="find-btn" type="button" title="显示替换栏" aria-pressed="false">替换</button>
-          <button id="find-close" class="find-btn" type="button" title="关闭 (Esc)">×</button>
-        </div>
-        <div id="replace-row" class="find-row replace-row" hidden>
-          <input id="replace-input" class="find-input" type="text" placeholder="替换为" autocomplete="off" spellcheck="false" aria-label="替换为">
-          <button id="replace-one" class="find-action-btn" type="button">替换</button>
-          <button id="replace-all" class="find-action-btn" type="button">全部替换</button>
-        </div>
-      </div>
     </main>
 
     <aside id="rightdock" hidden aria-label="右侧浏览区">
@@ -173,13 +174,6 @@
         <div class="rightdock-tabbar">
           <div id="rightdock-tabs" class="rightdock-tabs" role="tablist" aria-label="右侧浏览区标签"></div>
           <button id="rightdock-add" class="rightdock-add" type="button" title="新建右侧标签" aria-label="新建右侧标签">+</button>
-        </div>
-        <div id="rd-find" class="find-row" hidden>
-          <input id="rd-find-input" class="find-input" placeholder="查找右侧内容" aria-label="查找右侧内容" autocomplete="off">
-          <span id="rd-find-count" aria-live="polite"></span>
-          <button class="find-btn" title="上一个 (Shift+Enter)">↑</button>
-          <button class="find-btn" title="下一个 (Enter)">↓</button>
-          <button class="find-btn" title="关闭 (Esc)">×</button>
         </div>
         <div id="rightdock-body" class="rightdock-body">
           <section id="rightdock-start" class="rightdock-start" aria-label="右侧浏览区开始页">

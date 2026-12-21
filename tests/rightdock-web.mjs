@@ -127,13 +127,15 @@ try {
   await app.evaluate(({webContents}, url) => {
     const web = webContents.getAllWebContents().find(w => w.getURL() === url);
     web.focus();
+    web.sendInputEvent({type:"mouseMove", x:20, y:20});
     web.sendInputEvent({type:"keyDown", keyCode:"F", modifiers:["control"]});
     web.sendInputEvent({type:"keyUp", keyCode:"F", modifiers:["control"]});
   }, base);
-  await page.waitForFunction(() => document.activeElement.id === "rd-find-input");
-  await page.locator("#rd-find-input").fill("Home Page");
-  await page.waitForFunction(() => document.querySelector("#rd-find-count").textContent === "1/1");
-  await page.locator("#rd-find-input").press("Escape");
+  await page.waitForFunction(() => document.activeElement.id === "find-input");
+  assert.equal(await page.locator("#find-scope").innerText(), "右侧阅读区");
+  await page.locator("#find-input").fill("Home Page");
+  await page.waitForFunction(() => document.querySelector("#find-count").textContent === "1/1");
+  await page.locator("#find-input").press("Escape");
 
   // One click opens Start directly and preserves the original web view.
   const originalId = list[0].tabId;

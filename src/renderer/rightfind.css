@@ -1,9 +1,17 @@
-#rd-find {
+#findbar {
+  position: static;
+  align-self: flex-end;
   flex: none;
-  padding: 6px 8px;
-  background: var(--bg-panel);
-  border-bottom: 1px solid var(--border);
+  margin: 4px 12px;
+  width: min(560px, calc(100% - 24px));
 }
-#rd-find-count { font-size: 12px; color: var(--text-secondary); }
+#find-scope {
+  flex: none;
+  width: 5em;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+#findbar[data-scope="right"] :is(#find-case, #find-regex, #find-expand) { display: none; }
 ::highlight(rd-match) { background: #ffe086; color: #201b14; }
 ::highlight(rd-current) { background: #ff9846; color: #201b14; }

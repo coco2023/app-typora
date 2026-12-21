@@ -2529,6 +2529,8 @@ graph TD
 
   function openFindBar(replace = false) {
     rightDock?.find.close();
+    els.findbar.dataset.scope = "main";
+    $("#find-scope").textContent = "主编辑区";
     if (preview || state.readOnly) replace = false;
     state.findOpen = true;
     els.findbar.hidden = false;
@@ -2539,6 +2541,7 @@ graph TD
       els.findInput.value = selected;
     }
     window.requestAnimationFrame(() => {
+      if (!state.findOpen) return;
       const target = replace ? els.replaceInput : els.findInput;
       target.focus();
       if (!replace) els.findInput.select();
@@ -2548,6 +2551,7 @@ graph TD
   }
 
   function closeFindBar({ focusEditor: shouldFocus = true } = {}) {
+    if (rightDock?.find.active()) return rightDock.find.close();
     if (!state.findOpen && els.findbar.hidden) return;
     state.findOpen = false;
     els.findbar.hidden = true;
@@ -2558,6 +2562,7 @@ graph TD
   }
 
   function findNext(direction) {
+    if (rightDock?.find.step(direction)) return;
     if (!state.findOpen) {
       openFindBar(false);
       return;
@@ -3140,10 +3145,10 @@ graph TD
         if (!rightDock?.find.focused()) openFindBar(true);
         break;
       case "find-next":
-        if (!rightDock?.find.step(1)) findNext(1);
+        findNext(1);
         break;
       case "find-prev":
-        if (!rightDock?.find.step(-1)) findNext(-1);
+        findNext(-1);
         break;
       case "toggle-sidebar":
         toggleSidebar();
@@ -3411,6 +3416,7 @@ graph TD
     });
 
     els.findInput.addEventListener("input", () => {
+      if (rightDock?.find.active()) return rightDock.find.refresh();
       window.clearTimeout(findRefreshTimer);
       findRefreshTimer = window.setTimeout(() => recomputeFind({ keepCurrent: false, select: true }), 140);
     });
@@ -3591,7 +3597,7 @@ graph TD
         return;
       }
       if (activeDialog) return;
-      if (state.findOpen) {
+      if (!els.findbar.hidden) {
         closeFindBar();
       }
     });

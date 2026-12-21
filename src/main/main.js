@@ -384,12 +384,20 @@ function createRightBrowserEntry(window, info, tabId, initialUrl) {
   const restrictNavigation = (event, url) => {
     if (!isAllowedBrowserUrl(url)) event.preventDefault();
   };
-  view.webContents.on("focus", () => sendRightBrowserEvent(entry, { type: "focus" }));
+  // Native views receive their own pointer events outside the renderer DOM.
+  let pointerInside = false;
+  view.webContents.on("before-mouse-event", (_, mouse) => {
+    if (mouse.type === "mouseLeave") pointerInside = false;
+    else if (!pointerInside || mouse.type === "mouseDown") {
+      pointerInside = true;
+      sendRightBrowserEvent(entry, { type: "pointer" });
+    }
+  });
   view.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown" || input.alt || input.shift || !(input.control || input.meta) || input.key.toLowerCase() !== "f") return;
     event.preventDefault();
     window.webContents.focus();
-    sendRightBrowserEvent(entry, { type: "find-open" });
+    window.webContents.send("app:command", { command: "find" });
   });
   view.webContents.on("found-in-page", (_, result) => {
     if (entry.findId === result.requestId) sendRightBrowserEvent(entry, {

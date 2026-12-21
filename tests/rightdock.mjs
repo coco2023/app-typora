@@ -98,17 +98,31 @@ try {
     const image = document.querySelector("#rightdock-panels .rd-panel:not([hidden]) .rd-markdown img");
     return image && image.complete && image.naturalWidth > 0;
   });
-  await activePanel().locator(".rd-markdown").click();
+  await activePanel().locator(".rd-markdown").hover();
   await page.keyboard.press("Control+f");
-  const search = page.locator("#rd-find-input");
+  const search = page.locator("#find-input");
   await search.waitFor({timeout:3000});
   await search.fill("右侧参考文档");
-  await page.waitForFunction(() => document.querySelector("#rd-find-count").textContent === "1/1");
-  assert.equal(await page.locator("#findbar").isVisible(), false);
-  await page.locator("#editor .vditor-ir .vditor-reset").first().click();
+  await page.waitForFunction(() => document.querySelector("#find-count").textContent === "1/1");
+  assert.equal(await page.locator("#find-scope").innerText(), "右侧阅读区");
+  const rightBox = await search.boundingBox();
+  await page.locator("#editor .vditor-ir .vditor-reset").first().hover();
   await page.keyboard.press("Control+f");
   await page.locator("#find-input").waitFor({timeout:3000});
-  assert.equal(await search.isVisible(), false);
+  await page.waitForFunction(() => document.querySelector("#find-scope").textContent === "主编辑区");
+  assert.equal(await page.locator("#findbar").count(), 1);
+  const mainBox = await search.boundingBox();
+  assert.equal(mainBox.y, rightBox.y);
+  assert.equal(mainBox.x, rightBox.x);
+  await activePanel().locator(".rd-markdown").hover();
+  await page.keyboard.press("Control+f");
+  await page.waitForFunction(() => document.querySelector("#find-scope").textContent === "右侧阅读区");
+  await page.locator("#editor .vditor-ir .vditor-reset").first().hover();
+  await page.keyboard.press("F3");
+  assert.equal(await page.locator("#find-scope").innerText(), "右侧阅读区");
+  await page.locator("#find-next").click();
+  assert.equal(await page.locator("#find-scope").innerText(), "右侧阅读区");
+  assert.equal(await page.locator("#find-expand").isVisible(), false);
   await page.keyboard.press("Escape");
   assert.match(await activePanel().locator(".rd-markdown img").getAttribute("src"), /^doc:\/\/local\//);
 
@@ -169,7 +183,7 @@ try {
   await page.keyboard.press("Control+f");
   await search.fill("PDF Sample 8");
   await page.waitForFunction(() => CSS.highlights.get("rd-current")?.size === 1);
-  assert.equal(await page.locator("#rd-find-count").innerText(), "1/1");
+  assert.equal(await page.locator("#find-count").innerText(), "1/1");
   await activePanel().locator('.pdf-paper[data-page-number="8"] canvas').waitFor();
   await page.locator(".rd-tab.active .rd-tab-close").click();
 
