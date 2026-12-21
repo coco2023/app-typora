@@ -124,17 +124,15 @@ try {
   assert.equal(list[0].attached, true);
   assert.ok(list[0].bounds && list[0].bounds.width > 100 && list[0].bounds.height > 100, "native view should cover the web surface");
 
-  // The "+" menu must show every entry; the native view is suspended while it is open.
+  // One click opens Start directly and preserves the original web view.
+  const originalId = list[0].tabId;
   await page.click("#rightdock-add");
-  await page.locator("#context-menu").waitFor();
-  assert.deepEqual(
-    await page.locator("#context-menu button").allInnerTexts(),
-    ["新建网页", "打开文件…", "打开项目…"]
-  );
-  await waitBrowser(list => list.length === 1 && list[0].attached === false);
-  await page.keyboard.press("Escape");
-  await page.locator("#context-menu").waitFor({ state: "hidden" });
-  await waitBrowser(list => list.length === 1 && list[0].attached === true);
+  assert.equal(await page.locator("#context-menu").isVisible(), false);
+  assert.equal(await page.locator(".rd-tab").count(), 2);
+  assert.equal(await page.locator(".rd-tab.active .rd-tab-title").innerText(), "新标签页");
+  assert.equal(await embeddedStart.locator("[data-rd-action]:visible").count(), 3);
+  await page.locator(".rd-tab.active .rd-tab-close").click();
+  await waitBrowser(items => items.length === 1 && items[0].tabId === originalId && items[0].attached && items[0].url === base);
 
   // Address navigation, back and forward.
   await page.locator(".rd-web-address").fill(`127.0.0.1:${port}/second`);

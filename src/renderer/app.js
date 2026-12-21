@@ -1868,7 +1868,6 @@ graph TD
     rightDock = window.createRightDock({
       getTheme: () => state.settings.theme,
       showToast,
-      showContextMenu,
       resolveLocalPath: resolveLinkPath,
       onVisibilityChange: (visible) => {
         els.btnRightDock?.setAttribute("aria-pressed", String(visible));

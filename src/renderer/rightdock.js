@@ -201,7 +201,6 @@
 
     const getTheme = options.getTheme || (() => "light");
     const showToast = options.showToast || (() => {});
-    const showContextMenu = options.showContextMenu || (() => {});
     const resolveLocalPath = options.resolveLocalPath || (() => null);
     const onVisibilityChange = options.onVisibilityChange || (() => {});
     const tabs = [];
@@ -926,15 +925,6 @@
       }
     }
 
-    function openNewTabMenu() {
-      const rect = addButton.getBoundingClientRect();
-      const items = [];
-      if (FEATURES.web) items.push({ label: "新建网页", action: () => openWeb("about:blank", { reuse: false, focus: true }) });
-      items.push({ label: "打开文件…", action: chooseAndOpenFile });
-      if (FEATURES.project) items.push({ label: "打开项目…", action: chooseAndOpenProject });
-      showContextMenu(Math.min(rect.left, window.innerWidth - 180), rect.bottom + 2, items);
-    }
-
     function updateHighlightTheme() {
       if (!hljsThemeLink) {
         hljsThemeLink = document.createElement("link");
@@ -1250,7 +1240,7 @@
     for (const card of start.querySelectorAll("[data-rd-action]")) {
       card.addEventListener("click", () => onStartAction(card.dataset.rdAction));
     }
-    addButton.addEventListener("click", openNewTabMenu);
+    addButton.addEventListener("click", () => onStartAction("browser"));
     start.addEventListener("contextmenu", event => {
       if (event.target.closest("button")) return;
       event.preventDefault();
