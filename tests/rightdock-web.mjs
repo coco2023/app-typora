@@ -186,6 +186,21 @@ try {
   assert.equal(state.currentFilePath, starter);
   assert.equal(state.dirty, false);
 
+  // Unsaved changes must cover the native web surface. Cancel restores the same page.
+  await page.locator("#editor .vditor-ir .vditor-reset").first().click();
+  await page.keyboard.type("unsaved");
+  await page.waitForFunction(() => window.__appTest.getState().dirty);
+  await page.evaluate(() => { void window.__appTest.newDocument(); });
+  await page.locator("#modal-root .dialog-modal").waitFor();
+  try {
+    await waitBrowser(list => list.every(item => !item.attached), 2000);
+  } finally {
+    await page.locator('#modal-root [data-value="cancel"]').click();
+    assert.equal(await page.evaluate(() => window.__appTest.getState().dirty), true);
+    await page.evaluate(() => window.__appTest.save());
+  }
+  await waitBrowser(list => list.some(item => item.title === "Home Page" && item.attached));
+
   // A main-document http(s) link routes directly to a web tab.
   await page.evaluate((filePath) => window.__appTest.openFile(filePath), linker);
   await page.waitForFunction(() => window.__appTest.getState().currentFilePath.endsWith("linker.md"));

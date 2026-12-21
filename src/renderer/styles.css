@@ -1209,6 +1209,8 @@ html[data-theme="sepia"] #editor .vditor-reset table th {
   border-color: var(--danger);
 }
 
+::highlight(main-find) { background: #ff9846; color: #201b14; }
+
 .find-count {
   flex: 0 0 auto;
   min-width: 46px;

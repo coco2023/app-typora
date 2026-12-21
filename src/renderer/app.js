@@ -1032,6 +1032,7 @@ graph TD
         settled = true;
         document.removeEventListener("keydown", onKey, true);
         els.modalRoot.innerHTML = "";
+        rightDock?.resumeWebViews();
         activeDialog = null;
         if (previousFocus && previousFocus.isConnected) {
           try {
@@ -1052,6 +1053,7 @@ graph TD
           primary?.click();
         }
       };
+      rightDock?.suspendWebViews();
       activeDialog = { finish };
       document.addEventListener("keydown", onKey, true);
       $$("button[data-value]", backdrop).forEach((button) => {
@@ -1094,6 +1096,7 @@ graph TD
         settled = true;
         document.removeEventListener("keydown", onKey, true);
         els.modalRoot.innerHTML = "";
+        rightDock?.resumeWebViews();
         activeDialog = null;
         if (previousFocus && previousFocus.isConnected) {
           try {
@@ -1126,6 +1129,7 @@ graph TD
           submit();
         }
       };
+      rightDock?.suspendWebViews();
       activeDialog = { finish };
       document.addEventListener("keydown", onKey, true);
       confirmButton.addEventListener("click", submit);
@@ -1166,6 +1170,7 @@ graph TD
         settled = true;
         document.removeEventListener("keydown", onKey, true);
         els.modalRoot.innerHTML = "";
+        rightDock?.resumeWebViews();
         activeDialog = null;
         if (previousFocus && previousFocus.isConnected) {
           try {
@@ -1183,6 +1188,7 @@ graph TD
           finish();
         }
       };
+      rightDock?.suspendWebViews();
       activeDialog = { finish };
       document.addEventListener("keydown", onKey, true);
       $$('[data-action="close"]', backdrop).forEach((button) => button.addEventListener("click", finish));
@@ -2476,16 +2482,20 @@ graph TD
     }
   }
 
-  function applyFindMatch(index, { scroll = true } = {}) {
+  function applyFindMatch(index, { scroll = true, forReplace = false } = {}) {
     const current = state.find.matches[index];
     if (!current) return;
     const root = findRoot();
     if (!root) return;
     if (current.range) {
-      const selection = window.getSelection();
-      if (!selection) return;
-      selection.removeAllRanges();
-      selection.addRange(current.range);
+      // Selecting a contenteditable range moves keyboard focus out of the find input.
+      if (forReplace) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(current.range);
+      } else {
+        CSS.highlights.set("main-find", new Highlight(current.range));
+      }
       if (scroll) scrollRangeIntoView(current.range, root);
     } else if (root.tagName === "TEXTAREA") {
       root.setSelectionRange(current.start, current.end);
@@ -2493,7 +2503,19 @@ graph TD
     }
   }
 
+  function resetFindResults() {
+    window.clearTimeout(findRefreshTimer);
+    CSS.highlights.delete("main-find");
+    state.find.query = null;
+    state.find.matches = [];
+    state.find.current = -1;
+    state.find.error = false;
+    updateFindCount();
+  }
+
   function recomputeFind({ keepCurrent = false, select = true } = {}) {
+    if (!state.findOpen || (keepCurrent && !select && state.find.query === null)) return;
+    if (select) CSS.highlights.delete("main-find");
     const query = els.findInput.value;
     state.find.query = query;
     state.find.caseSensitive = els.findCase.getAttribute("aria-pressed") === "true";
@@ -2547,7 +2569,7 @@ graph TD
       if (!replace) els.findInput.select();
     });
     if (els.findInput.value.trim()) recomputeFind();
-    else updateFindCount();
+    else resetFindResults();
   }
 
   function closeFindBar({ focusEditor: shouldFocus = true } = {}) {
@@ -2555,9 +2577,7 @@ graph TD
     if (!state.findOpen && els.findbar.hidden) return;
     state.findOpen = false;
     els.findbar.hidden = true;
-    window.clearTimeout(findRefreshTimer);
-    state.find.matches = [];
-    state.find.current = -1;
+    resetFindResults();
     if (shouldFocus) focusEditor();
   }
 
@@ -2568,9 +2588,18 @@ graph TD
       return;
     }
     if (!els.findInput.value.trim()) return;
+    if (state.find.query !== els.findInput.value) {
+      recomputeFind();
+      if (direction < 0 && state.find.matches.length) {
+        state.find.current = state.find.matches.length - 1;
+        updateFindCount();
+        applyFindMatch(state.find.current);
+      }
+      return;
+    }
     recomputeFind({ keepCurrent: true, select: false });
     if (!state.find.matches.length) {
-      applyFindMatch(-1);
+      CSS.highlights.delete("main-find");
       return;
     }
     let next = state.find.current + (direction < 0 ? -1 : 1);
@@ -2584,7 +2613,7 @@ graph TD
   function replaceCurrentMatch() {
     if (state.readOnly) return;
     if (!els.findInput.value.trim()) return;
-    recomputeFind({ keepCurrent: true, select: false });
+    recomputeFind({ keepCurrent: state.find.query === els.findInput.value, select: false });
     if (state.find.error) {
       showToast("正则表达式无效", "error");
       return;
@@ -2602,7 +2631,7 @@ graph TD
     if (current.range) {
       if (!root.isContentEditable) return;
       root.focus();
-      applyFindMatch(oldIndex, { scroll: false });
+      applyFindMatch(oldIndex, { scroll: false, forReplace: true });
       editor.updateValue(escapeHtml(replacement).replace(/\n/g, "<br>"));
     } else {
       root.focus();
@@ -2610,7 +2639,7 @@ graph TD
       root.dispatchEvent(new Event("input", { bubbles: true }));
     }
     markDirtyForProgrammaticEdit(450);
-    window.setTimeout(() => {
+    findRefreshTimer = window.setTimeout(() => {
       recomputeFind({ keepCurrent: true, select: true });
     }, 180);
   }
@@ -2620,7 +2649,7 @@ graph TD
     const query = els.findInput.value;
     if (!query) return;
     const replacement = els.replaceInput.value;
-    const regex = state.find.regex;
+    const regex = els.findRegex.getAttribute("aria-pressed") === "true";
     const caseSensitive = els.findCase.getAttribute("aria-pressed") === "true";
     let pattern;
     try {
@@ -2664,7 +2693,7 @@ graph TD
     state.find.matches = [];
     state.find.current = -1;
     markDirtyForProgrammaticEdit(450);
-    window.setTimeout(() => recomputeFind({ keepCurrent: false, select: true }), 160);
+    findRefreshTimer = window.setTimeout(() => recomputeFind({ keepCurrent: false, select: true }), 160);
     showToast(`已替换 ${count} 处`, "success", 1600);
   }
 
@@ -3417,10 +3446,10 @@ graph TD
 
     els.findInput.addEventListener("input", () => {
       if (rightDock?.find.active()) return rightDock.find.refresh();
-      window.clearTimeout(findRefreshTimer);
-      findRefreshTimer = window.setTimeout(() => recomputeFind({ keepCurrent: false, select: true }), 140);
+      resetFindResults();
     });
     els.findInput.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
       if (event.key === "Enter") {
         event.preventDefault();
         findNext(event.shiftKey ? -1 : 1);

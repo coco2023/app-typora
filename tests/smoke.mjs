@@ -186,7 +186,21 @@ try {
   // Find and replace all.
   await page.keyboard.press("Control+f");
   await page.waitForSelector("#findbar:not([hidden])", { timeout: 5000 });
-  await page.locator("#find-input").fill("FINDME");
+  const searchBox = page.locator("#find-input");
+  const beforeSearch = await page.evaluate(() => window.__appTest.getState().markdown);
+  await searchBox.fill("S");
+  await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "find-input");
+  assert.equal(await page.locator("#find-count").innerText(), "0/0");
+  await page.keyboard.type("INGLE_TOKEN", { delay: 160 });
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#find-count").innerText(), "1/1");
+  assert.equal(await page.evaluate(() => CSS.highlights.get("main-find")?.size), 1);
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "find-input");
+  assert.equal(await page.evaluate(() => window.__appTest.getState().markdown), beforeSearch);
+  await searchBox.fill("FINDME");
+  await searchBox.press("Enter");
   await page.waitForFunction(() => {
     const text = document.querySelector("#find-count")?.textContent || "";
     return /^1\/\d+$/.test(text) || (/^\d+\/\d+$/.test(text) && !text.startsWith("0/"));
@@ -211,7 +225,8 @@ try {
   assert.equal(replacedState.dirty, true, "replacement should mark document dirty");
 
   // Replace the currently selected match (in-place editing path).
-  await page.locator("#find-input").fill("SINGLE_TOKEN");
+  await searchBox.fill("SINGLE_TOKEN");
+  await searchBox.press("Enter");
   await page.waitForFunction(
     () => document.querySelector("#find-count")?.textContent === "1/1",
     null,
