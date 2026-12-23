@@ -847,6 +847,26 @@ graph TD
     if (state.findOpen) scheduleFindRefresh();
   }
 
+  function pasteTableLines(event) {
+    if (state.readOnly || activeKind !== "markdown" || event.defaultPrevented) return;
+    const root = getEditingRoot();
+    const selection = window.getSelection();
+    if (!root?.isContentEditable || !root.contains(event.target) || !selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const cellOf = node => (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest("td, th");
+    const cell = cellOf(range.startContainer);
+    if (!cell || !root.contains(cell) || cell !== cellOf(range.endContainer) || !cell.isContentEditable) return;
+    const data = event.clipboardData;
+    if (!data || data.files.length) return;
+    const text = data.getData("text/plain");
+    if (!/[\r\n]/.test(text)) return;
+
+    // Block-level paste in IR splits a Markdown row. Insert inline breaks instead.
+    event.preventDefault();
+    event.stopPropagation();
+    editor.updateValue(escapeHtml(text).replace(/\r\n?|\n/g, "<br>"));
+  }
+
   function onDomInput(event) {
     if (activeKind !== "markdown") return;
     if (state.suppressDepth > 0 || state.readOnly) return;
@@ -1429,6 +1449,7 @@ graph TD
     }
 
     els.editor.addEventListener("input", onDomInput, true);
+    els.editor.addEventListener("paste", pasteTableLines, true);
     els.editor.addEventListener("click", onEditorClick, true);
     els.editor.addEventListener("auxclick", onEditorClick, true);
     els.editor.addEventListener("contextmenu", onEditorContextMenu, true);
