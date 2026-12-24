@@ -11,7 +11,7 @@ declare class Vditor {
     /** 对数字波形图进行渲染 */
     static wavedromRender: (element?: HTMLElement | Document, cdn?: string) => void;
     /** 为 element 中的代码块进行高亮渲染 */
-    static highlightRender: (hljsOption?: IHljs, element?: HTMLElement | Document, cdn?: string) => void;
+    static highlightRender: (hljsOption?: IHljs, element?: HTMLElement | Document, cdn?: string, canRenderEditable?: () => boolean) => void;
     /** 对数学公式进行渲染 */
     static mathRender: (element?: HTMLElement | Document, options?: {
         cdn?: string;
@@ -32,9 +32,9 @@ declare class Vditor {
     /** 脑图渲染 */
     static mindmapRender: (element: HTMLElement | Document, cdn: string, theme: string) => void;
     /** plantuml渲染 */
-    static plantumlRender: (element?: HTMLElement | Document, cdn?: string) => void;
+    static plantumlRender: (element?: HTMLElement | Document, cdn?: string, plantuml?: IPlantumlOptions) => void;
     /** 大纲渲染 */
-    static outlineRender: (contentElement: HTMLElement, targetElement: Element, vditor?: IVditor) => string;
+    static outlineRender: (contentElement: HTMLElement, targetElement: Element, vditorOrClick?: IVditor | ((heading: HTMLElement, event: Event) => void)) => string;
     /** 为[特定链接](https://github.com/Vanessa219/vditor/issues/7)分别渲染为视频、音频、嵌入的 iframe */
     static mediaRender: (element: HTMLElement) => void;
     /** 对选中的文字进行阅读 */

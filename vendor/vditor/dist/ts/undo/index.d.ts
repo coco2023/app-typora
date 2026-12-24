@@ -10,6 +10,7 @@ declare class Undo {
     resetIcon(vditor: IVditor): void;
     undo(vditor: IVditor): void;
     redo(vditor: IVditor): void;
+    private flushPendingUndoStack;
     recordFirstPosition(vditor: IVditor, event: KeyboardEvent): void;
     addToUndoStack(vditor: IVditor): void;
     private renderDiff;

@@ -3,6 +3,7 @@ declare class IR {
     range: Range;
     element: HTMLPreElement;
     processTimeoutId: number;
+    pendingUndoStack: boolean;
     hlToolbarTimeoutId: number;
     composingLock: boolean;
     preventInput: boolean;

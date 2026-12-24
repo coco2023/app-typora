@@ -1,4 +1,10 @@
 window.VditorI18n = {
+  "find": "検索",
+  "replace": "置換",
+  "replaceAll": "すべて置換",
+  "matchCase": "大文字と小文字を区別",
+  "previousMatch": "前へ",
+  "nextMatch": "次へ",
   'alignCenter': '中央',
   'alignLeft': '左側',
   'alignRight': '右側',

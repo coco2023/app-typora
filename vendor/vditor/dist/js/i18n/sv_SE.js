@@ -1,4 +1,10 @@
 ﻿window.VditorI18n = {
+  "find": "Sök",
+  "replace": "Ersätt",
+  "replaceAll": "Ersätt alla",
+  "matchCase": "Skiftlägeskänslig",
+  "previousMatch": "Föregående",
+  "nextMatch": "Nästa",
   'alignCenter': 'Centrera',
   'alignLeft': 'Vänsterställ',
   'alignRight': 'Högerställ',

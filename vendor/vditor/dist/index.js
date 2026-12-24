@@ -1,5 +1,5 @@
 /*!
- * Vditor v4.0.1 - A markdown editor written in TypeScript.
+ * Vditor v4.0.2-alpha.15 - A markdown editor written in TypeScript.
  *
  * MIT License
  *
@@ -33,12 +33,1632 @@
 		exports["Vditor"] = factory();
 	else
 		root["Vditor"] = factory();
-})(this, function() {
+})(this, () => {
 return /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 132:
-/***/ ((module) => {
+/***/ 45
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   l: () => (/* binding */ mediaRender)
+/* harmony export */ });
+/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(210);
+
+var replaceMedia = function (element, tag, url) {
+    var media = element.ownerDocument.createElement(tag);
+    if (tag === "iframe") {
+        media.className = "iframe__video";
+    }
+    else {
+        media.setAttribute("controls", "controls");
+    }
+    // 链接属性经 DOM 解码后可能包含引号，直接设置属性以保留 URL 的数据语义。
+    media.setAttribute("src", url);
+    element.replaceWith(media);
+};
+var iframeRender = function (element, url) {
+    var youtubeMatch = url.match(/\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w|-]{11})(?:(?:[\?&]t=)(\S+))?/);
+    var youkuMatch = url.match(/\/\/v\.youku\.com\/v_show\/id_(\w+)=*\.html/);
+    var qqMatch = url.match(/\/\/v\.qq\.com\/x\/cover\/.*\/([^\/]+)\.html\??.*/);
+    var coubMatch = url.match(/(?:www\.|\/\/)coub\.com\/view\/(\w+)/);
+    var facebookMatch = url.match(/(?:www\.|\/\/)facebook\.com\/([^\/]+)\/videos\/([0-9]+)/);
+    var dailymotionMatch = url.match(/.+dailymotion.com\/(video|hub)\/(\w+)\?/);
+    var bilibiliMatch = url.match(/(?:www\.|\/\/)bilibili\.com\/video\/(\w+)/);
+    var tedMatch = url.match(/(?:www\.|\/\/)ted\.com\/talks\/(\w+)/);
+    if (youtubeMatch && youtubeMatch[1].length === 11) {
+        replaceMedia(element, "iframe", "//www.youtube.com/embed/".concat(youtubeMatch[1] +
+            (youtubeMatch[2] ? "?start=" + youtubeMatch[2] : "")));
+    }
+    else if (youkuMatch && youkuMatch[1]) {
+        replaceMedia(element, "iframe", "//player.youku.com/embed/".concat(youkuMatch[1]));
+    }
+    else if (qqMatch && qqMatch[1]) {
+        replaceMedia(element, "iframe", "https://v.qq.com/txp/iframe/player.html?vid=".concat(qqMatch[1]));
+    }
+    else if (coubMatch && coubMatch[1]) {
+        replaceMedia(element, "iframe", "//coub.com/embed/".concat(coubMatch[1], "?muted=false&autostart=false&originalSize=true&startWithHD=true"));
+    }
+    else if (facebookMatch && facebookMatch[0]) {
+        replaceMedia(element, "iframe", "https://www.facebook.com/plugins/video.php?href=".concat(encodeURIComponent(facebookMatch[0])));
+    }
+    else if (dailymotionMatch && dailymotionMatch[2]) {
+        replaceMedia(element, "iframe", "https://www.dailymotion.com/embed/video/".concat(dailymotionMatch[2]));
+    }
+    else if (url.indexOf("bilibili.com") > -1 && (url.indexOf("bvid=") > -1 || (bilibiliMatch && bilibiliMatch[1]))) {
+        var params_1 = {
+            bvid: (0,_util_function__WEBPACK_IMPORTED_MODULE_0__/* .getSearch */ .TK)("bvid", url) || (bilibiliMatch && bilibiliMatch[1]),
+            page: "1",
+            high_quality: "1",
+            as_wide: "1",
+            allowfullscreen: "true",
+            autoplay: "0"
+        };
+        new URL(url.startsWith("http") ? url : "https:" + url).search.split("&").forEach(function (item, index) {
+            if (!item) {
+                return;
+            }
+            if (index === 0) {
+                item = item.substr(1);
+            }
+            var keyValue = item.split("=");
+            params_1[keyValue[0]] = keyValue[1];
+        });
+        var src_1 = "https://player.bilibili.com/player.html?";
+        var keys_1 = Object.keys(params_1);
+        keys_1.forEach(function (key, index) {
+            src_1 += "".concat(key, "=").concat(params_1[key]);
+            if (index < keys_1.length - 1) {
+                src_1 += "&";
+            }
+        });
+        replaceMedia(element, "iframe", src_1);
+    }
+    else if (tedMatch && tedMatch[1]) {
+        replaceMedia(element, "iframe", "//embed.ted.com/talks/".concat(tedMatch[1]));
+    }
+};
+var mediaRender = function (element) {
+    if (!element) {
+        return;
+    }
+    element.querySelectorAll("a").forEach(function (aElement) {
+        var url = aElement.getAttribute("href");
+        if (!url) {
+            return;
+        }
+        if (url.match(/^.+.(mp4|m4v|ogg|ogv|webm)$/)) {
+            replaceMedia(aElement, "video", url);
+        }
+        else if (url.match(/^.+\.(mp3|wav|flac|aac)(?:[?#].*)?$/i)) {
+            replaceMedia(aElement, "audio", url);
+        }
+        else {
+            iframeRender(aElement, url);
+        }
+    });
+};
+
+
+/***/ },
+
+/***/ 57
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Ab: () => (/* binding */ hasTopClosestByTag),
+/* harmony export */   KJ: () => (/* binding */ hasClosestByClassName),
+/* harmony export */   KR: () => (/* binding */ getTopList),
+/* harmony export */   Rp: () => (/* binding */ getLastNode),
+/* harmony export */   Th: () => (/* binding */ hasClosestByAttribute),
+/* harmony export */   XW: () => (/* binding */ hasTopClosestByClassName),
+/* harmony export */   _Y: () => (/* binding */ hasClosestByMatchTag),
+/* harmony export */   pt: () => (/* binding */ hasClosestBlock)
+/* harmony export */ });
+/* unused harmony export hasTopClosestByAttribute */
+/* harmony import */ var _hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(675);
+
+var hasTopClosestByClassName = function (element, className) {
+    var closest = hasClosestByClassName(element, className);
+    var parentClosest = false;
+    var findTop = false;
+    while (closest && !closest.classList.contains("vditor-reset") && !findTop) {
+        parentClosest = hasClosestByClassName(closest.parentElement, className);
+        if (parentClosest) {
+            closest = parentClosest;
+        }
+        else {
+            findTop = true;
+        }
+    }
+    return closest || false;
+};
+var hasTopClosestByAttribute = function (element, attr, value) {
+    var closest = hasClosestByAttribute(element, attr, value);
+    var parentClosest = false;
+    var findTop = false;
+    while (closest && !closest.classList.contains("vditor-reset") && !findTop) {
+        parentClosest = hasClosestByAttribute(closest.parentElement, attr, value);
+        if (parentClosest) {
+            closest = parentClosest;
+        }
+        else {
+            findTop = true;
+        }
+    }
+    return closest || false;
+};
+var hasTopClosestByTag = function (element, nodeName) {
+    var closest = (0,_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__/* .hasClosestByTag */ .f)(element, nodeName);
+    var parentClosest = false;
+    var findTop = false;
+    while (closest && !closest.classList.contains("vditor-reset") && !findTop) {
+        parentClosest = (0,_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__/* .hasClosestByTag */ .f)(closest.parentElement, nodeName);
+        if (parentClosest) {
+            closest = parentClosest;
+        }
+        else {
+            findTop = true;
+        }
+    }
+    return closest || false;
+};
+var getTopList = function (element) {
+    var topUlElement = hasTopClosestByTag(element, "UL");
+    var topOlElement = hasTopClosestByTag(element, "OL");
+    var topListElement = topUlElement;
+    if (topOlElement && (!topUlElement || (topUlElement && topOlElement.contains(topUlElement)))) {
+        topListElement = topOlElement;
+    }
+    return topListElement;
+};
+var hasClosestByAttribute = function (element, attr, value) {
+    if (!element) {
+        return false;
+    }
+    if (element.nodeType === 3) {
+        element = element.parentElement;
+    }
+    var e = element;
+    var isClosest = false;
+    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
+        if (e.getAttribute(attr) === value) {
+            isClosest = true;
+        }
+        else {
+            e = e.parentElement;
+        }
+    }
+    return isClosest && e;
+};
+var hasClosestBlock = function (element) {
+    if (!element) {
+        return false;
+    }
+    if (element.nodeType === 3) {
+        element = element.parentElement;
+    }
+    var e = element;
+    var isClosest = false;
+    var blockElement = hasClosestByAttribute(element, "data-block", "0");
+    if (blockElement) {
+        return blockElement;
+    }
+    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
+        if (e.tagName === "H1" ||
+            e.tagName === "H2" ||
+            e.tagName === "H3" ||
+            e.tagName === "H4" ||
+            e.tagName === "H5" ||
+            e.tagName === "H6" ||
+            e.tagName === "P" ||
+            e.tagName === "BLOCKQUOTE" ||
+            e.tagName === "OL" ||
+            e.tagName === "UL") {
+            isClosest = true;
+        }
+        else {
+            e = e.parentElement;
+        }
+    }
+    return isClosest && e;
+};
+var hasClosestByMatchTag = function (element, nodeName) {
+    if (!element) {
+        return false;
+    }
+    if (element.nodeType === 3) {
+        element = element.parentElement;
+    }
+    var e = element;
+    var isClosest = false;
+    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
+        if (e.nodeName === nodeName) {
+            isClosest = true;
+        }
+        else {
+            e = e.parentElement;
+        }
+    }
+    return isClosest && e;
+};
+var hasClosestByClassName = function (element, className) {
+    if (!element) {
+        return false;
+    }
+    if (element.nodeType === 3) {
+        element = element.parentElement;
+    }
+    var e = element;
+    var isClosest = false;
+    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
+        if (e.classList.contains(className)) {
+            isClosest = true;
+        }
+        else {
+            e = e.parentElement;
+        }
+    }
+    return isClosest && e;
+};
+var getLastNode = function (node) {
+    while (node && node.lastChild) {
+        node = node.lastChild;
+    }
+    return node;
+};
+
+
+/***/ },
+
+/***/ 63
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  o: () => (/* binding */ codeRender)
+});
+
+// EXTERNAL MODULE: ./src/ts/util/code160to32.ts
+var code160to32 = __webpack_require__(994);
+;// ./src/ts/markdown/codeCopy.ts
+// Bind outside HTML attributes so strict CSP and restored undo snapshots work alike.
+var bindCodeCopy = function (menu, textarea, button) {
+    var _a;
+    var doc = menu.ownerDocument;
+    var label = ((_a = window.VditorI18n) === null || _a === void 0 ? void 0 : _a.copy) || "复制";
+    button.setAttribute("aria-label", label);
+    button.setAttribute("role", "button");
+    button.tabIndex = 0;
+    button.addEventListener("mouseover", function () { return button.setAttribute("aria-label", label); });
+    var copy = function (event) {
+        var _a;
+        event.preventDefault();
+        event.stopPropagation();
+        var active = doc.activeElement;
+        var input = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active : undefined;
+        var inputSelection = input && input.selectionStart !== null ?
+            { start: input.selectionStart, end: input.selectionEnd, direction: input.selectionDirection } : undefined;
+        var selection = doc.getSelection();
+        var ranges = Array.from({ length: (selection === null || selection === void 0 ? void 0 : selection.rangeCount) || 0 }, function (_, index) { return selection.getRangeAt(index).cloneRange(); });
+        button.setAttribute("aria-label", label);
+        var copied = false;
+        try {
+            textarea.select();
+            copied = doc.execCommand("copy");
+        }
+        finally {
+            textarea.blur();
+            if (active instanceof HTMLElement && active.isConnected)
+                active.focus({ preventScroll: true });
+            selection === null || selection === void 0 ? void 0 : selection.removeAllRanges();
+            ranges.forEach(function (range) { return selection === null || selection === void 0 ? void 0 : selection.addRange(range); });
+            if (inputSelection && input.isConnected) {
+                input.setSelectionRange(inputSelection.start, inputSelection.end, inputSelection.direction);
+            }
+        }
+        if (copied) {
+            button.setAttribute("aria-label", ((_a = window.VditorI18n) === null || _a === void 0 ? void 0 : _a.copied) || "已复制");
+            button.dispatchEvent(new CustomEvent("vditor-copy-success", { bubbles: true, detail: { label: label } }));
+        }
+    };
+    button.addEventListener("click", copy);
+    button.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ")
+            copy(event);
+    });
+};
+
+// EXTERNAL MODULE: ./src/ts/constants.ts
+var constants = __webpack_require__(802);
+;// ./src/ts/markdown/codeRender.ts
+
+
+
+var initializedMenus = new WeakSet();
+var codeRender = function (element, option) {
+    Array.from(element.querySelectorAll("pre > code")).filter(function (e, index) {
+        if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
+            e.parentElement.classList.contains("vditor-ir__marker--pre")) {
+            return false;
+        }
+        if (e.classList.contains("language-mermaid") || e.classList.contains("language-flowchart") ||
+            e.classList.contains("language-echarts") || e.classList.contains("language-mindmap") ||
+            e.classList.contains("language-plantuml") || e.classList.contains("language-markmap") ||
+            e.classList.contains("language-abc") || e.classList.contains("language-graphviz") ||
+            e.classList.contains("language-math") || e.classList.contains("language-smiles")) {
+            return false;
+        }
+        // 避免预览区在渲染后由于代码块过多产生性能问题 https://github.com/b3log/vditor/issues/67
+        if (element.classList.contains("vditor-preview") && index > 5) {
+            return false;
+        }
+        return true;
+    }).forEach(function (e) {
+        var _a;
+        var previous = e.previousElementSibling;
+        if (previous === null || previous === void 0 ? void 0 : previous.classList.contains("vditor-copy")) {
+            if (initializedMenus.has(previous))
+                return;
+            previous.remove();
+        }
+        var codeText = e.innerText;
+        if (e.classList.contains("highlight-chroma")) {
+            var codeElement = e.cloneNode(true);
+            codeElement.querySelectorAll(".highlight-ln").forEach(function (item) {
+                item.remove();
+            });
+            codeText = codeElement.innerText;
+        }
+        else if (codeText.endsWith("\n")) {
+            codeText = codeText.substr(0, codeText.length - 1);
+        }
+        var iconHTML = '<svg><use xlink:href="#vditor-icon-copy"></use></svg>';
+        if (!document.getElementById("vditorIconScript")) {
+            iconHTML = '<svg viewBox="0 0 32 32"><path d="M22.545-0h-17.455c-1.6 0-2.909 1.309-2.909 2.909v20.364h2.909v-20.364h17.455v-2.909zM26.909 5.818h-16c-1.6 0-2.909 1.309-2.909 2.909v20.364c0 1.6 1.309 2.909 2.909 2.909h16c1.6 0 2.909-1.309 2.909-2.909v-20.364c0-1.6-1.309-2.909-2.909-2.909zM26.909 29.091h-16v-20.364h16v20.364z"></path></svg>';
+        }
+        var divElement = document.createElement("div");
+        divElement.className = "vditor-copy";
+        var button = document.createElement("span");
+        button.className = "vditor-tooltipped vditor-tooltipped__w";
+        button.innerHTML = iconHTML;
+        divElement.appendChild(button);
+        var textarea = document.createElement("textarea");
+        textarea.value = (0,code160to32/* code160to32 */.p)(codeText);
+        divElement.insertAdjacentElement("afterbegin", textarea);
+        bindCodeCopy(divElement, textarea, button);
+        initializedMenus.add(divElement);
+        if (option && option.renderMenu) {
+            option.renderMenu(e, divElement);
+        }
+        e.before(divElement);
+        e.style.maxHeight = (window.outerHeight - 40) + "px";
+        // https://github.com/Vanessa219/vditor/issues/1356
+        if (!(((_a = e.nextElementSibling) === null || _a === void 0 ? void 0 : _a.textContent) === constants/* Constants */.Y.ZWSP &&
+            e.nextElementSibling.style.position === "absolute")) {
+            e.insertAdjacentHTML("afterend", "<span style=\"position: absolute\">".concat(constants/* Constants */.Y.ZWSP, "</span>"));
+        }
+    });
+};
+
+
+/***/ },
+
+/***/ 71
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   j: () => (/* binding */ normalizeCodeDOM),
+/* harmony export */   q: () => (/* binding */ normalizeCodeHTML)
+/* harmony export */ });
+var normalizeCodeDOM = function (element) {
+    element.querySelectorAll("code[data-code-highlight]").forEach(function (code) {
+        code.removeAttribute("data-code-highlight");
+        code.classList.remove("hljs");
+        code.querySelectorAll("span").forEach(function (span) {
+            if (!span.classList.contains("vditor-wbr")) {
+                span.replaceWith.apply(span, Array.from(span.childNodes));
+            }
+        });
+    });
+};
+var normalizeCodeHTML = function (html) {
+    if (!html.includes("data-code-highlight")) {
+        return html;
+    }
+    var element = document.createElement("div");
+    element.innerHTML = html;
+    normalizeCodeDOM(element);
+    return element.innerHTML;
+};
+
+
+/***/ },
+
+/***/ 84
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Z: () => (/* binding */ addScript)
+/* harmony export */ });
+var loadingScripts = new Map();
+var addScript = function (path, id) {
+    if (document.getElementById(id)) {
+        return Promise.resolve(true);
+    }
+    if (loadingScripts.has(id)) {
+        return loadingScripts.get(id);
+    }
+    var promise = new Promise(function (resolve, reject) {
+        var scriptElement = document.createElement("script");
+        scriptElement.src = path;
+        scriptElement.async = true;
+        scriptElement.onerror = function (event) {
+            scriptElement.remove();
+            loadingScripts.delete(id);
+            reject(event);
+        };
+        scriptElement.onload = function () {
+            loadingScripts.delete(id);
+            if (document.getElementById(id)) {
+                // 循环调用需清除 DOM 中的 script 标签
+                scriptElement.remove();
+                resolve(true);
+                return false;
+            }
+            scriptElement.id = id;
+            resolve(true);
+        };
+        document.head.appendChild(scriptElement);
+    });
+    loadingScripts.set(id, promise);
+    return promise;
+};
+
+
+/***/ },
+
+/***/ 140
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   F: () => (/* binding */ renderImageCaptions),
+/* harmony export */   T: () => (/* binding */ renderImageCaptionHTML)
+/* harmony export */ });
+var getContentNodes = function (element, ignoreIRMarkers) {
+    if (ignoreIRMarkers === void 0) { ignoreIRMarkers = false; }
+    return Array.from(element.childNodes).filter(function (node) {
+        if (node.nodeType === Node.COMMENT_NODE) {
+            return false;
+        }
+        if (node.nodeType === Node.TEXT_NODE) {
+            return node.textContent.replace(/\u200b/g, "").trim() !== "";
+        }
+        if (!(node instanceof HTMLElement)) {
+            return true;
+        }
+        if (node.tagName === "WBR") {
+            return false;
+        }
+        return !ignoreIRMarkers || !node.classList.contains("vditor-ir__marker");
+    });
+};
+var getWYSIWYGImage = function (paragraph) {
+    var nodes = getContentNodes(paragraph);
+    if (nodes.length !== 1 || !(nodes[0] instanceof HTMLElement)) {
+        return undefined;
+    }
+    var container = nodes[0];
+    if (container instanceof HTMLImageElement) {
+        return {
+            container: container,
+            image: container,
+        };
+    }
+    if (container instanceof HTMLAnchorElement) {
+        var linkNodes = getContentNodes(container);
+        if (linkNodes.length === 1 && linkNodes[0] instanceof HTMLImageElement) {
+            return {
+                container: container,
+                image: linkNodes[0],
+            };
+        }
+    }
+    return undefined;
+};
+var getIRImage = function (paragraph) {
+    var nodes = getContentNodes(paragraph);
+    if (nodes.length !== 1 || !(nodes[0] instanceof HTMLElement)) {
+        return undefined;
+    }
+    var imageNode = nodes[0];
+    if (imageNode.getAttribute("data-type") === "a") {
+        var linkNodes = getContentNodes(imageNode, true);
+        if (linkNodes.length !== 1 || !(linkNodes[0] instanceof HTMLElement)) {
+            return undefined;
+        }
+        imageNode = linkNodes[0];
+    }
+    if (imageNode.getAttribute("data-type") !== "img") {
+        return undefined;
+    }
+    var image = imageNode.querySelector(":scope > img");
+    var titleMarker = imageNode.querySelector(":scope > .vditor-ir__marker--title");
+    if (!(image instanceof HTMLImageElement) || !titleMarker) {
+        return undefined;
+    }
+    var markerText = titleMarker.textContent.trim();
+    var closeMarker = markerText[0] === "(" ? ")" : markerText[0];
+    if (markerText.length < 2 || !["\"", "'", "("].includes(markerText[0]) ||
+        markerText[markerText.length - 1] !== closeMarker) {
+        return undefined;
+    }
+    return {
+        caption: markerText.slice(1, -1).trim(),
+        container: imageNode,
+        image: image,
+    };
+};
+var unwrapWYSIWYGCaptions = function (element) {
+    element.querySelectorAll("span.vditor-image[data-image-caption]").forEach(function (wrapper) {
+        while (wrapper.firstChild) {
+            wrapper.parentNode.insertBefore(wrapper.firstChild, wrapper);
+        }
+        wrapper.remove();
+    });
+};
+var resetIRCaptions = function (element) {
+    element.querySelectorAll(".vditor-image[data-image-caption]").forEach(function (imageNode) {
+        imageNode.classList.remove("vditor-image");
+        imageNode.removeAttribute("data-image-caption");
+    });
+};
+var renderPreviewCaptions = function (element) {
+    element.querySelectorAll("p").forEach(function (paragraph) {
+        var _a;
+        var imageData = getWYSIWYGImage(paragraph);
+        var caption = (_a = imageData === null || imageData === void 0 ? void 0 : imageData.image.getAttribute("title")) === null || _a === void 0 ? void 0 : _a.trim();
+        if (!imageData || !caption) {
+            return;
+        }
+        var figure = document.createElement("figure");
+        Array.from(paragraph.attributes).forEach(function (attribute) {
+            figure.setAttribute(attribute.name, attribute.value);
+        });
+        figure.classList.add("vditor-image");
+        var figcaption = document.createElement("figcaption");
+        figcaption.textContent = caption;
+        figure.append(imageData.container, figcaption);
+        paragraph.replaceWith(figure);
+    });
+};
+var renderWYSIWYGCaptions = function (element) {
+    element.querySelectorAll("p").forEach(function (paragraph) {
+        var _a;
+        var imageData = getWYSIWYGImage(paragraph);
+        var caption = (_a = imageData === null || imageData === void 0 ? void 0 : imageData.image.getAttribute("title")) === null || _a === void 0 ? void 0 : _a.trim();
+        if (!imageData || !caption) {
+            return;
+        }
+        var wrapper = document.createElement("span");
+        wrapper.className = "vditor-image";
+        wrapper.setAttribute("data-image-caption", caption);
+        imageData.container.replaceWith(wrapper);
+        wrapper.append(imageData.container);
+    });
+};
+var renderIRCaptions = function (element) {
+    element.querySelectorAll("p").forEach(function (paragraph) {
+        var imageData = getIRImage(paragraph);
+        if (!(imageData === null || imageData === void 0 ? void 0 : imageData.caption)) {
+            return;
+        }
+        imageData.container.classList.add("vditor-image");
+        imageData.container.setAttribute("data-image-caption", imageData.caption);
+    });
+};
+var renderImageCaptions = function (element, mode, enable) {
+    if (mode === "wysiwyg") {
+        unwrapWYSIWYGCaptions(element);
+    }
+    else if (mode === "ir") {
+        resetIRCaptions(element);
+    }
+    if (!enable) {
+        return;
+    }
+    if (mode === "preview") {
+        renderPreviewCaptions(element);
+    }
+    else if (mode === "wysiwyg") {
+        renderWYSIWYGCaptions(element);
+    }
+    else {
+        renderIRCaptions(element);
+    }
+};
+var renderImageCaptionHTML = function (html, enable) {
+    if (!enable) {
+        return html;
+    }
+    var container = document.createElement("div");
+    container.innerHTML = html;
+    renderImageCaptions(container, "preview", true);
+    return container.innerHTML;
+};
+
+
+/***/ },
+
+/***/ 210
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Ee: () => (/* binding */ genUUID),
+/* harmony export */   TK: () => (/* binding */ getSearch),
+/* harmony export */   kY: () => (/* binding */ looseJsonParse)
+/* harmony export */ });
+var genUUID = function () { return ([1e7].toString() + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, function (c) {
+    return (parseInt(c, 10) ^ (window.crypto.getRandomValues(new Uint32Array(1))[0] & (15 >> (parseInt(c, 10) / 4)))).toString(16);
+}); };
+var getSearch = function (key, link) {
+    if (link === void 0) { link = window.location.search; }
+    var params = link.substring(link.indexOf("?"));
+    var hashIndex = params.indexOf("#");
+    // REF https://developer.mozilla.org/zh-CN/docs/Web/API/URLSearchParams
+    var urlSearchParams = new URLSearchParams(params.substring(0, hashIndex >= 0 ? hashIndex : undefined));
+    return urlSearchParams.get(key);
+};
+var looseJsonParse = function (text) {
+    return Function("\"use strict\";return (".concat(text, ")"))();
+};
+
+
+/***/ },
+
+/***/ 225
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   D: () => (/* binding */ flowchartRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+
+
+
+var flowchartRender = function (element, cdn) {
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var flowchartElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.flowchartRenderAdapter.getElements(element);
+    if (flowchartElements.length === 0) {
+        return;
+    }
+    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/flowchart.js/flowchart.min.js"), "vditorFlowchartScript").then(function () {
+        flowchartElements.forEach(function (item) {
+            if (item.getAttribute("data-processed") === "true") {
+                return;
+            }
+            var flowchartObj = flowchart.parse(_adapterRender__WEBPACK_IMPORTED_MODULE_2__.flowchartRenderAdapter.getCode(item));
+            item.innerHTML = "";
+            flowchartObj.drawSVG(item);
+            item.setAttribute("data-processed", "true");
+        });
+    });
+};
+
+
+/***/ },
+
+/***/ 291
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   T: () => (/* binding */ mathRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _util_addStyle__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(546);
+/* harmony import */ var _util_code160to32__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(994);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(586);
+
+
+
+
+
+var mathRender = function (element, options) {
+    if (element === void 0) { element = document; }
+    var mathElements = _adapterRender__WEBPACK_IMPORTED_MODULE_4__.mathRenderAdapter.getElements(element);
+    if (mathElements.length === 0) {
+        return;
+    }
+    var defaultOptions = {
+        cdn: _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN,
+        math: {
+            engine: "KaTeX",
+            inlineDigit: false,
+            macros: {},
+        },
+    };
+    if (options && options.math) {
+        options.math =
+            Object.assign({}, defaultOptions.math, options.math);
+    }
+    options = Object.assign({}, defaultOptions, options);
+    if (options.math.engine === "KaTeX") {
+        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_2__/* .addStyle */ .T)("".concat(options.cdn, "/dist/js/katex/katex.min.css?v=0.16.9"), "vditorKatexStyle");
+        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(options.cdn, "/dist/js/katex/katex.min.js?v=0.16.9"), "vditorKatexScript").then(function () {
+            (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(options.cdn, "/dist/js/katex/mhchem.min.js?v=0.16.9"), "vditorKatexChemScript").then(function () {
+                mathElements.forEach(function (mathElement) {
+                    if (mathElement.parentElement.classList.contains("vditor-wysiwyg__pre") ||
+                        mathElement.parentElement.classList.contains("vditor-ir__marker--pre")) {
+                        return;
+                    }
+                    if (mathElement.getAttribute("data-math")) {
+                        return;
+                    }
+                    var math = (0,_util_code160to32__WEBPACK_IMPORTED_MODULE_3__/* .code160to32 */ .p)(_adapterRender__WEBPACK_IMPORTED_MODULE_4__.mathRenderAdapter.getCode(mathElement));
+                    mathElement.setAttribute("data-math", math);
+                    try {
+                        mathElement.innerHTML = katex.renderToString(math, {
+                            displayMode: mathElement.tagName === "DIV",
+                            output: "html",
+                            macros: options.math.macros,
+                        });
+                    }
+                    catch (e) {
+                        mathElement.innerHTML = e.message;
+                        mathElement.className = "language-math vditor-reset--error";
+                    }
+                    mathElement.addEventListener("copy", function (event) {
+                        event.stopPropagation();
+                        event.preventDefault();
+                        var vditorMathElement = event.currentTarget.closest(".language-math");
+                        event.clipboardData.setData("text/html", vditorMathElement.innerHTML);
+                        event.clipboardData.setData("text/plain", vditorMathElement.getAttribute("data-math"));
+                    });
+                });
+            });
+        });
+    }
+    else if (options.math.engine === "MathJax") {
+        if (!window.MathJax) {
+            window.MathJax = {
+                loader: {
+                    paths: { mathjax: "".concat(options.cdn, "/dist/js/mathjax") },
+                },
+                startup: {
+                    typeset: false,
+                },
+                tex: {
+                    macros: options.math.macros,
+                },
+            };
+            // https://github.com/Vanessa219/vditor/issues/1453
+            Object.assign(window.MathJax, options.math.mathJaxOptions);
+        }
+        var renderMath_1 = function (mathElement) {
+            var math = (0,_util_code160to32__WEBPACK_IMPORTED_MODULE_3__/* .code160to32 */ .p)(mathElement.textContent).trim();
+            var mathOptions = window.MathJax.getMetricsFor(mathElement);
+            mathOptions.display = mathElement.tagName === "DIV";
+            return window.MathJax.tex2svgPromise(math, mathOptions).then(function (node) {
+                mathElement.innerHTML = "";
+                mathElement.setAttribute("data-math", math);
+                mathElement.append(node);
+                window.MathJax.startup.document.clear();
+                window.MathJax.startup.document.updateDocument();
+                var errorTextElement = node.querySelector('[data-mml-node="merror"]');
+                if (errorTextElement && errorTextElement.textContent.trim() !== "") {
+                    mathElement.innerHTML = errorTextElement.textContent.trim();
+                    mathElement.className = "vditor-reset--error";
+                }
+            });
+        };
+        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(options.cdn, "/dist/js/mathjax/tex-svg-full.js"), "protyleMathJaxScript")
+            .then(function () { return window.MathJax.startup.promise; }).then(function () {
+            var rendering = Promise.resolve();
+            var _loop_1 = function (i) {
+                var mathElement = mathElements[i];
+                if (!mathElement.parentElement.classList.contains("vditor-wysiwyg__pre") &&
+                    !mathElement.parentElement.classList.contains("vditor-ir__marker--pre") &&
+                    !mathElement.getAttribute("data-math") && (0,_util_code160to32__WEBPACK_IMPORTED_MODULE_3__/* .code160to32 */ .p)(mathElement.textContent).trim()) {
+                    rendering = rendering.then(function () { return renderMath_1(mathElement); });
+                }
+            };
+            for (var i = 0; i < mathElements.length; i++) {
+                _loop_1(i);
+            }
+            return rendering;
+        });
+    }
+};
+
+
+/***/ },
+
+/***/ 305
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   $: () => (/* binding */ abcRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+
+
+
+var abcRender = function (element, cdn) {
+    if (element === void 0) { element = document; }
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var abcElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.abcRenderAdapter.getElements(element);
+    if (abcElements.length > 0) {
+        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/abcjs/abcjs_basic.min.js"), "vditorAbcjsScript").then(function () {
+            abcElements.forEach(function (item) {
+                if (item.parentElement.classList.contains("vditor-wysiwyg__pre") ||
+                    item.parentElement.classList.contains("vditor-ir__marker--pre")) {
+                    return;
+                }
+                if (item.getAttribute("data-processed") === "true") {
+                    return;
+                }
+                ABCJS.renderAbc(item, _adapterRender__WEBPACK_IMPORTED_MODULE_2__.abcRenderAdapter.getCode(item).trim());
+                item.style.overflowX = "auto";
+                item.setAttribute("data-processed", "true");
+            });
+        });
+    }
+};
+
+
+/***/ },
+
+/***/ 320
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   M: () => (/* binding */ plantumlRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+
+
+
+var plantumlRender = function (element, cdn, plantuml) {
+    if (element === void 0) { element = document; }
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var plantumlElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.plantumlRenderAdapter.getElements(element);
+    if (plantumlElements.length === 0) {
+        return;
+    }
+    var renderer = plantuml === null || plantuml === void 0 ? void 0 : plantuml.renderer;
+    var server = (plantuml === null || plantuml === void 0 ? void 0 : plantuml.server) || _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.PLANTUML_OPTIONS.server;
+    var renderElements = function () {
+        plantumlElements.forEach(function (e) {
+            if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
+                e.parentElement.classList.contains("vditor-ir__marker--pre")) {
+                return;
+            }
+            var text = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.plantumlRenderAdapter.getCode(e).trim();
+            if (!text) {
+                return;
+            }
+            if (renderer) {
+                Promise.resolve().then(function () { return renderer(text, e); }).catch(function (error) {
+                    e.className = "vditor-reset--error";
+                    e.textContent = "plantuml render error: ".concat(error);
+                });
+                return;
+            }
+            try {
+                var image = document.createElement("object");
+                image.type = "image/svg+xml";
+                image.data = "".concat(server, "~1").concat(plantumlEncoder.encode(text));
+                e.replaceChildren(image);
+            }
+            catch (error) {
+                e.className = "vditor-reset--error";
+                e.textContent = "plantuml render error: ".concat(error);
+            }
+        });
+    };
+    if (renderer) {
+        // 自定义渲染无需加载 plantuml-encoder
+        renderElements();
+        return;
+    }
+    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/plantuml/plantuml-encoder.min.js"), "vditorPlantumlScript").then(renderElements);
+};
+
+
+/***/ },
+
+/***/ 345
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   v: () => (/* binding */ chartRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(210);
+var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (undefined && undefined.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g;
+    return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+
+
+
+
+var charts = new WeakMap();
+var chartRender = function (element, cdn, theme) {
+    if (element === void 0) { element = document; }
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var echartsElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.chartRenderAdapter.getElements(element);
+    if (echartsElements.length > 0) {
+        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/echarts/echarts.min.js?v=5.5.1"), "vditorEchartsScript").then(function () {
+            echartsElements.forEach(function (e) { return __awaiter(void 0, void 0, void 0, function () {
+                var text, option, previous, instance_1, state_1, error_1;
+                var _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
+                                e.parentElement.classList.contains("vditor-ir__marker--pre")) {
+                                return [2 /*return*/];
+                            }
+                            text = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.chartRenderAdapter.getCode(e).trim();
+                            if (!text) {
+                                return [2 /*return*/];
+                            }
+                            _b.label = 1;
+                        case 1:
+                            _b.trys.push([1, 3, , 4]);
+                            if (e.getAttribute("data-processed") === "true") {
+                                return [2 /*return*/];
+                            }
+                            return [4 /*yield*/, (0,_util_function__WEBPACK_IMPORTED_MODULE_3__/* .looseJsonParse */ .kY)(text)];
+                        case 2:
+                            option = _b.sent();
+                            previous = charts.get(e);
+                            (_a = previous === null || previous === void 0 ? void 0 : previous.observer) === null || _a === void 0 ? void 0 : _a.disconnect();
+                            previous === null || previous === void 0 ? void 0 : previous.instance.dispose();
+                            instance_1 = echarts.init(e, theme === "dark" ? "dark" : undefined);
+                            instance_1.setOption(option);
+                            state_1 = { instance: instance_1 };
+                            if (typeof ResizeObserver !== "undefined") {
+                                state_1.observer = new ResizeObserver(function () {
+                                    if (!e.isConnected) {
+                                        state_1.observer.disconnect();
+                                        instance_1.dispose();
+                                        charts.delete(e);
+                                        e.removeAttribute("data-processed");
+                                        return;
+                                    }
+                                    if (e.clientWidth > 0 && e.clientHeight > 0) {
+                                        instance_1.resize();
+                                    }
+                                });
+                                state_1.observer.observe(e);
+                            }
+                            charts.set(e, state_1);
+                            e.setAttribute("data-processed", "true");
+                            return [3 /*break*/, 4];
+                        case 3:
+                            error_1 = _b.sent();
+                            e.className = "vditor-reset--error";
+                            e.innerHTML = "echarts render error: <br>".concat(error_1);
+                            return [3 /*break*/, 4];
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            }); });
+        });
+    }
+};
+
+
+/***/ },
+
+/***/ 382
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Co: () => (/* binding */ selectIsEditor),
+/* harmony export */   ED: () => (/* binding */ getSelectPosition),
+/* harmony export */   Ey: () => (/* binding */ getCursorPosition),
+/* harmony export */   Fm: () => (/* binding */ setSelectionByPosition),
+/* harmony export */   RN: () => (/* binding */ getEditorRange),
+/* harmony export */   Z2: () => (/* binding */ insertHTML),
+/* harmony export */   ir: () => (/* binding */ setRangeByWbr),
+/* harmony export */   jl: () => (/* binding */ setSelectionFocus)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _compatibility__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(872);
+/* harmony import */ var _hasClosest__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(57);
+
+
+
+var getEditorRange = function (vditor) {
+    if (vditor.currentMode === "sv") {
+        throw new Error("SV mode uses textarea selection");
+    }
+    var range;
+    var element = vditor[vditor.currentMode].element;
+    if (getSelection().rangeCount > 0) {
+        range = getSelection().getRangeAt(0);
+        if (element.isEqualNode(range.startContainer) || element.contains(range.startContainer)) {
+            return range;
+        }
+    }
+    var lastRange = vditor.currentMode === "ir" ? vditor.ir.range : vditor.wysiwyg.range;
+    if (lastRange) {
+        return lastRange;
+    }
+    element.focus();
+    range = element.ownerDocument.createRange();
+    range.setStart(element, 0);
+    range.collapse(true);
+    return range;
+};
+var getCursorPosition = function (editor) {
+    var range = window.getSelection().getRangeAt(0);
+    if (!editor.contains(range.startContainer) && !(0,_hasClosest__WEBPACK_IMPORTED_MODULE_2__/* .hasClosestByClassName */ .KJ)(range.startContainer, "vditor-panel--none")) {
+        return {
+            left: 0,
+            top: 0,
+        };
+    }
+    var parentRect = editor.parentElement.getBoundingClientRect();
+    var cursorRect;
+    if (range.getClientRects().length === 0) {
+        if (range.startContainer.nodeType === 3) {
+            // 空行时，会出现没有 br 的情况，需要根据父元素 <p> 获取位置信息
+            var parent_1 = range.startContainer.parentElement;
+            if (parent_1 && parent_1.getClientRects().length > 0) {
+                cursorRect = parent_1.getClientRects()[0];
+            }
+            else {
+                return {
+                    left: 0,
+                    top: 0,
+                };
+            }
+        }
+        else {
+            var children = range.startContainer.children;
+            if (children[range.startOffset] &&
+                children[range.startOffset].getClientRects().length > 0) {
+                // markdown 模式回车
+                cursorRect = children[range.startOffset].getClientRects()[0];
+            }
+            else if (range.startContainer.childNodes.length > 0) {
+                // in table or code block
+                var cloneRange = range.cloneRange();
+                range.selectNode(range.startContainer.childNodes[Math.max(0, range.startOffset - 1)]);
+                cursorRect = range.getClientRects()[0];
+                range.setEnd(cloneRange.endContainer, cloneRange.endOffset);
+                range.setStart(cloneRange.startContainer, cloneRange.startOffset);
+            }
+            else {
+                cursorRect = range.startContainer.getClientRects()[0];
+            }
+            if (!cursorRect) {
+                var parentElement = range.startContainer.childNodes[range.startOffset];
+                while (!parentElement.getClientRects ||
+                    (parentElement.getClientRects && parentElement.getClientRects().length === 0)) {
+                    parentElement = parentElement.parentElement;
+                }
+                cursorRect = parentElement.getClientRects()[0];
+            }
+        }
+    }
+    else {
+        cursorRect = range.getClientRects()[0];
+    }
+    return {
+        left: cursorRect.left - parentRect.left,
+        top: cursorRect.top - parentRect.top,
+    };
+};
+var selectIsEditor = function (editor, range) {
+    if (!range) {
+        if (getSelection().rangeCount === 0) {
+            return false;
+        }
+        else {
+            range = getSelection().getRangeAt(0);
+        }
+    }
+    var container = range.commonAncestorContainer;
+    return editor.isEqualNode(container) || editor.contains(container);
+};
+var setSelectionFocus = function (range) {
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+};
+var getSelectPosition = function (selectElement, editorElement, range) {
+    var position = {
+        end: 0,
+        start: 0,
+    };
+    if (!range) {
+        if (getSelection().rangeCount === 0) {
+            return position;
+        }
+        range = window.getSelection().getRangeAt(0);
+    }
+    if (selectIsEditor(editorElement, range)) {
+        var preSelectionRange = range.cloneRange();
+        if (selectElement.childNodes[0] && selectElement.childNodes[0].childNodes[0]) {
+            preSelectionRange.setStart(selectElement.childNodes[0].childNodes[0], 0);
+        }
+        else {
+            preSelectionRange.selectNodeContents(selectElement);
+        }
+        preSelectionRange.setEnd(range.startContainer, range.startOffset);
+        position.start = preSelectionRange.toString().length;
+        position.end = position.start + range.toString().length;
+    }
+    return position;
+};
+var setSelectionByPosition = function (start, end, editor) {
+    var charIndex = 0;
+    var line = 0;
+    var pNode = editor.childNodes[line];
+    var foundStart = false;
+    var stop = false;
+    start = Math.max(0, start);
+    end = Math.max(0, end);
+    var range = editor.ownerDocument.createRange();
+    range.setStart(pNode || editor, 0);
+    range.collapse(true);
+    while (!stop && pNode) {
+        var nextCharIndex = charIndex + pNode.textContent.length;
+        if (!foundStart && start >= charIndex && start <= nextCharIndex) {
+            if (start === 0) {
+                range.setStart(pNode, 0);
+            }
+            else {
+                if (pNode.childNodes[0].nodeType === 3) {
+                    range.setStart(pNode.childNodes[0], start - charIndex);
+                }
+                else if (pNode.nextSibling) {
+                    range.setStartBefore(pNode.nextSibling);
+                }
+                else {
+                    range.setStartAfter(pNode);
+                }
+            }
+            foundStart = true;
+            if (start === end) {
+                stop = true;
+                break;
+            }
+        }
+        if (foundStart && end >= charIndex && end <= nextCharIndex) {
+            if (end === 0) {
+                range.setEnd(pNode, 0);
+            }
+            else {
+                if (pNode.childNodes[0].nodeType === 3) {
+                    range.setEnd(pNode.childNodes[0], end - charIndex);
+                }
+                else if (pNode.nextSibling) {
+                    range.setEndBefore(pNode.nextSibling);
+                }
+                else {
+                    range.setEndAfter(pNode);
+                }
+            }
+            stop = true;
+        }
+        charIndex = nextCharIndex;
+        pNode = editor.childNodes[++line];
+    }
+    if (!stop && editor.childNodes[line - 1]) {
+        range.setStartBefore(editor.childNodes[line - 1]);
+    }
+    setSelectionFocus(range);
+    return range;
+};
+var setRangeByWbr = function (element, range) {
+    var wbrElement = element.querySelector("wbr");
+    if (!wbrElement) {
+        return;
+    }
+    if (!wbrElement.previousElementSibling) {
+        if (wbrElement.previousSibling) {
+            // text<wbr>
+            range.setStart(wbrElement.previousSibling, wbrElement.previousSibling.textContent.length);
+        }
+        else if (wbrElement.nextSibling) {
+            if (wbrElement.nextSibling.nodeType === 3) {
+                // <wbr>text
+                range.setStart(wbrElement.nextSibling, 0);
+            }
+            else {
+                // <wbr><br> https://github.com/Vanessa219/vditor/issues/400
+                range.setStartBefore(wbrElement.nextSibling);
+            }
+        }
+        else {
+            // 内容为空
+            range.setStart(wbrElement.parentElement, 0);
+        }
+    }
+    else {
+        if (wbrElement.previousElementSibling.isSameNode(wbrElement.previousSibling)) {
+            if (wbrElement.previousElementSibling.lastChild) {
+                // <em>text</em><wbr>
+                range.setStartBefore(wbrElement);
+                range.collapse(true);
+                setSelectionFocus(range);
+                // fix Chrome set range bug: **c**
+                if ((0,_compatibility__WEBPACK_IMPORTED_MODULE_1__/* .isChrome */ .H8)() && (wbrElement.previousElementSibling.tagName === "EM" ||
+                    wbrElement.previousElementSibling.tagName === "STRONG" ||
+                    wbrElement.previousElementSibling.tagName === "S")) {
+                    range.insertNode(document.createTextNode(_constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.ZWSP));
+                    range.collapse(false);
+                }
+                wbrElement.remove();
+                return;
+            }
+            else {
+                // <br><wbr>
+                range.setStartAfter(wbrElement.previousElementSibling);
+            }
+        }
+        else {
+            // <em>text</em>text<wbr>
+            range.setStart(wbrElement.previousSibling, wbrElement.previousSibling.textContent.length);
+        }
+    }
+    range.collapse(true);
+    wbrElement.remove();
+    setSelectionFocus(range);
+};
+var insertHTML = function (html, vditor) {
+    // 使用 lute 方法会添加 p 元素，只有一个 p 元素的时候进行删除
+    var tempElement = document.createElement("div");
+    tempElement.innerHTML = html;
+    var tempBlockElement = tempElement.querySelectorAll("p");
+    if (tempBlockElement.length === 1 && !tempBlockElement[0].previousSibling && !tempBlockElement[0].nextSibling &&
+        vditor[vditor.currentMode].element.children.length > 0 && tempElement.firstElementChild.tagName === "P") {
+        html = tempBlockElement[0].innerHTML.trim();
+    }
+    var pasteElement = document.createElement("div");
+    pasteElement.innerHTML = html;
+    var range = getEditorRange(vditor);
+    if (range.toString() !== "") {
+        if (vditor.currentMode === "ir") {
+            vditor.ir.preventInput = true;
+        }
+        else if (vditor.currentMode === "wysiwyg") {
+            vditor.wysiwyg.preventInput = true;
+        }
+        document.execCommand("delete", false, "");
+    }
+    if (pasteElement.firstElementChild &&
+        pasteElement.firstElementChild.getAttribute("data-block") === "0") {
+        // 粘贴内容为块元素时，应在下一段落中插入
+        pasteElement.lastElementChild.insertAdjacentHTML("beforeend", "<wbr>");
+        var blockElement = (0,_hasClosest__WEBPACK_IMPORTED_MODULE_2__/* .hasClosestBlock */ .pt)(range.startContainer);
+        if (!blockElement) {
+            vditor[vditor.currentMode].element.insertAdjacentHTML("beforeend", pasteElement.innerHTML);
+        }
+        else {
+            var liElement = (0,_hasClosest__WEBPACK_IMPORTED_MODULE_2__/* .hasClosestByMatchTag */ ._Y)(range.startContainer, "LI");
+            if (liElement && pasteElement.childElementCount === 1 && (pasteElement.firstElementChild.tagName === "UL" ||
+                pasteElement.firstElementChild.tagName === "OL")) {
+                var before = range.cloneRange();
+                before.selectNodeContents(liElement);
+                before.setEnd(range.startContainer, range.startOffset);
+                var prefix = document.createElement("div");
+                prefix.appendChild(before.cloneContents());
+                prefix.querySelectorAll(".vditor-ir__marker, input").forEach(function (item) { return item.remove(); });
+                var atStart = prefix.textContent.replace(/\u200b/g, "").trim() === "" &&
+                    !prefix.querySelector("img, video, audio, iframe, ul, ol, table, pre");
+                liElement.insertAdjacentHTML(atStart ? "beforebegin" : "afterend", pasteElement.firstElementChild.innerHTML);
+            }
+            else {
+                blockElement.insertAdjacentHTML("afterend", pasteElement.innerHTML);
+            }
+        }
+        setRangeByWbr(vditor[vditor.currentMode].element, range);
+    }
+    else {
+        var pasteTemplate = document.createElement("template");
+        pasteTemplate.innerHTML = html;
+        range.insertNode(pasteTemplate.content.cloneNode(true));
+        range.collapse(false);
+        setSelectionFocus(range);
+    }
+};
+
+
+/***/ },
+
+/***/ 476
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   K: () => (/* binding */ markmapRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+
+
+
+var enabled = {};
+var transform = function (transformer, content) {
+    var result = transformer.transform(content);
+    var keys = Object.keys(result.features).filter(function (key) { return !enabled[key]; });
+    keys.forEach(function (key) {
+        enabled[key] = true;
+    });
+    var _a = transformer.getAssets(keys), styles = _a.styles, scripts = _a.scripts;
+    var markmap = window.markmap;
+    if (styles)
+        markmap.loadCSS(styles);
+    if (scripts)
+        markmap.loadJS(scripts);
+    return result;
+};
+var init = function (el, code) {
+    var _a = window.markmap, Transformer = _a.Transformer, Markmap = _a.Markmap, deriveOptions = _a.deriveOptions, globalCSS = _a.globalCSS;
+    var transformer = new Transformer();
+    el.innerHTML = '<svg style="width:100%"></svg>';
+    var svg = el.firstChild;
+    var mm = Markmap.create(svg, null);
+    var _b = transform(transformer, code), root = _b.root, frontmatter = _b.frontmatter;
+    var markmapOptions = frontmatter === null || frontmatter === void 0 ? void 0 : frontmatter.markmap;
+    var frontmatterOptions = deriveOptions(markmapOptions);
+    mm.setData(root, frontmatterOptions);
+    mm.fit();
+};
+var markmapRender = function (element, cdn) {
+    if (element === void 0) { element = document; }
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var markmapElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.markmapRenderAdapter.getElements(element);
+    if (markmapElements.length === 0) {
+        return;
+    }
+    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/markmap/markmap.min.js"), "vditorMarkerScript").then(function () {
+        markmapElements.forEach(function (item) {
+            var code = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.markmapRenderAdapter.getCode(item);
+            if (item.getAttribute("data-processed") === "true" || code.trim() === "") {
+                return;
+            }
+            var render = document.createElement("div");
+            render.className = "language-markmap";
+            item.parentNode.appendChild(render);
+            init(render, code);
+            if (item.parentNode.childNodes[0].nodeName == "CODE") {
+                item.parentNode.removeChild(item.parentNode.childNodes[0]);
+            }
+        });
+    });
+};
+
+
+/***/ },
+
+/***/ 483
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   N: () => (/* binding */ outlineRender),
+/* harmony export */   _: () => (/* binding */ getOutlineHeadings)
+/* harmony export */ });
+/* harmony import */ var _util_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(675);
+/* harmony import */ var _mathRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(291);
+
+
+var getOutlineHeadings = function (contentElement, assignIDs) {
+    if (assignIDs === void 0) { assignIDs = false; }
+    var headings = [];
+    Array.from(contentElement.children).forEach(function (item, index) {
+        if (!(0,_util_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__/* .hasClosestByHeadings */ .c)(item)) {
+            return;
+        }
+        if (assignIDs) {
+            var lastIndex = item.id.lastIndexOf("_");
+            item.id = item.id.substring(0, lastIndex === -1 ? undefined : lastIndex) + "_" + index;
+        }
+        headings.push(item);
+    });
+    return headings;
+};
+var outlineRender = function (contentElement, targetElement, vditorOrClick) {
+    var vditor = typeof vditorOrClick === "function" ? undefined : vditorOrClick;
+    var click = typeof vditorOrClick === "function" ? vditorOrClick : undefined;
+    var tocHTML = "";
+    var ids = [];
+    getOutlineHeadings(contentElement, !!vditor).forEach(function (item) {
+        ids.push(item.id);
+        tocHTML += item.outerHTML.replace("<wbr>", "");
+    });
+    if (tocHTML === "") {
+        targetElement.innerHTML = "";
+        return "";
+    }
+    var tempElement = document.createElement("div");
+    if (vditor) {
+        vditor.lute.SetToC(true);
+        if (vditor.currentMode === "wysiwyg" && !vditor.preview.element.contains(contentElement)) {
+            tempElement.innerHTML = vditor.lute.SpinVditorDOM("<p>[ToC]</p>" + tocHTML);
+        }
+        else if (vditor.currentMode === "ir" && !vditor.preview.element.contains(contentElement)) {
+            tempElement.innerHTML = vditor.lute.SpinVditorIRDOM("<p>[ToC]</p>" + tocHTML);
+        }
+        else {
+            tempElement.innerHTML = vditor.lute.HTML2VditorDOM("<p>[ToC]</p>" + tocHTML);
+        }
+        vditor.lute.SetToC(vditor.options.preview.markdown.toc);
+    }
+    else {
+        targetElement.classList.add("vditor-outline");
+        var lute = Lute.New();
+        lute.SetToC(true);
+        tempElement.innerHTML = lute.HTML2VditorDOM("<p>[ToC]</p>" + tocHTML);
+    }
+    var headingsElement = tempElement.firstElementChild.querySelectorAll("li > span[data-target-id]");
+    headingsElement.forEach(function (item, index) {
+        if (item.nextElementSibling && item.nextElementSibling.tagName === "UL") {
+            var iconHTML = "<svg class='vditor-outline__action'><use xlink:href='#vditor-icon-down'></use></svg>";
+            if (!document.getElementById("vditorIconScript")) {
+                iconHTML = '<svg class="vditor-outline__action" viewBox="0 0 32 32"><path d="M3.76 6.12l12.24 12.213 12.24-12.213 3.76 3.76-16 16-16-16 3.76-3.76z"></path></svg>';
+            }
+            item.innerHTML = "".concat(iconHTML, "<span>").concat(item.innerHTML, "</span>");
+        }
+        else {
+            item.innerHTML = "<svg></svg><span>".concat(item.innerHTML, "</span>");
+        }
+        item.setAttribute("data-target-id", ids[index]);
+    });
+    tocHTML = tempElement.firstElementChild.innerHTML;
+    if (headingsElement.length === 0) {
+        targetElement.innerHTML = "";
+        return tocHTML;
+    }
+    targetElement.innerHTML = tocHTML;
+    if (vditor) {
+        (0,_mathRender__WEBPACK_IMPORTED_MODULE_1__/* .mathRender */ .T)(targetElement, {
+            cdn: vditor.options.cdn,
+            math: vditor.options.preview.math,
+        });
+    }
+    targetElement.firstElementChild.addEventListener("click", function (event) {
+        var target = event.target;
+        while (target && !target.isEqualNode(targetElement)) {
+            if (target.classList.contains("vditor-outline__action")) {
+                if (target.classList.contains("vditor-outline__action--close")) {
+                    target.classList.remove("vditor-outline__action--close");
+                    target.parentElement.nextElementSibling.setAttribute("style", "display:block");
+                }
+                else {
+                    target.classList.add("vditor-outline__action--close");
+                    target.parentElement.nextElementSibling.setAttribute("style", "display:none");
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                break;
+            }
+            else if (target.getAttribute("data-target-id")) {
+                event.preventDefault();
+                event.stopPropagation();
+                var idElement = Array.from(contentElement.children).find(function (item) {
+                    return item.id === target.getAttribute("data-target-id");
+                });
+                if (!idElement) {
+                    return;
+                }
+                if (click) {
+                    click(idElement, event);
+                    return;
+                }
+                if (vditor) {
+                    if (vditor.options.height === "auto") {
+                        idElement.scrollIntoView({ block: "start", inline: "nearest" });
+                        if (vditor.options.toolbarConfig.pin) {
+                            var parent_1 = idElement.parentElement;
+                            while (parent_1 && parent_1 !== document.documentElement) {
+                                if (/auto|scroll/.test(getComputedStyle(parent_1).overflowY) &&
+                                    parent_1.scrollHeight > parent_1.clientHeight) {
+                                    break;
+                                }
+                                parent_1 = parent_1.parentElement;
+                            }
+                            var offset = -vditor.toolbar.element.offsetHeight;
+                            if (parent_1 && parent_1 !== document.documentElement) {
+                                parent_1.scrollTop += offset;
+                            }
+                            else {
+                                window.scrollBy(0, offset);
+                            }
+                        }
+                    }
+                    else {
+                        if (vditor.element.offsetTop < window.scrollY) {
+                            window.scrollTo(window.scrollX, vditor.element.offsetTop);
+                        }
+                        if (vditor.preview.element.contains(contentElement)) {
+                            contentElement.parentElement.scrollTop = idElement.offsetTop;
+                        }
+                        else {
+                            contentElement.scrollTop = idElement.offsetTop;
+                        }
+                    }
+                }
+                else {
+                    window.scrollTo(window.scrollX, idElement.offsetTop);
+                }
+                break;
+            }
+            target = target.parentElement;
+        }
+    });
+    return tocHTML;
+};
+
+
+/***/ },
+
+/***/ 533
+(module) {
 
 /**
  * Diff Match and Patch
@@ -2103,10 +3723,536 @@ module.exports.DIFF_DELETE = DIFF_DELETE;
 module.exports.DIFF_INSERT = DIFF_INSERT;
 module.exports.DIFF_EQUAL = DIFF_EQUAL;
 
-/***/ }),
+/***/ },
 
-/***/ 408:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 546
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   T: () => (/* binding */ addStyle)
+/* harmony export */ });
+var addStyle = function (url, id) {
+    if (!document.getElementById(id)) {
+        var styleElement = document.createElement("link");
+        styleElement.id = id;
+        styleElement.rel = "stylesheet";
+        styleElement.type = "text/css";
+        styleElement.href = url;
+        document.getElementsByTagName("head")[0].appendChild(styleElement);
+    }
+};
+
+
+/***/ },
+
+/***/ 563
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   l: () => (/* binding */ mindmapRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+
+
+
+var mindmapRender = function (element, cdn, theme) {
+    if (element === void 0) { element = document; }
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var mindmapElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.mindmapRenderAdapter.getElements(element);
+    if (mindmapElements.length > 0) {
+        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/echarts/echarts.min.js?v=5.5.1"), "vditorEchartsScript").then(function () {
+            mindmapElements.forEach(function (e) {
+                if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
+                    e.parentElement.classList.contains("vditor-ir__marker--pre")) {
+                    return;
+                }
+                var text = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.mindmapRenderAdapter.getCode(e);
+                if (!text) {
+                    return;
+                }
+                try {
+                    if (e.getAttribute("data-processed") === "true") {
+                        return;
+                    }
+                    echarts.init(e, theme === "dark" ? "dark" : undefined).setOption({
+                        series: [
+                            {
+                                data: [JSON.parse(decodeURIComponent(text))],
+                                initialTreeDepth: -1,
+                                itemStyle: {
+                                    borderWidth: 0,
+                                    color: "#4285f4",
+                                },
+                                label: {
+                                    backgroundColor: "#f6f8fa",
+                                    borderColor: "#d1d5da",
+                                    borderRadius: 5,
+                                    borderWidth: 0.5,
+                                    color: "#586069",
+                                    lineHeight: 20,
+                                    offset: [-5, 0],
+                                    padding: [0, 5],
+                                    position: "insideRight",
+                                },
+                                lineStyle: {
+                                    color: "#d1d5da",
+                                    width: 1,
+                                },
+                                roam: true,
+                                symbol: function (value, params) {
+                                    var _a;
+                                    if ((_a = params === null || params === void 0 ? void 0 : params.data) === null || _a === void 0 ? void 0 : _a.children) {
+                                        return "circle";
+                                    }
+                                    else {
+                                        return "path://";
+                                    }
+                                },
+                                type: "tree",
+                            },
+                        ],
+                        tooltip: {
+                            trigger: "item",
+                            triggerOn: "mousemove",
+                        },
+                    });
+                    e.setAttribute("data-processed", "true");
+                }
+                catch (error) {
+                    e.className = "vditor-reset--error";
+                    e.innerHTML = "mindmap render error: <br>".concat(error);
+                }
+            });
+        });
+    }
+};
+
+
+/***/ },
+
+/***/ 586
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   SMILESRenderAdapter: () => (/* binding */ SMILESRenderAdapter),
+/* harmony export */   abcRenderAdapter: () => (/* binding */ abcRenderAdapter),
+/* harmony export */   chartRenderAdapter: () => (/* binding */ chartRenderAdapter),
+/* harmony export */   flowchartRenderAdapter: () => (/* binding */ flowchartRenderAdapter),
+/* harmony export */   graphvizRenderAdapter: () => (/* binding */ graphvizRenderAdapter),
+/* harmony export */   markmapRenderAdapter: () => (/* binding */ markmapRenderAdapter),
+/* harmony export */   mathRenderAdapter: () => (/* binding */ mathRenderAdapter),
+/* harmony export */   mermaidRenderAdapter: () => (/* binding */ mermaidRenderAdapter),
+/* harmony export */   mindmapRenderAdapter: () => (/* binding */ mindmapRenderAdapter),
+/* harmony export */   plantumlRenderAdapter: () => (/* binding */ plantumlRenderAdapter),
+/* harmony export */   wavedromRenderAdapter: () => (/* binding */ wavedromRenderAdapter)
+/* harmony export */ });
+var mathRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (element) { return element.querySelectorAll(".language-math"); },
+};
+var SMILESRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (element) { return element.querySelectorAll(".language-smiles"); },
+};
+var mermaidRenderAdapter = {
+    /** 不仅要返回code，并且需要将 code 设置为 el 的 innerHTML */
+    getCode: function (el) { return el.textContent; },
+    getElements: function (element) { return element.querySelectorAll(".language-mermaid"); },
+};
+var markmapRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (element) { return element.querySelectorAll(".language-markmap"); },
+};
+var mindmapRenderAdapter = {
+    getCode: function (el) { return el.getAttribute("data-code"); },
+    getElements: function (el) { return el.querySelectorAll(".language-mindmap"); },
+};
+var chartRenderAdapter = {
+    getCode: function (el) { return el.innerText; },
+    getElements: function (el) { return el.querySelectorAll(".language-echarts"); },
+};
+var abcRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (el) { return el.querySelectorAll(".language-abc"); },
+};
+var graphvizRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (el) { return el.querySelectorAll(".language-graphviz"); },
+};
+var wavedromRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (el) { return el.querySelectorAll(".language-wavedrom"); },
+};
+var flowchartRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (el) { return el.querySelectorAll(".language-flowchart"); },
+};
+var plantumlRenderAdapter = {
+    getCode: function (el) { return el.textContent; },
+    getElements: function (el) { return el.querySelectorAll(".language-plantuml"); },
+};
+
+
+/***/ },
+
+/***/ 646
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   e: () => (/* binding */ mermaidRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(210);
+var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (undefined && undefined.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g;
+    return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+
+
+
+
+var mermaidRender = function (element, cdn, theme) {
+    if (element === void 0) { element = document; }
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var mermaidElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.mermaidRenderAdapter.getElements(element);
+    if (mermaidElements.length === 0) {
+        return;
+    }
+    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/mermaid/mermaid.min.js?v=11.17.2"), "vditorMermaidScript").then(function () {
+        var config = {
+            securityLevel: "loose",
+            altFontFamily: "sans-serif",
+            fontFamily: "sans-serif",
+            startOnLoad: false,
+            flowchart: {
+                htmlLabels: true,
+                useMaxWidth: !0
+            },
+            sequence: {
+                useMaxWidth: true,
+                diagramMarginX: 8,
+                diagramMarginY: 8,
+                boxMargin: 8,
+                showSequenceNumbers: true // Mermaid 时序图增加序号 https://github.com/siyuan-note/siyuan/pull/6992 https://mermaid.js.org/syntax/sequenceDiagram.html#sequencenumbers
+            },
+            gantt: {
+                leftPadding: 75,
+                rightPadding: 20
+            }
+        };
+        if (theme === "dark") {
+            config.theme = "dark";
+        }
+        mermaid.initialize(config);
+        mermaidElements.forEach(function (item) { return __awaiter(void 0, void 0, void 0, function () {
+            var code, id, mermaidData, e_1, errorElement;
+            var _a;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        code = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.mermaidRenderAdapter.getCode(item);
+                        if (item.getAttribute("data-processed") === "true" || code.trim() === "") {
+                            return [2 /*return*/];
+                        }
+                        id = "mermaid" + (0,_util_function__WEBPACK_IMPORTED_MODULE_3__/* .genUUID */ .Ee)();
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 3, , 4]);
+                        return [4 /*yield*/, mermaid.render(id, item.textContent)];
+                    case 2:
+                        mermaidData = _b.sent();
+                        item.innerHTML = mermaidData.svg;
+                        (_a = mermaidData.bindFunctions) === null || _a === void 0 ? void 0 : _a.call(mermaidData, item);
+                        return [3 /*break*/, 4];
+                    case 3:
+                        e_1 = _b.sent();
+                        errorElement = document.querySelector("#" + id);
+                        item.innerHTML = "".concat(errorElement.outerHTML, "<br>\n<div style=\"text-align: left\"><small>").concat(e_1.message.replace(/\n/, "<br>"), "</small></div>");
+                        errorElement.parentElement.remove();
+                        return [3 /*break*/, 4];
+                    case 4:
+                        item.setAttribute("data-processed", "true");
+                        return [2 /*return*/];
+                }
+            });
+        }); });
+    });
+};
+
+
+/***/ },
+
+/***/ 653
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   d: () => (/* binding */ bindTableWheel)
+/* harmony export */ });
+var boundElements = new WeakSet();
+var bindTableWheel = function (element) {
+    if (boundElements.has(element)) {
+        return;
+    }
+    boundElements.add(element);
+    element.addEventListener("wheel", function (event) {
+        if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+            event.deltaX !== 0 || event.deltaY === 0) {
+            return;
+        }
+        var target = event.target instanceof Element ? event.target : event.target.parentElement;
+        var table = target === null || target === void 0 ? void 0 : target.closest("table");
+        if (!table || !element.contains(table) || table.scrollWidth <= table.clientWidth) {
+            return;
+        }
+        var style = getComputedStyle(table);
+        if (!/auto|scroll/.test(style.overflowX)) {
+            return;
+        }
+        var scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? (parseFloat(style.lineHeight) || 20) :
+            event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? table.clientWidth : 1;
+        var before = table.scrollLeft;
+        table.scrollLeft += event.deltaY * scale * (style.direction === "rtl" ? -1 : 1);
+        // 到达横向边界后交给页面滚动，避免滚轮被表格持续截留。
+        if (table.scrollLeft !== before) {
+            event.preventDefault();
+        }
+    }, { passive: false });
+};
+
+
+/***/ },
+
+/***/ 656
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   h: () => (/* binding */ merge)
+/* harmony export */ });
+var merge = function () {
+    var options = [];
+    for (var _i = 0; _i < arguments.length; _i++) {
+        options[_i] = arguments[_i];
+    }
+    var target = {};
+    var merger = function (obj) {
+        for (var prop in obj) {
+            if (obj.hasOwnProperty(prop)) {
+                if (Object.prototype.toString.call(obj[prop]) === "[object Object]") {
+                    target[prop] = merge(target[prop], obj[prop]);
+                }
+                else {
+                    target[prop] = obj[prop];
+                }
+            }
+        }
+    };
+    for (var i = 0; i < options.length; i++) {
+        merger(options[i]);
+    }
+    return target;
+};
+
+
+/***/ },
+
+/***/ 665
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   X: () => (/* binding */ setLute)
+/* harmony export */ });
+/* harmony import */ var _util_codeDOM__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(71);
+
+var setLute = function (options) {
+    var lute = Lute.New();
+    lute.PutEmojis(options.emojis);
+    lute.SetEmojiSite(options.emojiSite);
+    lute.SetHeadingAnchor(options.headingAnchor);
+    lute.SetInlineMathAllowDigitAfterOpenMarker(options.inlineMathDigit);
+    lute.SetAutoSpace(options.autoSpace);
+    lute.SetCallout(options.callout);
+    lute.SetInlineMath(options.inlineMath);
+    lute.SetToC(options.toc);
+    lute.SetFootnotes(options.footnotes);
+    lute.SetFixTermTypo(options.fixTermTypo);
+    lute.SetVditorCodeBlockPreview(options.codeBlockPreview);
+    lute.SetVditorMathBlockPreview(options.mathBlockPreview);
+    lute.SetSanitize(options.sanitize);
+    lute.SetChineseParagraphBeginningSpace(options.paragraphBeginningSpace);
+    lute.SetRenderListStyle(options.listStyle);
+    lute.SetLinkBase(options.linkBase);
+    lute.SetLinkPrefix(options.linkPrefix);
+    lute.SetMark(options.mark);
+    lute.SetGFMAutoLink(options.gfmAutoLink);
+    if (options.lazyLoadImage) {
+        lute.SetImageLazyLoading(options.lazyLoadImage);
+    }
+    lute.SetSup(options.sup);
+    lute.SetSub(options.sub);
+    lute.SetImgPathAllowSpace(options.imgPathAllowSpace);
+    // 编辑区的高亮是临时展示，传入 Lute 的代码正文需保留纯文本和光标标记。
+    var conversions = ["SpinVditorDOM", "SpinVditorIRDOM", "VditorDOM2Md", "VditorIRDOM2Md",
+        "VditorDOM2HTML", "VditorIRDOM2HTML"];
+    conversions.forEach(function (name) {
+        var convert = lute[name].bind(lute);
+        lute[name] = function (html) { return convert((0,_util_codeDOM__WEBPACK_IMPORTED_MODULE_0__/* .normalizeCodeHTML */ .q)(html)); };
+    });
+    return lute;
+};
+
+
+/***/ },
+
+/***/ 675
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   c: () => (/* binding */ hasClosestByHeadings),
+/* harmony export */   f: () => (/* binding */ hasClosestByTag)
+/* harmony export */ });
+// NOTE: 减少 method.ts 打包，故从 hasClosest.ts 中拆分
+var hasClosestByTag = function (element, nodeName) {
+    if (!element) {
+        return false;
+    }
+    if (element.nodeType === 3) {
+        element = element.parentElement;
+    }
+    var e = element;
+    var isClosest = false;
+    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
+        if (e.nodeName.indexOf(nodeName) === 0) {
+            isClosest = true;
+        }
+        else {
+            e = e.parentElement;
+        }
+    }
+    return isClosest && e;
+};
+var hasClosestByHeadings = function (element) {
+    var headingElement = hasClosestByTag(element, "H");
+    if (headingElement && headingElement.tagName.length === 2 && headingElement.tagName !== "HR") {
+        return headingElement;
+    }
+    return false;
+};
+
+
+/***/ },
+
+/***/ 716
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   m: () => (/* binding */ graphvizRender)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(586);
+
+
+var graphvizRender = function (element, cdn) {
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var graphvizElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.graphvizRenderAdapter.getElements(element);
+    graphvizElements.forEach(function (e) {
+        if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
+            e.parentElement.classList.contains("vditor-ir__marker--pre")) {
+            return;
+        }
+        var code = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.graphvizRenderAdapter.getCode(e);
+        if (e.getAttribute("data-processed") === "true" || code.trim() === "") {
+            return;
+        }
+        var worker;
+        var blobUrl;
+        var cleanup = function () {
+            worker === null || worker === void 0 ? void 0 : worker.terminate();
+            if (blobUrl) {
+                URL.revokeObjectURL(blobUrl);
+            }
+        };
+        var fail = function (error) {
+            e.textContent = "graphviz render error: ".concat(error);
+            e.className = "vditor-reset--error";
+            cleanup();
+        };
+        try {
+            var scriptUrl = new URL("".concat(cdn, "/dist/js/graphviz/viz.js"), document.baseURI).href;
+            var blob = new Blob(["\n                importScripts(".concat(JSON.stringify(scriptUrl), ");\n                const renderer = Viz.instance();\n                self.onmessage = event => {\n                    renderer.then(viz => viz.renderString(event.data, {format: \"svg\"})).then(\n                        svg => self.postMessage({svg}),\n                        error => self.postMessage({error: String(error)})\n                    );\n                };\n            ")], { type: "application/javascript" });
+            blobUrl = URL.createObjectURL(blob);
+            worker = new Worker(blobUrl);
+            worker.onmessage = function (event) {
+                if (event.data.error) {
+                    fail(event.data.error);
+                    return;
+                }
+                e.innerHTML = event.data.svg;
+                cleanup();
+            };
+            worker.onerror = function (event) {
+                event.preventDefault();
+                fail(event.message);
+            };
+            e.setAttribute("data-processed", "true");
+            worker.postMessage(code);
+        }
+        catch (error) {
+            fail(String(error));
+        }
+    });
+};
+
+
+/***/ },
+
+/***/ 761
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 
@@ -2116,20 +4262,20 @@ __webpack_require__.d(__webpack_exports__, {
 });
 
 // EXTERNAL MODULE: ./src/ts/markdown/abcRender.ts
-var abcRender = __webpack_require__(135);
+var abcRender = __webpack_require__(305);
 // EXTERNAL MODULE: ./src/ts/markdown/adapterRender.ts
-var adapterRender = __webpack_require__(840);
+var adapterRender = __webpack_require__(586);
 // EXTERNAL MODULE: ./src/ts/markdown/chartRender.ts
-var chartRender = __webpack_require__(775);
-// EXTERNAL MODULE: ./src/ts/markdown/codeRender.ts
-var codeRender = __webpack_require__(428);
+var chartRender = __webpack_require__(345);
+// EXTERNAL MODULE: ./src/ts/markdown/codeRender.ts + 1 modules
+var codeRender = __webpack_require__(63);
 // EXTERNAL MODULE: ./src/ts/markdown/flowchartRender.ts
-var flowchartRender = __webpack_require__(325);
+var flowchartRender = __webpack_require__(225);
 // EXTERNAL MODULE: ./src/ts/markdown/graphvizRender.ts
-var graphvizRender = __webpack_require__(483);
-// EXTERNAL MODULE: ./src/ts/markdown/highlightRender.ts
-var highlightRender = __webpack_require__(999);
-;// CONCATENATED MODULE: ./src/ts/markdown/lazyLoadImageRender.ts
+var graphvizRender = __webpack_require__(716);
+// EXTERNAL MODULE: ./src/ts/markdown/highlightRender.ts + 1 modules
+var highlightRender = __webpack_require__(828);
+;// ./src/ts/markdown/lazyLoadImageRender.ts
 var lazyLoadImageRender = function (element) {
     if (element === void 0) { element = document; }
     var loadImg = function (it) {
@@ -2181,34 +4327,36 @@ var lazyLoadImageRender = function (element) {
 };
 
 // EXTERNAL MODULE: ./src/ts/markdown/mathRender.ts
-var mathRender = __webpack_require__(472);
+var mathRender = __webpack_require__(291);
 // EXTERNAL MODULE: ./src/ts/markdown/mediaRender.ts
-var mediaRender = __webpack_require__(280);
+var mediaRender = __webpack_require__(45);
 // EXTERNAL MODULE: ./src/ts/markdown/mermaidRender.ts
-var mermaidRender = __webpack_require__(637);
+var mermaidRender = __webpack_require__(646);
 // EXTERNAL MODULE: ./src/ts/markdown/SMILESRender.ts
-var SMILESRender = __webpack_require__(825);
+var SMILESRender = __webpack_require__(948);
 // EXTERNAL MODULE: ./src/ts/markdown/markmapRender.ts
-var markmapRender = __webpack_require__(11);
+var markmapRender = __webpack_require__(476);
 // EXTERNAL MODULE: ./src/ts/markdown/mindmapRender.ts
-var mindmapRender = __webpack_require__(194);
+var mindmapRender = __webpack_require__(563);
 // EXTERNAL MODULE: ./src/ts/markdown/outlineRender.ts
-var outlineRender = __webpack_require__(436);
+var outlineRender = __webpack_require__(483);
 // EXTERNAL MODULE: ./src/ts/markdown/plantumlRender.ts
-var plantumlRender = __webpack_require__(229);
+var plantumlRender = __webpack_require__(320);
 // EXTERNAL MODULE: ./src/ts/markdown/wavedromRender.ts
-var wavedromRender = __webpack_require__(497);
+var wavedromRender = __webpack_require__(858);
 // EXTERNAL MODULE: ./src/ts/constants.ts
-var constants = __webpack_require__(145);
+var constants = __webpack_require__(802);
 // EXTERNAL MODULE: ./src/ts/ui/setContentTheme.ts
-var setContentTheme = __webpack_require__(538);
+var setContentTheme = __webpack_require__(988);
 // EXTERNAL MODULE: ./src/ts/util/addScript.ts
-var addScript = __webpack_require__(413);
+var addScript = __webpack_require__(84);
 // EXTERNAL MODULE: ./src/ts/util/hasClosest.ts
-var hasClosest = __webpack_require__(106);
+var hasClosest = __webpack_require__(57);
 // EXTERNAL MODULE: ./src/ts/util/merge.ts
-var merge = __webpack_require__(673);
-;// CONCATENATED MODULE: ./src/ts/markdown/anchorRender.ts
+var merge = __webpack_require__(656);
+// EXTERNAL MODULE: ./src/ts/util/tableWheel.ts
+var tableWheel = __webpack_require__(653);
+;// ./src/ts/markdown/anchorRender.ts
 var anchorRender = function (type) {
     document.querySelectorAll(".vditor-anchor").forEach(function (anchor) {
         if (type === 1) {
@@ -2229,12 +4377,12 @@ var anchorRender = function (type) {
 };
 
 // EXTERNAL MODULE: ./src/ts/markdown/imageCaptionRender.ts
-var imageCaptionRender = __webpack_require__(161);
+var imageCaptionRender = __webpack_require__(140);
 // EXTERNAL MODULE: ./src/ts/markdown/setLute.ts
-var setLute = __webpack_require__(214);
+var setLute = __webpack_require__(665);
 // EXTERNAL MODULE: ./src/ts/util/selection.ts
-var selection = __webpack_require__(810);
-;// CONCATENATED MODULE: ./src/ts/markdown/speechRender.ts
+var selection = __webpack_require__(382);
+;// ./src/ts/markdown/speechRender.ts
 
 var speechRender = function (element, lang) {
     if (lang === void 0) { lang = "zh_CN"; }
@@ -2303,7 +4451,7 @@ var speechRender = function (element, lang) {
                     }
                 }
             }
-            (0,selection/* setSelectionFocus */.Hc)(window.vditorSpeechRange);
+            (0,selection/* setSelectionFocus */.jl)(window.vditorSpeechRange);
             element.focus();
             return;
         }
@@ -2334,7 +4482,7 @@ var speechRender = function (element, lang) {
     });
 };
 
-;// CONCATENATED MODULE: ./src/ts/markdown/previewRender.ts
+;// ./src/ts/markdown/previewRender.ts
 var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -2395,28 +4543,31 @@ var __generator = (undefined && undefined.__generator) || function (thisArg, bod
 
 
 
+
 var mergeOptions = function (options) {
     var _a;
     var defaultOption = {
         anchor: 0,
-        cdn: constants/* Constants.CDN */.g.CDN,
+        cdn: constants/* Constants */.Y.CDN,
         customEmoji: {},
-        emojiPath: "".concat(constants/* Constants.CDN */.g.CDN, "/dist/images/emoji"),
-        hljs: constants/* Constants.HLJS_OPTIONS */.g.HLJS_OPTIONS,
+        emojiPath: "".concat(constants/* Constants */.Y.CDN, "/dist/images/emoji"),
+        hljs: constants/* Constants */.Y.HLJS_OPTIONS,
         icon: "ant",
         lang: "zh_CN",
-        markdown: constants/* Constants.MARKDOWN_OPTIONS */.g.MARKDOWN_OPTIONS,
-        math: constants/* Constants.MATH_OPTIONS */.g.MATH_OPTIONS,
+        markdown: constants/* Constants */.Y.MARKDOWN_OPTIONS,
+        math: constants/* Constants */.Y.MATH_OPTIONS,
         mode: "light",
+        plantuml: constants/* Constants */.Y.PLANTUML_OPTIONS,
         speech: {
             enable: false,
         },
         render: {
+            diagram: { enable: true },
             media: {
                 enable: true,
             }
         },
-        theme: constants/* Constants.THEME_OPTIONS */.g.THEME_OPTIONS,
+        theme: constants/* Constants */.Y.THEME_OPTIONS,
     };
     if (options.cdn) {
         if (!((_a = options.theme) === null || _a === void 0 ? void 0 : _a.path)) {
@@ -2426,11 +4577,11 @@ var mergeOptions = function (options) {
             defaultOption.emojiPath = "".concat(options.cdn, "/dist/images/emoji");
         }
     }
-    return (0,merge/* merge */.T)(defaultOption, options);
+    return (0,merge/* merge */.h)(defaultOption, options);
 };
 var md2html = function (mdText, options) {
     var mergedOptions = mergeOptions(options);
-    return (0,addScript/* addScript */.G)("".concat(mergedOptions.cdn, "/dist/js/lute/lute.min.js"), "vditorLuteScript").then(function () {
+    return (0,addScript/* addScript */.Z)("".concat(mergedOptions.cdn, "/dist/js/lute/lute.min.js"), "vditorLuteScript").then(function () {
         var lute = (0,setLute/* setLute */.X)({
             autoSpace: mergedOptions.markdown.autoSpace,
             callout: mergedOptions.markdown.callout,
@@ -2442,6 +4593,7 @@ var md2html = function (mdText, options) {
             fixTermTypo: mergedOptions.markdown.fixTermTypo,
             footnotes: mergedOptions.markdown.footnotes,
             headingAnchor: mergedOptions.anchor !== 0,
+            imgPathAllowSpace: mergedOptions.markdown.imgPathAllowSpace,
             inlineMathDigit: mergedOptions.math.inlineDigit,
             lazyLoadImage: mergedOptions.lazyLoadImage,
             linkBase: mergedOptions.markdown.linkBase,
@@ -2463,25 +4615,27 @@ var md2html = function (mdText, options) {
             });
         }
         lute.SetHeadingID(true);
-        return (0,imageCaptionRender/* renderImageCaptionHTML */.V)(lute.Md2HTML(mdText), mergedOptions.markdown.imageCaption);
+        return (0,imageCaptionRender/* renderImageCaptionHTML */.T)(lute.Md2HTML(mdText), mergedOptions.markdown.imageCaption);
     });
 };
 var previewRender = function (previewElement, markdown, options) { return __awaiter(void 0, void 0, void 0, function () {
     var mergedOptions, html, i18nScriptPrefix, i18nScriptID_1;
-    return __generator(this, function (_a) {
-        switch (_a.label) {
+    var _a;
+    return __generator(this, function (_b) {
+        switch (_b.label) {
             case 0:
                 mergedOptions = mergeOptions(options);
                 return [4 /*yield*/, md2html(markdown, mergedOptions)];
             case 1:
-                html = _a.sent();
+                html = _b.sent();
                 if (mergedOptions.transform) {
                     html = mergedOptions.transform(html);
                 }
                 previewElement.innerHTML = html;
                 previewElement.classList.add("vditor-reset");
+                (0,tableWheel/* bindTableWheel */.d)(previewElement);
                 if (!!mergedOptions.i18n) return [3 /*break*/, 5];
-                if (!!["de_DE", "en_US", "es_ES", "fr_FR", "ja_JP", "ko_KR", "pt_BR", "ru_RU", "sv_SE", "vi_VN", "zh_CN", "zh_TW"].includes(mergedOptions.lang)) return [3 /*break*/, 2];
+                if (!!["ar_SA", "de_DE", "en_US", "es_ES", "fr_FR", "ja_JP", "ko_KR", "pt_BR", "ru_RU", "sv_SE", "vi_VN", "zh_CN", "zh_TW"].includes(mergedOptions.lang)) return [3 /*break*/, 2];
                 throw new Error("options.lang error, see https://ld246.com/article/1549638745630#options");
             case 2:
                 i18nScriptPrefix = "vditorI18nScript";
@@ -2491,43 +4645,45 @@ var previewRender = function (previewElement, markdown, options) { return __awai
                         document.head.removeChild(el);
                     }
                 });
-                return [4 /*yield*/, (0,addScript/* addScript */.G)("".concat(mergedOptions.cdn, "/dist/js/i18n/").concat(mergedOptions.lang, ".js"), i18nScriptID_1)];
+                return [4 /*yield*/, (0,addScript/* addScript */.Z)("".concat(mergedOptions.cdn, "/dist/js/i18n/").concat(mergedOptions.lang, ".js"), i18nScriptID_1)];
             case 3:
-                _a.sent();
-                _a.label = 4;
+                _b.sent();
+                _b.label = 4;
             case 4: return [3 /*break*/, 6];
             case 5:
                 window.VditorI18n = mergedOptions.i18n;
-                _a.label = 6;
+                _b.label = 6;
             case 6:
                 if (!mergedOptions.icon) return [3 /*break*/, 8];
-                return [4 /*yield*/, (0,addScript/* addScript */.G)("".concat(mergedOptions.cdn, "/dist/js/icons/").concat(mergedOptions.icon, ".js"), "vditorIconScript")];
+                return [4 /*yield*/, (0,addScript/* addScript */.Z)("".concat(mergedOptions.cdn, "/dist/js/icons/").concat(mergedOptions.icon, ".js"), "vditorIconScript")];
             case 7:
-                _a.sent();
-                _a.label = 8;
+                _b.sent();
+                _b.label = 8;
             case 8:
-                (0,setContentTheme/* setContentTheme */.Z)(mergedOptions.theme.current, mergedOptions.theme.path);
+                (0,setContentTheme/* setContentTheme */.H)(mergedOptions.theme.current, mergedOptions.theme.path);
                 if (mergedOptions.anchor === 1) {
                     previewElement.classList.add("vditor-reset--anchor");
                 }
-                (0,codeRender/* codeRender */.O)(previewElement, mergedOptions.hljs);
-                (0,highlightRender/* highlightRender */.s)(mergedOptions.hljs, previewElement, mergedOptions.cdn);
-                (0,mathRender/* mathRender */.H)(previewElement, {
+                (0,codeRender/* codeRender */.o)(previewElement, mergedOptions.hljs);
+                (0,highlightRender/* highlightRender */.$)(mergedOptions.hljs, previewElement, mergedOptions.cdn);
+                (0,mathRender/* mathRender */.T)(previewElement, {
                     cdn: mergedOptions.cdn,
                     math: mergedOptions.math,
                 });
-                (0,mermaidRender/* mermaidRender */.i)(previewElement, mergedOptions.cdn, mergedOptions.mode);
-                (0,SMILESRender/* SMILESRender */.J)(previewElement, mergedOptions.cdn, mergedOptions.mode);
-                (0,markmapRender/* markmapRender */.K)(previewElement, mergedOptions.cdn);
-                (0,flowchartRender/* flowchartRender */.P)(previewElement, mergedOptions.cdn);
-                (0,graphvizRender/* graphvizRender */.v)(previewElement, mergedOptions.cdn);
-                (0,wavedromRender/* wavedromRender */.F)(previewElement, mergedOptions.cdn);
-                (0,chartRender/* chartRender */.p)(previewElement, mergedOptions.cdn, mergedOptions.mode);
-                (0,mindmapRender/* mindmapRender */.P)(previewElement, mergedOptions.cdn, mergedOptions.mode);
-                (0,plantumlRender/* plantumlRender */.B)(previewElement, mergedOptions.cdn);
-                (0,abcRender/* abcRender */.Q)(previewElement, mergedOptions.cdn);
+                if (((_a = mergedOptions.render.diagram) === null || _a === void 0 ? void 0 : _a.enable) !== false) {
+                    (0,mermaidRender/* mermaidRender */.e)(previewElement, mergedOptions.cdn, mergedOptions.mode);
+                    (0,SMILESRender/* SMILESRender */.Y)(previewElement, mergedOptions.cdn, mergedOptions.mode);
+                    (0,markmapRender/* markmapRender */.K)(previewElement, mergedOptions.cdn);
+                    (0,flowchartRender/* flowchartRender */.D)(previewElement, mergedOptions.cdn);
+                    (0,graphvizRender/* graphvizRender */.m)(previewElement, mergedOptions.cdn);
+                    (0,wavedromRender/* wavedromRender */.I)(previewElement, mergedOptions.cdn);
+                    (0,chartRender/* chartRender */.v)(previewElement, mergedOptions.cdn, mergedOptions.mode);
+                    (0,mindmapRender/* mindmapRender */.l)(previewElement, mergedOptions.cdn, mergedOptions.mode);
+                    (0,plantumlRender/* plantumlRender */.M)(previewElement, mergedOptions.cdn, mergedOptions.plantuml);
+                    (0,abcRender/* abcRender */.$)(previewElement, mergedOptions.cdn);
+                }
                 if (mergedOptions.render.media.enable) {
-                    (0,mediaRender/* mediaRender */.Y)(previewElement);
+                    (0,mediaRender/* mediaRender */.l)(previewElement);
                 }
                 if (mergedOptions.speech.enable) {
                     speechRender(previewElement);
@@ -2542,8 +4698,8 @@ var previewRender = function (previewElement, markdown, options) { return __awai
                     lazyLoadImageRender(previewElement);
                 }
                 previewElement.addEventListener("click", function (event) {
-                    var spanElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(event.target, "SPAN");
-                    if (spanElement && (0,hasClosest/* hasClosestByClassName */.fb)(spanElement, "vditor-toc")) {
+                    var spanElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(event.target, "SPAN");
+                    if (spanElement && (0,hasClosest/* hasClosestByClassName */.KJ)(spanElement, "vditor-toc")) {
                         var headingElement = previewElement.querySelector("#" + spanElement.getAttribute("data-target-id"));
                         if (headingElement) {
                             window.scrollTo(window.scrollX, headingElement.offsetTop);
@@ -2557,10 +4713,10 @@ var previewRender = function (previewElement, markdown, options) { return __awai
 }); };
 
 // EXTERNAL MODULE: ./src/ts/preview/image.ts
-var preview_image = __webpack_require__(190);
+var preview_image = __webpack_require__(841);
 // EXTERNAL MODULE: ./src/ts/ui/setCodeTheme.ts
-var setCodeTheme = __webpack_require__(580);
-;// CONCATENATED MODULE: ./src/method.ts
+var setCodeTheme = __webpack_require__(814);
+;// ./src/method.ts
 
 
 
@@ -2589,37 +4745,37 @@ var Vditor = /** @class */ (function () {
     /** 点击图片放大 */
     Vditor.adapterRender = adapterRender;
     /** 点击图片放大 */
-    Vditor.previewImage = preview_image/* previewImage */.E;
+    Vditor.previewImage = preview_image/* previewImage */.o;
     /** 为 element 中的代码块添加复制按钮 */
-    Vditor.codeRender = codeRender/* codeRender */.O;
+    Vditor.codeRender = codeRender/* codeRender */.o;
     /** 对 graphviz 进行渲染 */
-    Vditor.graphvizRender = graphvizRender/* graphvizRender */.v;
+    Vditor.graphvizRender = graphvizRender/* graphvizRender */.m;
     /** 对数字波形图进行渲染 */
-    Vditor.wavedromRender = wavedromRender/* wavedromRender */.F;
+    Vditor.wavedromRender = wavedromRender/* wavedromRender */.I;
     /** 为 element 中的代码块进行高亮渲染 */
-    Vditor.highlightRender = highlightRender/* highlightRender */.s;
+    Vditor.highlightRender = highlightRender/* highlightRender */.$;
     /** 对数学公式进行渲染 */
-    Vditor.mathRender = mathRender/* mathRender */.H;
+    Vditor.mathRender = mathRender/* mathRender */.T;
     /** 流程图/时序图/甘特图渲染 */
-    Vditor.mermaidRender = mermaidRender/* mermaidRender */.i;
+    Vditor.mermaidRender = mermaidRender/* mermaidRender */.e;
     /** 化学物质结构渲染 */
-    Vditor.SMILESRender = SMILESRender/* SMILESRender */.J;
+    Vditor.SMILESRender = SMILESRender/* SMILESRender */.Y;
     /** 支持 markdown 的思维导图 */
     Vditor.markmapRender = markmapRender/* markmapRender */.K;
     /** flowchart.js 渲染 */
-    Vditor.flowchartRender = flowchartRender/* flowchartRender */.P;
+    Vditor.flowchartRender = flowchartRender/* flowchartRender */.D;
     /** 图表渲染 */
-    Vditor.chartRender = chartRender/* chartRender */.p;
+    Vditor.chartRender = chartRender/* chartRender */.v;
     /** 五线谱渲染 */
-    Vditor.abcRender = abcRender/* abcRender */.Q;
+    Vditor.abcRender = abcRender/* abcRender */.$;
     /** 脑图渲染 */
-    Vditor.mindmapRender = mindmapRender/* mindmapRender */.P;
+    Vditor.mindmapRender = mindmapRender/* mindmapRender */.l;
     /** plantuml渲染 */
-    Vditor.plantumlRender = plantumlRender/* plantumlRender */.B;
+    Vditor.plantumlRender = plantumlRender/* plantumlRender */.M;
     /** 大纲渲染 */
-    Vditor.outlineRender = outlineRender/* outlineRender */.k;
+    Vditor.outlineRender = outlineRender/* outlineRender */.N;
     /** 为[特定链接](https://github.com/Vanessa219/vditor/issues/7)分别渲染为视频、音频、嵌入的 iframe */
-    Vditor.mediaRender = mediaRender/* mediaRender */.Y;
+    Vditor.mediaRender = mediaRender/* mediaRender */.l;
     /** 对选中的文字进行阅读 */
     Vditor.speechRender = speechRender;
     /** 对图片进行懒加载 */
@@ -2629,25 +4785,25 @@ var Vditor = /** @class */ (function () {
     /** 页面 Markdown 文章渲染 */
     Vditor.preview = previewRender;
     /** 设置代码主题 */
-    Vditor.setCodeTheme = setCodeTheme/* setCodeTheme */.Y;
+    Vditor.setCodeTheme = setCodeTheme/* setCodeTheme */.h;
     /** 设置内容主题 */
-    Vditor.setContentTheme = setContentTheme/* setContentTheme */.Z;
+    Vditor.setContentTheme = setContentTheme/* setContentTheme */.H;
     return Vditor;
 }());
 /* harmony default export */ const method = (Vditor);
 
 
-/***/ }),
+/***/ },
 
-/***/ 145:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 802
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "H": () => (/* binding */ _VDITOR_VERSION),
-/* harmony export */   "g": () => (/* binding */ Constants)
+/* harmony export */   Y: () => (/* binding */ Constants),
+/* harmony export */   g: () => (/* binding */ _VDITOR_VERSION)
 /* harmony export */ });
-var _VDITOR_VERSION = "4.0.1";
+var _VDITOR_VERSION = "4.0.2-alpha.15";
 
 var Constants = /** @class */ (function () {
     function Constants() {
@@ -2695,7 +4851,7 @@ var Constants = /** @class */ (function () {
         // 别名
         "js", "ts", "html", "toml", "c#", "bat"
     ];
-    Constants.CDN = "https://unpkg.com/vditor@".concat("4.0.1");
+    Constants.CDN = "https://unpkg.com/vditor@".concat("4.0.2-alpha.15");
     Constants.MARKDOWN_OPTIONS = {
         autoSpace: false,
         callout: true,
@@ -2704,6 +4860,7 @@ var Constants = /** @class */ (function () {
         codeBlockPreview: true,
         fixTermTypo: false,
         footnotes: true,
+        imgPathAllowSpace: false,
         imageCaption: false,
         linkBase: "",
         linkPrefix: "",
@@ -2727,6 +4884,9 @@ var Constants = /** @class */ (function () {
         inlineDigit: false,
         macros: {},
     };
+    Constants.PLANTUML_OPTIONS = {
+        server: "https://www.plantuml.com/plantuml/svg/",
+    };
     Constants.THEME_OPTIONS = {
         current: "light",
         list: {
@@ -2742,424 +4902,102 @@ var Constants = /** @class */ (function () {
 
 
 
-/***/ }),
+/***/ },
 
-/***/ 825:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 814
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "J": () => (/* binding */ SMILESRender)
+/* harmony export */   h: () => (/* binding */ setCodeTheme)
 /* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(494);
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addStyle__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(546);
 
 
-
-
-var SMILESRender = function (element, cdn, theme) {
-    if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var SMILESElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.SMILESRenderAdapter.getElements(element);
-    if (SMILESElements.length > 0) {
-        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/smiles-drawer/smiles-drawer.min.js?v=2.1.7"), "vditorAbcjsScript").then(function () {
-            var sd = new SmiDrawer({}, {});
-            SMILESElements.forEach(function (item) {
-                var code = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.SMILESRenderAdapter.getCode(item).trim();
-                if (item.getAttribute("data-processed") === "true" || code.trim() === "") {
-                    return;
-                }
-                var id = "smiles" + (0,_util_function__WEBPACK_IMPORTED_MODULE_3__/* .genUUID */ .Wb)();
-                item.innerHTML = "<svg id=\"".concat(id, "\"></svg>");
-                sd.draw(code, '#' + id, theme === "dark" ? "dark" : undefined);
-                item.setAttribute("data-processed", "true");
-            });
-        });
+var setCodeTheme = function (codeTheme, cdn) {
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    if (!_constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CODE_THEME.includes(codeTheme)) {
+        codeTheme = "github";
+    }
+    var vditorHljsStyle = document.getElementById("vditorHljsStyle");
+    var href = "".concat(cdn, "/dist/js/highlight.js/styles/").concat(codeTheme, ".min.css");
+    if (!vditorHljsStyle) {
+        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_1__/* .addStyle */ .T)(href, "vditorHljsStyle");
+    }
+    else if (vditorHljsStyle.getAttribute('href') !== href) {
+        vditorHljsStyle.remove();
+        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_1__/* .addStyle */ .T)(href, "vditorHljsStyle");
     }
 };
 
 
-/***/ }),
+/***/ },
 
-/***/ 135:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "Q": () => (/* binding */ abcRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-
-
-
-var abcRender = function (element, cdn) {
-    if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var abcElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.abcRenderAdapter.getElements(element);
-    if (abcElements.length > 0) {
-        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/abcjs/abcjs_basic.min.js"), "vditorAbcjsScript").then(function () {
-            abcElements.forEach(function (item) {
-                if (item.parentElement.classList.contains("vditor-wysiwyg__pre") ||
-                    item.parentElement.classList.contains("vditor-ir__marker--pre")) {
-                    return;
-                }
-                if (item.getAttribute("data-processed") === "true") {
-                    return;
-                }
-                ABCJS.renderAbc(item, _adapterRender__WEBPACK_IMPORTED_MODULE_1__.abcRenderAdapter.getCode(item).trim());
-                item.style.overflowX = "auto";
-                item.setAttribute("data-processed", "true");
-            });
-        });
-    }
-};
-
-
-/***/ }),
-
-/***/ 840:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 828
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "mathRenderAdapter": () => (/* binding */ mathRenderAdapter),
-/* harmony export */   "SMILESRenderAdapter": () => (/* binding */ SMILESRenderAdapter),
-/* harmony export */   "mermaidRenderAdapter": () => (/* binding */ mermaidRenderAdapter),
-/* harmony export */   "markmapRenderAdapter": () => (/* binding */ markmapRenderAdapter),
-/* harmony export */   "mindmapRenderAdapter": () => (/* binding */ mindmapRenderAdapter),
-/* harmony export */   "chartRenderAdapter": () => (/* binding */ chartRenderAdapter),
-/* harmony export */   "abcRenderAdapter": () => (/* binding */ abcRenderAdapter),
-/* harmony export */   "graphvizRenderAdapter": () => (/* binding */ graphvizRenderAdapter),
-/* harmony export */   "wavedromRenderAdapter": () => (/* binding */ wavedromRenderAdapter),
-/* harmony export */   "flowchartRenderAdapter": () => (/* binding */ flowchartRenderAdapter),
-/* harmony export */   "plantumlRenderAdapter": () => (/* binding */ plantumlRenderAdapter)
-/* harmony export */ });
-var mathRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (element) { return element.querySelectorAll(".language-math"); },
-};
-var SMILESRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (element) { return element.querySelectorAll(".language-smiles"); },
-};
-var mermaidRenderAdapter = {
-    /** 不仅要返回code，并且需要将 code 设置为 el 的 innerHTML */
-    getCode: function (el) { return el.textContent; },
-    getElements: function (element) { return element.querySelectorAll(".language-mermaid"); },
-};
-var markmapRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (element) { return element.querySelectorAll(".language-markmap"); },
-};
-var mindmapRenderAdapter = {
-    getCode: function (el) { return el.getAttribute("data-code"); },
-    getElements: function (el) { return el.querySelectorAll(".language-mindmap"); },
-};
-var chartRenderAdapter = {
-    getCode: function (el) { return el.innerText; },
-    getElements: function (el) { return el.querySelectorAll(".language-echarts"); },
-};
-var abcRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (el) { return el.querySelectorAll(".language-abc"); },
-};
-var graphvizRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (el) { return el.querySelectorAll(".language-graphviz"); },
-};
-var wavedromRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (el) { return el.querySelectorAll(".language-wavedrom"); },
-};
-var flowchartRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (el) { return el.querySelectorAll(".language-flowchart"); },
-};
-var plantumlRenderAdapter = {
-    getCode: function (el) { return el.textContent; },
-    getElements: function (el) { return el.querySelectorAll(".language-plantuml"); },
-};
 
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  $: () => (/* binding */ highlightRender)
+});
 
-/***/ }),
-
-/***/ 775:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "p": () => (/* binding */ chartRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(494);
-var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
+// EXTERNAL MODULE: ./src/ts/constants.ts
+var constants = __webpack_require__(802);
+// EXTERNAL MODULE: ./src/ts/util/addScript.ts
+var addScript = __webpack_require__(84);
+// EXTERNAL MODULE: ./src/ts/util/addStyle.ts
+var addStyle = __webpack_require__(546);
+;// ./src/ts/util/codeSelection.ts
+var setCodeHighlight = function (code, html) {
+    var selection = getSelection();
+    var endpoints = [selection.anchorNode, selection.focusNode].map(function (node, index) {
+        var offset = index === 0 ? selection.anchorOffset : selection.focusOffset;
+        if (!node || !code.contains(node)) {
+            return { node: node, offset: offset, inside: false };
+        }
+        var range = document.createRange();
+        range.selectNodeContents(code);
+        range.setEnd(node, offset);
+        return { node: node, offset: range.toString().length, inside: true };
     });
-};
-var __generator = (undefined && undefined.__generator) || function (thisArg, body) {
-    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g;
-    return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
-    function verb(n) { return function (v) { return step([n, v]); }; }
-    function step(op) {
-        if (f) throw new TypeError("Generator is already executing.");
-        while (g && (g = 0, op[0] && (_ = 0)), _) try {
-            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-            if (y = 0, t) op = [op[0] & 2, t.value];
-            switch (op[0]) {
-                case 0: case 1: t = op; break;
-                case 4: _.label++; return { value: op[1], done: false };
-                case 5: _.label++; y = op[1]; op = [0]; continue;
-                case 7: op = _.ops.pop(); _.trys.pop(); continue;
-                default:
-                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
-                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
-                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
-                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
-                    if (t[2]) _.ops.pop();
-                    _.trys.pop(); continue;
-            }
-            op = body.call(thisArg, _);
-        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
-        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
-    }
-};
-
-
-
-
-var chartRender = function (element, cdn, theme) {
-    if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var echartsElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.chartRenderAdapter.getElements(element);
-    if (echartsElements.length > 0) {
-        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/echarts/echarts.min.js?v=5.5.1"), "vditorEchartsScript").then(function () {
-            echartsElements.forEach(function (e) { return __awaiter(void 0, void 0, void 0, function () {
-                var text, option, error_1;
-                return __generator(this, function (_a) {
-                    switch (_a.label) {
-                        case 0:
-                            if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
-                                e.parentElement.classList.contains("vditor-ir__marker--pre")) {
-                                return [2 /*return*/];
-                            }
-                            text = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.chartRenderAdapter.getCode(e).trim();
-                            if (!text) {
-                                return [2 /*return*/];
-                            }
-                            _a.label = 1;
-                        case 1:
-                            _a.trys.push([1, 3, , 4]);
-                            if (e.getAttribute("data-processed") === "true") {
-                                return [2 /*return*/];
-                            }
-                            return [4 /*yield*/, (0,_util_function__WEBPACK_IMPORTED_MODULE_3__/* .looseJsonParse */ .Qf)(text)];
-                        case 2:
-                            option = _a.sent();
-                            echarts.init(e, theme === "dark" ? "dark" : undefined).setOption(option);
-                            e.setAttribute("data-processed", "true");
-                            return [3 /*break*/, 4];
-                        case 3:
-                            error_1 = _a.sent();
-                            e.className = "vditor-reset--error";
-                            e.innerHTML = "echarts render error: <br>".concat(error_1);
-                            return [3 /*break*/, 4];
-                        case 4: return [2 /*return*/];
-                    }
-                });
-            }); });
-        });
-    }
-};
-
-
-/***/ }),
-
-/***/ 428:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "O": () => (/* binding */ codeRender)
-/* harmony export */ });
-/* harmony import */ var _util_code160to32__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(105);
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-
-
-var codeRender = function (element, option) {
-    Array.from(element.querySelectorAll("pre > code")).filter(function (e, index) {
-        if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
-            e.parentElement.classList.contains("vditor-ir__marker--pre")) {
-            return false;
-        }
-        if (e.classList.contains("language-mermaid") || e.classList.contains("language-flowchart") ||
-            e.classList.contains("language-echarts") || e.classList.contains("language-mindmap") ||
-            e.classList.contains("language-plantuml") || e.classList.contains("language-markmap") ||
-            e.classList.contains("language-abc") || e.classList.contains("language-graphviz") ||
-            e.classList.contains("language-math") || e.classList.contains("language-smiles")) {
-            return false;
-        }
-        if (e.style.maxHeight.indexOf("px") > -1) {
-            return false;
-        }
-        // 避免预览区在渲染后由于代码块过多产生性能问题 https://github.com/b3log/vditor/issues/67
-        if (element.classList.contains("vditor-preview") && index > 5) {
-            return false;
-        }
-        return true;
-    }).forEach(function (e) {
-        var _a, _b, _c;
-        var codeText = e.innerText;
-        if (e.classList.contains("highlight-chroma")) {
-            var codeElement = e.cloneNode(true);
-            codeElement.querySelectorAll(".highlight-ln").forEach(function (item) {
-                item.remove();
-            });
-            codeText = codeElement.innerText;
-        }
-        else if (codeText.endsWith("\n")) {
-            codeText = codeText.substr(0, codeText.length - 1);
-        }
-        var iconHTML = '<svg><use xlink:href="#vditor-icon-copy"></use></svg>';
-        if (!document.getElementById("vditorIconScript")) {
-            iconHTML = '<svg viewBox="0 0 32 32"><path d="M22.545-0h-17.455c-1.6 0-2.909 1.309-2.909 2.909v20.364h2.909v-20.364h17.455v-2.909zM26.909 5.818h-16c-1.6 0-2.909 1.309-2.909 2.909v20.364c0 1.6 1.309 2.909 2.909 2.909h16c1.6 0 2.909-1.309 2.909-2.909v-20.364c0-1.6-1.309-2.909-2.909-2.909zM26.909 29.091h-16v-20.364h16v20.364z"></path></svg>';
-        }
-        var divElement = document.createElement("div");
-        divElement.className = "vditor-copy";
-        divElement.innerHTML = "<span aria-label=\"".concat(((_a = window.VditorI18n) === null || _a === void 0 ? void 0 : _a.copy) || "复制", "\"\nonmouseover=\"this.setAttribute('aria-label', '").concat(((_b = window.VditorI18n) === null || _b === void 0 ? void 0 : _b.copy) || "复制", "')\"\nclass=\"vditor-tooltipped vditor-tooltipped__w\"\nonclick=\"event.stopPropagation();this.previousElementSibling.select();document.execCommand('copy');this.setAttribute('aria-label', '").concat(((_c = window.VditorI18n) === null || _c === void 0 ? void 0 : _c.copied) || "已复制", "');this.previousElementSibling.blur()\">").concat(iconHTML, "</span>");
-        var textarea = document.createElement("textarea");
-        textarea.value = (0,_util_code160to32__WEBPACK_IMPORTED_MODULE_1__/* .code160to32 */ .X)(codeText);
-        divElement.insertAdjacentElement("afterbegin", textarea);
-        if (option && option.renderMenu) {
-            option.renderMenu(e, divElement);
-        }
-        e.before(divElement);
-        e.style.maxHeight = (window.outerHeight - 40) + "px";
-        // https://github.com/Vanessa219/vditor/issues/1356
-        e.insertAdjacentHTML("afterend", "<span style=\"position: absolute\">".concat(_constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.ZWSP */ .g.ZWSP, "</span>"));
-    });
-};
-
-
-/***/ }),
-
-/***/ 325:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "P": () => (/* binding */ flowchartRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-
-
-
-var flowchartRender = function (element, cdn) {
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var flowchartElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.flowchartRenderAdapter.getElements(element);
-    if (flowchartElements.length === 0) {
+    code.innerHTML = html;
+    if (!endpoints.some(function (endpoint) { return endpoint.inside; })) {
         return;
     }
-    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/flowchart.js/flowchart.min.js"), "vditorFlowchartScript").then(function () {
-        flowchartElements.forEach(function (item) {
-            if (item.getAttribute("data-processed") === "true") {
+    // 高亮会重建嵌套文本节点，按正文偏移恢复正向、反向及跨代码块选区。
+    endpoints.forEach(function (endpoint) {
+        if (!endpoint.inside) {
+            return;
+        }
+        var walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+        var node = walker.nextNode();
+        while (node) {
+            if (endpoint.offset <= node.textContent.length) {
+                endpoint.node = node;
                 return;
             }
-            var flowchartObj = flowchart.parse(_adapterRender__WEBPACK_IMPORTED_MODULE_1__.flowchartRenderAdapter.getCode(item));
-            item.innerHTML = "";
-            flowchartObj.drawSVG(item);
-            item.setAttribute("data-processed", "true");
-        });
+            endpoint.offset -= node.textContent.length;
+            node = walker.nextNode();
+        }
+        endpoint.node = code;
+        endpoint.offset = code.childNodes.length;
     });
+    selection.setBaseAndExtent(endpoints[0].node, endpoints[0].offset, endpoints[1].node, endpoints[1].offset);
 };
 
-
-/***/ }),
-
-/***/ 483:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "v": () => (/* binding */ graphvizRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
+;// ./src/ts/markdown/highlightRender.ts
 
 
 
-var graphvizRender = function (element, cdn) {
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var graphvizElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.graphvizRenderAdapter.getElements(element);
-    if (graphvizElements.length === 0) {
-        return;
-    }
-    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/graphviz/viz.js"), "vditorGraphVizScript").then(function () {
-        graphvizElements.forEach(function (e) {
-            var code = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.graphvizRenderAdapter.getCode(e);
-            if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
-                e.parentElement.classList.contains("vditor-ir__marker--pre")) {
-                return;
-            }
-            if (e.getAttribute("data-processed") === "true" || code.trim() === "") {
-                return;
-            }
-            try {
-                var blob = new Blob(["importScripts('".concat(document.getElementById("vditorGraphVizScript").src.replace("viz.js", "full.render.js"), "');")], { type: "application/javascript" });
-                var url = window.URL || window.webkitURL;
-                var blobUrl = url.createObjectURL(blob);
-                var worker = new Worker(blobUrl);
-                new Viz({ worker: worker })
-                    .renderSVGElement(code).then(function (result) {
-                    e.innerHTML = result.outerHTML;
-                }).catch(function (error) {
-                    e.innerHTML = "graphviz render error: <br>".concat(error);
-                    e.className = "vditor-reset--error";
-                });
-            }
-            catch (e) {
-                console.error("graphviz error", e);
-            }
-            e.setAttribute("data-processed", "true");
-        });
-    });
-};
 
-
-/***/ }),
-
-/***/ 999:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "s": () => (/* binding */ highlightRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _util_addStyle__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(290);
-
-
-
-var highlightRender = function (hljsOption, element, cdn) {
+var highlightRender = function (hljsOption, element, cdn, canRenderEditable) {
     if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
+    if (cdn === void 0) { cdn = constants/* Constants */.Y.CDN; }
     var style = hljsOption.style;
-    if (!_constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CODE_THEME.includes */ .g.CODE_THEME.includes(style)) {
+    if (!constants/* Constants */.Y.CODE_THEME.includes(style)) {
         style = "github";
     }
     var vditorHljsStyle = document.getElementById("vditorHljsStyle");
@@ -3167,7 +5005,7 @@ var highlightRender = function (hljsOption, element, cdn) {
     if (vditorHljsStyle && vditorHljsStyle.getAttribute('href') !== href) {
         vditorHljsStyle.remove();
     }
-    (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_1__/* .addStyle */ .c)("".concat(cdn, "/dist/js/highlight.js/styles/").concat(style, ".min.css"), "vditorHljsStyle");
+    (0,addStyle/* addStyle */.T)("".concat(cdn, "/dist/js/highlight.js/styles/").concat(style, ".min.css"), "vditorHljsStyle");
     if (hljsOption.enable === false) {
         return;
     }
@@ -3175,12 +5013,15 @@ var highlightRender = function (hljsOption, element, cdn) {
     if (codes.length === 0) {
         return;
     }
-    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/highlight.js/highlight.min.js?v=11.7.0"), "vditorHljsScript").then(function () {
-        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/highlight.js/third-languages.js?v=1.0.1"), "vditorHljsThirdScript").then(function () {
+    (0,addScript/* addScript */.Z)("".concat(cdn, "/dist/js/highlight.js/highlight.min.js?v=11.7.0"), "vditorHljsScript").then(function () {
+        (0,addScript/* addScript */.Z)("".concat(cdn, "/dist/js/highlight.js/third-languages.js?v=1.0.1"), "vditorHljsThirdScript").then(function () {
             element.querySelectorAll("pre > code").forEach(function (block) {
-                // ir & wysiwyg 区域不渲染
-                if (block.parentElement.classList.contains("vditor-ir__marker--pre") ||
-                    block.parentElement.classList.contains("vditor-wysiwyg__pre")) {
+                var _a;
+                if (canRenderEditable && (!canRenderEditable() || block.querySelector("wbr"))) {
+                    return;
+                }
+                if (!canRenderEditable && (block.parentElement.classList.contains("vditor-ir__marker--pre") ||
+                    block.parentElement.classList.contains("vditor-wysiwyg__pre"))) {
                     return;
                 }
                 if (block.classList.contains("language-mermaid") || block.classList.contains("language-flowchart") ||
@@ -3190,45 +5031,56 @@ var highlightRender = function (hljsOption, element, cdn) {
                     block.classList.contains("language-math")) {
                     return;
                 }
-                if (hljsOption.defaultLang !== "" && block.className.indexOf("language-") === -1) {
+                if (!canRenderEditable && hljsOption.defaultLang !== "" && block.className.indexOf("language-") === -1) {
                     block.classList.add("language-" + hljsOption.defaultLang);
                 }
-                var language = block.className.replace("language-", "");
+                block.querySelectorAll(".vditor-linenumber__temp, .vditor-linenumber__rows").forEach(function (item) { return item.remove(); });
+                block.classList.remove("vditor-linenumber");
+                var language = ((_a = Array.from(block.classList).find(function (name) { return name.startsWith("language-"); })) === null || _a === void 0 ? void 0 : _a.slice(9)) ||
+                    hljsOption.defaultLang;
                 if (!window.hljs.getLanguage(language)) {
                     language = "plaintext";
                 }
-                block.innerHTML = window.hljs.highlight(block.textContent, {
+                var html = window.hljs.highlight(block.textContent, {
                     language: language,
                     ignoreIllegals: true
                 }).value;
+                if (canRenderEditable) {
+                    block.setAttribute("data-code-highlight", "true");
+                    setCodeHighlight(block, html);
+                }
+                else {
+                    block.innerHTML = html;
+                }
                 block.classList.add("hljs");
-                if (!hljsOption.lineNumber) {
+                if (canRenderEditable || !hljsOption.lineNumber) {
                     return;
                 }
                 block.classList.add("vditor-linenumber");
-                var linenNumberTemp = block.querySelector(".vditor-linenumber__temp");
-                if (!linenNumberTemp) {
-                    linenNumberTemp = document.createElement("div");
-                    linenNumberTemp.className = "vditor-linenumber__temp";
-                    block.insertAdjacentElement("beforeend", linenNumberTemp);
-                }
                 var whiteSpace = getComputedStyle(block).whiteSpace;
-                var isSoftWrap = false;
-                if (whiteSpace === "pre-wrap" || whiteSpace === "pre-line") {
-                    isSoftWrap = true;
-                }
                 var lineNumberHTML = "";
                 var lineList = block.textContent.split(/\r\n|\r|\n/g);
-                lineList.pop();
-                lineList.map(function (line) {
-                    var lineHeight = "";
-                    if (isSoftWrap) {
-                        linenNumberTemp.textContent = line || "\n";
-                        lineHeight = " style=\"height:".concat(linenNumberTemp.getBoundingClientRect().height, "px\"");
-                    }
-                    lineNumberHTML += "<span".concat(lineHeight, "></span>");
-                });
-                linenNumberTemp.style.display = "none";
+                if (lineList.length > 1 && lineList[lineList.length - 1] === "") {
+                    lineList.pop();
+                }
+                if (whiteSpace === "pre-wrap" || whiteSpace === "pre-line") {
+                    var lineNumberTemp_1 = document.createElement("div");
+                    lineNumberTemp_1.className = "vditor-linenumber__temp";
+                    lineList.forEach(function (line) {
+                        var lineElement = document.createElement("div");
+                        lineElement.textContent = line || "\n";
+                        lineNumberTemp_1.appendChild(lineElement);
+                    });
+                    // 批量写入后再读取高度，避免每行都触发同步布局。
+                    block.appendChild(lineNumberTemp_1);
+                    lineNumberHTML = Array.from(lineNumberTemp_1.children, function (lineElement) {
+                        return "<span style=\"height:".concat(lineElement.getBoundingClientRect().height, "px\"></span>");
+                    }).join("");
+                    lineNumberTemp_1.remove();
+                }
+                else {
+                    lineNumberHTML = "<span></span>".repeat(lineList.length);
+                }
                 lineNumberHTML = "<span class=\"vditor-linenumber__rows\">".concat(lineNumberHTML, "</span>");
                 block.insertAdjacentHTML("beforeend", lineNumberHTML);
             });
@@ -3237,937 +5089,62 @@ var highlightRender = function (hljsOption, element, cdn) {
 };
 
 
-/***/ }),
+/***/ },
 
-/***/ 161:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "W": () => (/* binding */ renderImageCaptions),
-/* harmony export */   "V": () => (/* binding */ renderImageCaptionHTML)
-/* harmony export */ });
-var getContentNodes = function (element, ignoreIRMarkers) {
-    if (ignoreIRMarkers === void 0) { ignoreIRMarkers = false; }
-    return Array.from(element.childNodes).filter(function (node) {
-        if (node.nodeType === Node.COMMENT_NODE) {
-            return false;
-        }
-        if (node.nodeType === Node.TEXT_NODE) {
-            return node.textContent.replace(/\u200b/g, "").trim() !== "";
-        }
-        if (!(node instanceof HTMLElement)) {
-            return true;
-        }
-        if (node.tagName === "WBR") {
-            return false;
-        }
-        return !ignoreIRMarkers || !node.classList.contains("vditor-ir__marker");
-    });
-};
-var getWYSIWYGImage = function (paragraph) {
-    var nodes = getContentNodes(paragraph);
-    if (nodes.length !== 1 || !(nodes[0] instanceof HTMLElement)) {
-        return undefined;
-    }
-    var container = nodes[0];
-    if (container instanceof HTMLImageElement) {
-        return {
-            container: container,
-            image: container,
-        };
-    }
-    if (container instanceof HTMLAnchorElement) {
-        var linkNodes = getContentNodes(container);
-        if (linkNodes.length === 1 && linkNodes[0] instanceof HTMLImageElement) {
-            return {
-                container: container,
-                image: linkNodes[0],
-            };
-        }
-    }
-    return undefined;
-};
-var getIRImage = function (paragraph) {
-    var nodes = getContentNodes(paragraph);
-    if (nodes.length !== 1 || !(nodes[0] instanceof HTMLElement)) {
-        return undefined;
-    }
-    var imageNode = nodes[0];
-    if (imageNode.getAttribute("data-type") === "a") {
-        var linkNodes = getContentNodes(imageNode, true);
-        if (linkNodes.length !== 1 || !(linkNodes[0] instanceof HTMLElement)) {
-            return undefined;
-        }
-        imageNode = linkNodes[0];
-    }
-    if (imageNode.getAttribute("data-type") !== "img") {
-        return undefined;
-    }
-    var image = imageNode.querySelector(":scope > img");
-    var titleMarker = imageNode.querySelector(":scope > .vditor-ir__marker--title");
-    if (!(image instanceof HTMLImageElement) || !titleMarker) {
-        return undefined;
-    }
-    var markerText = titleMarker.textContent.trim();
-    var closeMarker = markerText[0] === "(" ? ")" : markerText[0];
-    if (markerText.length < 2 || !["\"", "'", "("].includes(markerText[0]) ||
-        markerText[markerText.length - 1] !== closeMarker) {
-        return undefined;
-    }
-    return {
-        caption: markerText.slice(1, -1).trim(),
-        container: imageNode,
-        image: image,
-    };
-};
-var unwrapWYSIWYGCaptions = function (element) {
-    element.querySelectorAll("span.vditor-image[data-image-caption]").forEach(function (wrapper) {
-        while (wrapper.firstChild) {
-            wrapper.parentNode.insertBefore(wrapper.firstChild, wrapper);
-        }
-        wrapper.remove();
-    });
-};
-var resetIRCaptions = function (element) {
-    element.querySelectorAll(".vditor-image[data-image-caption]").forEach(function (imageNode) {
-        imageNode.classList.remove("vditor-image");
-        imageNode.removeAttribute("data-image-caption");
-    });
-};
-var renderPreviewCaptions = function (element) {
-    element.querySelectorAll("p").forEach(function (paragraph) {
-        var _a;
-        var imageData = getWYSIWYGImage(paragraph);
-        var caption = (_a = imageData === null || imageData === void 0 ? void 0 : imageData.image.getAttribute("title")) === null || _a === void 0 ? void 0 : _a.trim();
-        if (!imageData || !caption) {
-            return;
-        }
-        var figure = document.createElement("figure");
-        Array.from(paragraph.attributes).forEach(function (attribute) {
-            figure.setAttribute(attribute.name, attribute.value);
-        });
-        figure.classList.add("vditor-image");
-        var figcaption = document.createElement("figcaption");
-        figcaption.textContent = caption;
-        figure.append(imageData.container, figcaption);
-        paragraph.replaceWith(figure);
-    });
-};
-var renderWYSIWYGCaptions = function (element) {
-    element.querySelectorAll("p").forEach(function (paragraph) {
-        var _a;
-        var imageData = getWYSIWYGImage(paragraph);
-        var caption = (_a = imageData === null || imageData === void 0 ? void 0 : imageData.image.getAttribute("title")) === null || _a === void 0 ? void 0 : _a.trim();
-        if (!imageData || !caption) {
-            return;
-        }
-        var wrapper = document.createElement("span");
-        wrapper.className = "vditor-image";
-        wrapper.setAttribute("data-image-caption", caption);
-        imageData.container.replaceWith(wrapper);
-        wrapper.append(imageData.container);
-    });
-};
-var renderIRCaptions = function (element) {
-    element.querySelectorAll("p").forEach(function (paragraph) {
-        var imageData = getIRImage(paragraph);
-        if (!(imageData === null || imageData === void 0 ? void 0 : imageData.caption)) {
-            return;
-        }
-        imageData.container.classList.add("vditor-image");
-        imageData.container.setAttribute("data-image-caption", imageData.caption);
-    });
-};
-var renderImageCaptions = function (element, mode, enable) {
-    if (mode === "wysiwyg") {
-        unwrapWYSIWYGCaptions(element);
-    }
-    else if (mode === "ir") {
-        resetIRCaptions(element);
-    }
-    if (!enable) {
-        return;
-    }
-    if (mode === "preview") {
-        renderPreviewCaptions(element);
-    }
-    else if (mode === "wysiwyg") {
-        renderWYSIWYGCaptions(element);
-    }
-    else {
-        renderIRCaptions(element);
-    }
-};
-var renderImageCaptionHTML = function (html, enable) {
-    if (!enable) {
-        return html;
-    }
-    var container = document.createElement("div");
-    container.innerHTML = html;
-    renderImageCaptions(container, "preview", true);
-    return container.innerHTML;
-};
-
-
-/***/ }),
-
-/***/ 11:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 841
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "K": () => (/* binding */ markmapRender)
+/* harmony export */   o: () => (/* binding */ previewImage)
 /* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-
-
-
-var enabled = {};
-var transform = function (transformer, content) {
-    var result = transformer.transform(content);
-    var keys = Object.keys(result.features).filter(function (key) { return !enabled[key]; });
-    keys.forEach(function (key) {
-        enabled[key] = true;
+var previewImage = function (oldImgElement, lang, theme) {
+    if (lang === void 0) { lang = "zh_CN"; }
+    if (theme === void 0) { theme = "classic"; }
+    var oldImgRect = oldImgElement.getBoundingClientRect();
+    var height = 36;
+    document.body.insertAdjacentHTML("beforeend", "<div class=\"vditor vditor-img".concat(theme === "dark" ? " vditor--dark" : "", "\">\n    <div class=\"vditor-img__bar\">\n      <span class=\"vditor-img__btn\" data-deg=\"0\">\n        <svg><use xlink:href=\"#vditor-icon-redo\"></use></svg>\n        ").concat(window.VditorI18n.spin, "\n      </span>\n      <span class=\"vditor-img__btn\"  onclick=\"this.parentElement.parentElement.outerHTML = '';document.body.style.overflow = ''\">\n        X &nbsp;").concat(window.VditorI18n.close, "\n      </span>\n    </div>\n    <div class=\"vditor-img__img\" onclick=\"this.parentElement.outerHTML = '';document.body.style.overflow = ''\">\n      <img style=\"width: ").concat(oldImgElement.width, "px;height:").concat(oldImgElement.height, "px;transform: translate3d(").concat(oldImgRect.left, "px, ").concat(oldImgRect.top - height, "px, 0)\" src=\"").concat(oldImgElement.getAttribute("src"), "\">\n    </div>\n</div>"));
+    document.body.style.overflow = "hidden";
+    // 图片从原始位置移动到预览正中间的动画效果
+    var imgElement = document.querySelector(".vditor-img img");
+    var translate3d = "translate3d(".concat(Math.max(0, window.innerWidth - oldImgElement.naturalWidth) / 2, "px, ").concat(Math.max(0, window.innerHeight - height - oldImgElement.naturalHeight) / 2, "px, 0)");
+    setTimeout(function () {
+        imgElement.setAttribute("style", "transition: transform .3s ease-in-out;transform: ".concat(translate3d));
+        setTimeout(function () {
+            imgElement.parentElement.scrollTo((imgElement.parentElement.scrollWidth - imgElement.parentElement.clientWidth) / 2, (imgElement.parentElement.scrollHeight - imgElement.parentElement.clientHeight) / 2);
+        }, 400);
     });
-    var _a = transformer.getAssets(keys), styles = _a.styles, scripts = _a.scripts;
-    var markmap = window.markmap;
-    if (styles)
-        markmap.loadCSS(styles);
-    if (scripts)
-        markmap.loadJS(scripts);
-    return result;
-};
-var init = function (el, code) {
-    var _a = window.markmap, Transformer = _a.Transformer, Markmap = _a.Markmap, deriveOptions = _a.deriveOptions, globalCSS = _a.globalCSS;
-    var transformer = new Transformer();
-    el.innerHTML = '<svg style="width:100%"></svg>';
-    var svg = el.firstChild;
-    var mm = Markmap.create(svg, null);
-    var _b = transform(transformer, code), root = _b.root, frontmatter = _b.frontmatter;
-    var markmapOptions = frontmatter === null || frontmatter === void 0 ? void 0 : frontmatter.markmap;
-    var frontmatterOptions = deriveOptions(markmapOptions);
-    mm.setData(root, frontmatterOptions);
-    mm.fit();
-};
-var markmapRender = function (element, cdn) {
-    if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var markmapElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.markmapRenderAdapter.getElements(element);
-    if (markmapElements.length === 0) {
-        return;
-    }
-    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/markmap/markmap.min.js"), "vditorMarkerScript").then(function () {
-        markmapElements.forEach(function (item) {
-            var code = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.markmapRenderAdapter.getCode(item);
-            if (item.getAttribute("data-processed") === "true" || code.trim() === "") {
-                return;
-            }
-            var render = document.createElement("div");
-            render.className = "language-markmap";
-            item.parentNode.appendChild(render);
-            init(render, code);
-            if (item.parentNode.childNodes[0].nodeName == "CODE") {
-                item.parentNode.removeChild(item.parentNode.childNodes[0]);
-            }
-        });
-    });
-};
-
-
-/***/ }),
-
-/***/ 472:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "H": () => (/* binding */ mathRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(413);
-/* harmony import */ var _util_addStyle__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(290);
-/* harmony import */ var _util_code160to32__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(105);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-
-
-
-
-
-var mathRender = function (element, options) {
-    if (element === void 0) { element = document; }
-    var mathElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.mathRenderAdapter.getElements(element);
-    if (mathElements.length === 0) {
-        return;
-    }
-    var defaultOptions = {
-        cdn: _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN,
-        math: {
-            engine: "KaTeX",
-            inlineDigit: false,
-            macros: {},
-        },
-    };
-    if (options && options.math) {
-        options.math =
-            Object.assign({}, defaultOptions.math, options.math);
-    }
-    options = Object.assign({}, defaultOptions, options);
-    if (options.math.engine === "KaTeX") {
-        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_2__/* .addStyle */ .c)("".concat(options.cdn, "/dist/js/katex/katex.min.css?v=0.16.9"), "vditorKatexStyle");
-        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_3__/* .addScript */ .G)("".concat(options.cdn, "/dist/js/katex/katex.min.js?v=0.16.9"), "vditorKatexScript").then(function () {
-            (0,_util_addScript__WEBPACK_IMPORTED_MODULE_3__/* .addScript */ .G)("".concat(options.cdn, "/dist/js/katex/mhchem.min.js?v=0.16.9"), "vditorKatexChemScript").then(function () {
-                mathElements.forEach(function (mathElement) {
-                    if (mathElement.parentElement.classList.contains("vditor-wysiwyg__pre") ||
-                        mathElement.parentElement.classList.contains("vditor-ir__marker--pre")) {
-                        return;
-                    }
-                    if (mathElement.getAttribute("data-math")) {
-                        return;
-                    }
-                    var math = (0,_util_code160to32__WEBPACK_IMPORTED_MODULE_4__/* .code160to32 */ .X)(_adapterRender__WEBPACK_IMPORTED_MODULE_1__.mathRenderAdapter.getCode(mathElement));
-                    mathElement.setAttribute("data-math", math);
-                    try {
-                        mathElement.innerHTML = katex.renderToString(math, {
-                            displayMode: mathElement.tagName === "DIV",
-                            output: "html",
-                            macros: options.math.macros,
-                        });
-                    }
-                    catch (e) {
-                        mathElement.innerHTML = e.message;
-                        mathElement.className = "language-math vditor-reset--error";
-                    }
-                    mathElement.addEventListener("copy", function (event) {
-                        event.stopPropagation();
-                        event.preventDefault();
-                        var vditorMathElement = event.currentTarget.closest(".language-math");
-                        event.clipboardData.setData("text/html", vditorMathElement.innerHTML);
-                        event.clipboardData.setData("text/plain", vditorMathElement.getAttribute("data-math"));
-                    });
-                });
-            });
-        });
-    }
-    else if (options.math.engine === "MathJax") {
-        var chainAsync_1 = function (fns) {
-            if (fns.length === 0) {
-                return;
-            }
-            var curr = 0;
-            var last = fns[fns.length - 1];
-            var next = function () {
-                var fn = fns[curr++];
-                fn === last ? fn() : fn(next);
-            };
-            next();
-        };
-        if (!window.MathJax) {
-            window.MathJax = {
-                loader: {
-                    paths: { mathjax: "".concat(options.cdn, "/dist/js/mathjax") },
-                },
-                startup: {
-                    typeset: false,
-                },
-                tex: {
-                    macros: options.math.macros,
-                },
-            };
-            // https://github.com/Vanessa219/vditor/issues/1453
-            Object.assign(window.MathJax, options.math.mathJaxOptions);
-        }
-        // 循环加载会抛异常
-        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_3__/* .addScriptSync */ .J)("".concat(options.cdn, "/dist/js/mathjax/tex-svg-full.js"), "protyleMathJaxScript");
-        var renderMath_1 = function (mathElement, next) {
-            var math = (0,_util_code160to32__WEBPACK_IMPORTED_MODULE_4__/* .code160to32 */ .X)(mathElement.textContent).trim();
-            var mathOptions = window.MathJax.getMetricsFor(mathElement);
-            mathOptions.display = mathElement.tagName === "DIV";
-            window.MathJax.tex2svgPromise(math, mathOptions).then(function (node) {
-                mathElement.innerHTML = "";
-                mathElement.setAttribute("data-math", math);
-                mathElement.append(node);
-                window.MathJax.startup.document.clear();
-                window.MathJax.startup.document.updateDocument();
-                var errorTextElement = node.querySelector('[data-mml-node="merror"]');
-                if (errorTextElement && errorTextElement.textContent.trim() !== "") {
-                    mathElement.innerHTML = errorTextElement.textContent.trim();
-                    mathElement.className = "vditor-reset--error";
-                }
-                if (next) {
-                    next();
-                }
-            });
-        };
-        window.MathJax.startup.promise.then(function () {
-            var chains = [];
-            var _loop_1 = function (i) {
-                var mathElement = mathElements[i];
-                if (!mathElement.parentElement.classList.contains("vditor-wysiwyg__pre") &&
-                    !mathElement.parentElement.classList.contains("vditor-ir__marker--pre") &&
-                    !mathElement.getAttribute("data-math") && (0,_util_code160to32__WEBPACK_IMPORTED_MODULE_4__/* .code160to32 */ .X)(mathElement.textContent).trim()) {
-                    chains.push(function (next) {
-                        if (i === mathElements.length - 1) {
-                            renderMath_1(mathElement);
-                        }
-                        else {
-                            renderMath_1(mathElement, next);
-                        }
-                    });
-                }
-            };
-            for (var i = 0; i < mathElements.length; i++) {
-                _loop_1(i);
-            }
-            chainAsync_1(chains);
-        });
-    }
-};
-
-
-/***/ }),
-
-/***/ 280:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "Y": () => (/* binding */ mediaRender)
-/* harmony export */ });
-/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(494);
-
-var replaceMedia = function (element, tag, url) {
-    var media = element.ownerDocument.createElement(tag);
-    if (tag === "iframe") {
-        media.className = "iframe__video";
-    }
-    else {
-        media.setAttribute("controls", "controls");
-    }
-    // 链接属性经 DOM 解码后可能包含引号，直接设置属性以保留 URL 的数据语义。
-    media.setAttribute("src", url);
-    element.replaceWith(media);
-};
-var iframeRender = function (element, url) {
-    var youtubeMatch = url.match(/\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w|-]{11})(?:(?:[\?&]t=)(\S+))?/);
-    var youkuMatch = url.match(/\/\/v\.youku\.com\/v_show\/id_(\w+)=*\.html/);
-    var qqMatch = url.match(/\/\/v\.qq\.com\/x\/cover\/.*\/([^\/]+)\.html\??.*/);
-    var coubMatch = url.match(/(?:www\.|\/\/)coub\.com\/view\/(\w+)/);
-    var facebookMatch = url.match(/(?:www\.|\/\/)facebook\.com\/([^\/]+)\/videos\/([0-9]+)/);
-    var dailymotionMatch = url.match(/.+dailymotion.com\/(video|hub)\/(\w+)\?/);
-    var bilibiliMatch = url.match(/(?:www\.|\/\/)bilibili\.com\/video\/(\w+)/);
-    var tedMatch = url.match(/(?:www\.|\/\/)ted\.com\/talks\/(\w+)/);
-    if (youtubeMatch && youtubeMatch[1].length === 11) {
-        replaceMedia(element, "iframe", "//www.youtube.com/embed/".concat(youtubeMatch[1] +
-            (youtubeMatch[2] ? "?start=" + youtubeMatch[2] : "")));
-    }
-    else if (youkuMatch && youkuMatch[1]) {
-        replaceMedia(element, "iframe", "//player.youku.com/embed/".concat(youkuMatch[1]));
-    }
-    else if (qqMatch && qqMatch[1]) {
-        replaceMedia(element, "iframe", "https://v.qq.com/txp/iframe/player.html?vid=".concat(qqMatch[1]));
-    }
-    else if (coubMatch && coubMatch[1]) {
-        replaceMedia(element, "iframe", "//coub.com/embed/".concat(coubMatch[1], "?muted=false&autostart=false&originalSize=true&startWithHD=true"));
-    }
-    else if (facebookMatch && facebookMatch[0]) {
-        replaceMedia(element, "iframe", "https://www.facebook.com/plugins/video.php?href=".concat(encodeURIComponent(facebookMatch[0])));
-    }
-    else if (dailymotionMatch && dailymotionMatch[2]) {
-        replaceMedia(element, "iframe", "https://www.dailymotion.com/embed/video/".concat(dailymotionMatch[2]));
-    }
-    else if (url.indexOf("bilibili.com") > -1 && (url.indexOf("bvid=") > -1 || (bilibiliMatch && bilibiliMatch[1]))) {
-        var params_1 = {
-            bvid: (0,_util_function__WEBPACK_IMPORTED_MODULE_0__/* .getSearch */ .on)("bvid", url) || (bilibiliMatch && bilibiliMatch[1]),
-            page: "1",
-            high_quality: "1",
-            as_wide: "1",
-            allowfullscreen: "true",
-            autoplay: "0"
-        };
-        new URL(url.startsWith("http") ? url : "https:" + url).search.split("&").forEach(function (item, index) {
-            if (!item) {
-                return;
-            }
-            if (index === 0) {
-                item = item.substr(1);
-            }
-            var keyValue = item.split("=");
-            params_1[keyValue[0]] = keyValue[1];
-        });
-        var src_1 = "https://player.bilibili.com/player.html?";
-        var keys_1 = Object.keys(params_1);
-        keys_1.forEach(function (key, index) {
-            src_1 += "".concat(key, "=").concat(params_1[key]);
-            if (index < keys_1.length - 1) {
-                src_1 += "&";
-            }
-        });
-        replaceMedia(element, "iframe", src_1);
-    }
-    else if (tedMatch && tedMatch[1]) {
-        replaceMedia(element, "iframe", "//embed.ted.com/talks/".concat(tedMatch[1]));
-    }
-};
-var mediaRender = function (element) {
-    if (!element) {
-        return;
-    }
-    element.querySelectorAll("a").forEach(function (aElement) {
-        var url = aElement.getAttribute("href");
-        if (!url) {
-            return;
-        }
-        if (url.match(/^.+.(mp4|m4v|ogg|ogv|webm)$/)) {
-            replaceMedia(aElement, "video", url);
-        }
-        else if (url.match(/^.+.(mp3|wav|flac)$/)) {
-            replaceMedia(aElement, "audio", url);
+    // 旋转
+    var btnElement = document.querySelector(".vditor-img__btn");
+    btnElement.addEventListener("click", function () {
+        var deg = parseInt(btnElement.getAttribute("data-deg"), 10) + 90;
+        if ((deg / 90) % 2 === 1 && oldImgElement.naturalWidth > imgElement.parentElement.clientHeight) {
+            imgElement.style.transform = "translate3d(".concat(Math.max(0, window.innerWidth - oldImgElement.naturalWidth) / 2, "px, ").concat(oldImgElement.naturalWidth / 2 - oldImgElement.naturalHeight / 2, "px, 0) rotateZ(").concat(deg, "deg)");
         }
         else {
-            iframeRender(aElement, url);
+            imgElement.style.transform = "".concat(translate3d, " rotateZ(").concat(deg, "deg)");
         }
+        btnElement.setAttribute("data-deg", deg.toString());
+        setTimeout(function () {
+            imgElement.parentElement.scrollTo((imgElement.parentElement.scrollWidth - imgElement.parentElement.clientWidth) / 2, (imgElement.parentElement.scrollHeight - imgElement.parentElement.clientHeight) / 2);
+        }, 400);
     });
 };
 
 
-/***/ }),
+/***/ },
 
-/***/ 637:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 858
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "i": () => (/* binding */ mermaidRender)
+/* harmony export */   I: () => (/* binding */ wavedromRender)
 /* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(494);
-var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var __generator = (undefined && undefined.__generator) || function (thisArg, body) {
-    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g;
-    return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
-    function verb(n) { return function (v) { return step([n, v]); }; }
-    function step(op) {
-        if (f) throw new TypeError("Generator is already executing.");
-        while (g && (g = 0, op[0] && (_ = 0)), _) try {
-            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-            if (y = 0, t) op = [op[0] & 2, t.value];
-            switch (op[0]) {
-                case 0: case 1: t = op; break;
-                case 4: _.label++; return { value: op[1], done: false };
-                case 5: _.label++; y = op[1]; op = [0]; continue;
-                case 7: op = _.ops.pop(); _.trys.pop(); continue;
-                default:
-                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
-                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
-                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
-                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
-                    if (t[2]) _.ops.pop();
-                    _.trys.pop(); continue;
-            }
-            op = body.call(thisArg, _);
-        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
-        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
-    }
-};
-
-
-
-
-var mermaidRender = function (element, cdn, theme) {
-    if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var mermaidElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.mermaidRenderAdapter.getElements(element);
-    if (mermaidElements.length === 0) {
-        return;
-    }
-    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/mermaid/mermaid.min.js?v=11.17.2"), "vditorMermaidScript").then(function () {
-        var config = {
-            securityLevel: "loose",
-            altFontFamily: "sans-serif",
-            fontFamily: "sans-serif",
-            startOnLoad: false,
-            flowchart: {
-                htmlLabels: true,
-                useMaxWidth: !0
-            },
-            sequence: {
-                useMaxWidth: true,
-                diagramMarginX: 8,
-                diagramMarginY: 8,
-                boxMargin: 8,
-                showSequenceNumbers: true // Mermaid 时序图增加序号 https://github.com/siyuan-note/siyuan/pull/6992 https://mermaid.js.org/syntax/sequenceDiagram.html#sequencenumbers
-            },
-            gantt: {
-                leftPadding: 75,
-                rightPadding: 20
-            }
-        };
-        if (theme === "dark") {
-            config.theme = "dark";
-        }
-        mermaid.initialize(config);
-        mermaidElements.forEach(function (item) { return __awaiter(void 0, void 0, void 0, function () {
-            var code, id, mermaidData, e_1, errorElement;
-            return __generator(this, function (_a) {
-                switch (_a.label) {
-                    case 0:
-                        code = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.mermaidRenderAdapter.getCode(item);
-                        if (item.getAttribute("data-processed") === "true" || code.trim() === "") {
-                            return [2 /*return*/];
-                        }
-                        id = "mermaid" + (0,_util_function__WEBPACK_IMPORTED_MODULE_3__/* .genUUID */ .Wb)();
-                        _a.label = 1;
-                    case 1:
-                        _a.trys.push([1, 3, , 4]);
-                        return [4 /*yield*/, mermaid.render(id, item.textContent)];
-                    case 2:
-                        mermaidData = _a.sent();
-                        item.innerHTML = mermaidData.svg;
-                        return [3 /*break*/, 4];
-                    case 3:
-                        e_1 = _a.sent();
-                        errorElement = document.querySelector("#" + id);
-                        item.innerHTML = "".concat(errorElement.outerHTML, "<br>\n<div style=\"text-align: left\"><small>").concat(e_1.message.replace(/\n/, "<br>"), "</small></div>");
-                        errorElement.parentElement.remove();
-                        return [3 /*break*/, 4];
-                    case 4:
-                        item.setAttribute("data-processed", "true");
-                        return [2 /*return*/];
-                }
-            });
-        }); });
-    });
-};
-
-
-/***/ }),
-
-/***/ 194:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "P": () => (/* binding */ mindmapRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-
-
-
-var mindmapRender = function (element, cdn, theme) {
-    if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var mindmapElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.mindmapRenderAdapter.getElements(element);
-    if (mindmapElements.length > 0) {
-        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/echarts/echarts.min.js?v=5.5.1"), "vditorEchartsScript").then(function () {
-            mindmapElements.forEach(function (e) {
-                if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
-                    e.parentElement.classList.contains("vditor-ir__marker--pre")) {
-                    return;
-                }
-                var text = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.mindmapRenderAdapter.getCode(e);
-                if (!text) {
-                    return;
-                }
-                try {
-                    if (e.getAttribute("data-processed") === "true") {
-                        return;
-                    }
-                    echarts.init(e, theme === "dark" ? "dark" : undefined).setOption({
-                        series: [
-                            {
-                                data: [JSON.parse(decodeURIComponent(text))],
-                                initialTreeDepth: -1,
-                                itemStyle: {
-                                    borderWidth: 0,
-                                    color: "#4285f4",
-                                },
-                                label: {
-                                    backgroundColor: "#f6f8fa",
-                                    borderColor: "#d1d5da",
-                                    borderRadius: 5,
-                                    borderWidth: 0.5,
-                                    color: "#586069",
-                                    lineHeight: 20,
-                                    offset: [-5, 0],
-                                    padding: [0, 5],
-                                    position: "insideRight",
-                                },
-                                lineStyle: {
-                                    color: "#d1d5da",
-                                    width: 1,
-                                },
-                                roam: true,
-                                symbol: function (value, params) {
-                                    var _a;
-                                    if ((_a = params === null || params === void 0 ? void 0 : params.data) === null || _a === void 0 ? void 0 : _a.children) {
-                                        return "circle";
-                                    }
-                                    else {
-                                        return "path://";
-                                    }
-                                },
-                                type: "tree",
-                            },
-                        ],
-                        tooltip: {
-                            trigger: "item",
-                            triggerOn: "mousemove",
-                        },
-                    });
-                    e.setAttribute("data-processed", "true");
-                }
-                catch (error) {
-                    e.className = "vditor-reset--error";
-                    e.innerHTML = "mindmap render error: <br>".concat(error);
-                }
-            });
-        });
-    }
-};
-
-
-/***/ }),
-
-/***/ 436:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "k": () => (/* binding */ outlineRender)
-/* harmony export */ });
-/* harmony import */ var _util_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(771);
-/* harmony import */ var _mathRender__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(472);
-
-
-var outlineRender = function (contentElement, targetElement, vditor) {
-    var tocHTML = "";
-    var ids = [];
-    Array.from(contentElement.children).forEach(function (item, index) {
-        if ((0,_util_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_1__/* .hasClosestByHeadings */ .W)(item)) {
-            if (vditor) {
-                var lastIndex = item.id.lastIndexOf("_");
-                item.id = item.id.substring(0, lastIndex === -1 ? undefined : lastIndex) + "_" + index;
-            }
-            ids.push(item.id);
-            tocHTML += item.outerHTML.replace("<wbr>", "");
-        }
-    });
-    if (tocHTML === "") {
-        targetElement.innerHTML = "";
-        return "";
-    }
-    var tempElement = document.createElement("div");
-    if (vditor) {
-        vditor.lute.SetToC(true);
-        if (vditor.currentMode === "wysiwyg" && !vditor.preview.element.contains(contentElement)) {
-            tempElement.innerHTML = vditor.lute.SpinVditorDOM("<p>[ToC]</p>" + tocHTML);
-        }
-        else if (vditor.currentMode === "ir" && !vditor.preview.element.contains(contentElement)) {
-            tempElement.innerHTML = vditor.lute.SpinVditorIRDOM("<p>[ToC]</p>" + tocHTML);
-        }
-        else {
-            tempElement.innerHTML = vditor.lute.HTML2VditorDOM("<p>[ToC]</p>" + tocHTML);
-        }
-        vditor.lute.SetToC(vditor.options.preview.markdown.toc);
-    }
-    else {
-        targetElement.classList.add("vditor-outline");
-        var lute = Lute.New();
-        lute.SetToC(true);
-        tempElement.innerHTML = lute.HTML2VditorDOM("<p>[ToC]</p>" + tocHTML);
-    }
-    var headingsElement = tempElement.firstElementChild.querySelectorAll("li > span[data-target-id]");
-    headingsElement.forEach(function (item, index) {
-        if (item.nextElementSibling && item.nextElementSibling.tagName === "UL") {
-            var iconHTML = "<svg class='vditor-outline__action'><use xlink:href='#vditor-icon-down'></use></svg>";
-            if (!document.getElementById("vditorIconScript")) {
-                iconHTML = '<svg class="vditor-outline__action" viewBox="0 0 32 32"><path d="M3.76 6.12l12.24 12.213 12.24-12.213 3.76 3.76-16 16-16-16 3.76-3.76z"></path></svg>';
-            }
-            item.innerHTML = "".concat(iconHTML, "<span>").concat(item.innerHTML, "</span>");
-        }
-        else {
-            item.innerHTML = "<svg></svg><span>".concat(item.innerHTML, "</span>");
-        }
-        item.setAttribute("data-target-id", ids[index]);
-    });
-    tocHTML = tempElement.firstElementChild.innerHTML;
-    if (headingsElement.length === 0) {
-        targetElement.innerHTML = "";
-        return tocHTML;
-    }
-    targetElement.innerHTML = tocHTML;
-    if (vditor) {
-        (0,_mathRender__WEBPACK_IMPORTED_MODULE_0__/* .mathRender */ .H)(targetElement, {
-            cdn: vditor.options.cdn,
-            math: vditor.options.preview.math,
-        });
-    }
-    targetElement.firstElementChild.addEventListener("click", function (event) {
-        var target = event.target;
-        while (target && !target.isEqualNode(targetElement)) {
-            if (target.classList.contains("vditor-outline__action")) {
-                if (target.classList.contains("vditor-outline__action--close")) {
-                    target.classList.remove("vditor-outline__action--close");
-                    target.parentElement.nextElementSibling.setAttribute("style", "display:block");
-                }
-                else {
-                    target.classList.add("vditor-outline__action--close");
-                    target.parentElement.nextElementSibling.setAttribute("style", "display:none");
-                }
-                event.preventDefault();
-                event.stopPropagation();
-                break;
-            }
-            else if (target.getAttribute("data-target-id")) {
-                event.preventDefault();
-                event.stopPropagation();
-                var idElement = document.getElementById(target.getAttribute("data-target-id"));
-                if (!idElement) {
-                    return;
-                }
-                if (vditor) {
-                    if (vditor.options.height === "auto") {
-                        var windowScrollY = idElement.offsetTop + vditor.element.offsetTop;
-                        if (!vditor.options.toolbarConfig.pin) {
-                            windowScrollY += vditor.toolbar.element.offsetHeight;
-                        }
-                        window.scrollTo(window.scrollX, windowScrollY);
-                    }
-                    else {
-                        if (vditor.element.offsetTop < window.scrollY) {
-                            window.scrollTo(window.scrollX, vditor.element.offsetTop);
-                        }
-                        if (vditor.preview.element.contains(contentElement)) {
-                            contentElement.parentElement.scrollTop = idElement.offsetTop;
-                        }
-                        else {
-                            contentElement.scrollTop = idElement.offsetTop;
-                        }
-                    }
-                }
-                else {
-                    window.scrollTo(window.scrollX, idElement.offsetTop);
-                }
-                break;
-            }
-            target = target.parentElement;
-        }
-    });
-    return tocHTML;
-};
-
-
-/***/ }),
-
-/***/ 229:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "B": () => (/* binding */ plantumlRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
-
-
-
-var plantumlRender = function (element, cdn) {
-    if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var plantumlElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.plantumlRenderAdapter.getElements(element);
-    if (plantumlElements.length === 0) {
-        return;
-    }
-    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/plantuml/plantuml-encoder.min.js"), "vditorPlantumlScript").then(function () {
-        plantumlElements.forEach(function (e) {
-            if (e.parentElement.classList.contains("vditor-wysiwyg__pre") ||
-                e.parentElement.classList.contains("vditor-ir__marker--pre")) {
-                return;
-            }
-            var text = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.plantumlRenderAdapter.getCode(e).trim();
-            if (!text) {
-                return;
-            }
-            try {
-                e.innerHTML = "<object type=\"image/svg+xml\" data=\"https://www.plantuml.com/plantuml/svg/~1".concat(plantumlEncoder.encode(text), "\"/>");
-            }
-            catch (error) {
-                e.className = "vditor-reset--error";
-                e.innerHTML = "plantuml render error: <br>".concat(error);
-            }
-        });
-    });
-};
-
-
-/***/ }),
-
-/***/ 214:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "X": () => (/* binding */ setLute)
-/* harmony export */ });
-var setLute = function (options) {
-    var lute = Lute.New();
-    lute.PutEmojis(options.emojis);
-    lute.SetEmojiSite(options.emojiSite);
-    lute.SetHeadingAnchor(options.headingAnchor);
-    lute.SetInlineMathAllowDigitAfterOpenMarker(options.inlineMathDigit);
-    lute.SetAutoSpace(options.autoSpace);
-    lute.SetCallout(options.callout);
-    lute.SetInlineMath(options.inlineMath);
-    lute.SetToC(options.toc);
-    lute.SetFootnotes(options.footnotes);
-    lute.SetFixTermTypo(options.fixTermTypo);
-    lute.SetVditorCodeBlockPreview(options.codeBlockPreview);
-    lute.SetVditorMathBlockPreview(options.mathBlockPreview);
-    lute.SetSanitize(options.sanitize);
-    lute.SetChineseParagraphBeginningSpace(options.paragraphBeginningSpace);
-    lute.SetRenderListStyle(options.listStyle);
-    lute.SetLinkBase(options.linkBase);
-    lute.SetLinkPrefix(options.linkPrefix);
-    lute.SetMark(options.mark);
-    lute.SetGFMAutoLink(options.gfmAutoLink);
-    if (options.lazyLoadImage) {
-        lute.SetImageLazyLoading(options.lazyLoadImage);
-    }
-    lute.SetSup(options.sup);
-    lute.SetSub(options.sub);
-    return lute;
-};
-
-
-/***/ }),
-
-/***/ 497:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "F": () => (/* binding */ wavedromRender)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(413);
-/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(494);
-/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(840);
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(210);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(586);
 var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -4211,12 +5188,12 @@ var __generator = (undefined && undefined.__generator) || function (thisArg, bod
 var wavedromIndex = 0;
 var wavedromRender = function (element, cdn) {
     if (element === void 0) { element = document; }
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    var wavedromElements = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.wavedromRenderAdapter.getElements(element);
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var wavedromElements = _adapterRender__WEBPACK_IMPORTED_MODULE_3__.wavedromRenderAdapter.getElements(element);
     if (wavedromElements.length === 0) {
         return;
     }
-    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_2__/* .addScript */ .G)("".concat(cdn, "/dist/js/wavedrom/wavedrom.min.js?v=3.6.2"), "vditorWavedromScript").then(function () {
+    (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/wavedrom/wavedrom.min.js?v=3.6.2"), "vditorWavedromScript").then(function () {
         wavedromElements.forEach(function (item) { return __awaiter(void 0, void 0, void 0, function () {
             var code, renderElement, source, error_1, message, lineBreak;
             return __generator(this, function (_a) {
@@ -4226,7 +5203,7 @@ var wavedromRender = function (element, cdn) {
                             item.parentElement.classList.contains("vditor-ir__marker--pre")) {
                             return [2 /*return*/];
                         }
-                        code = _adapterRender__WEBPACK_IMPORTED_MODULE_1__.wavedromRenderAdapter.getCode(item);
+                        code = _adapterRender__WEBPACK_IMPORTED_MODULE_3__.wavedromRenderAdapter.getCode(item);
                         if (item.getAttribute("data-processed") === "true" || code.trim() === "") {
                             return [2 /*return*/];
                         }
@@ -4241,7 +5218,7 @@ var wavedromRender = function (element, cdn) {
                         _a.label = 1;
                     case 1:
                         _a.trys.push([1, 3, , 4]);
-                        return [4 /*yield*/, (0,_util_function__WEBPACK_IMPORTED_MODULE_3__/* .looseJsonParse */ .Qf)(code)];
+                        return [4 /*yield*/, (0,_util_function__WEBPACK_IMPORTED_MODULE_2__/* .looseJsonParse */ .kY)(code)];
                     case 2:
                         source = _a.sent();
                         wavedrom.renderWaveElement(wavedromIndex, source, renderElement, wavedrom.waveSkin, false);
@@ -4264,209 +5241,20 @@ var wavedromRender = function (element, cdn) {
 };
 
 
-/***/ }),
+/***/ },
 
-/***/ 190:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "E": () => (/* binding */ previewImage)
-/* harmony export */ });
-var previewImage = function (oldImgElement, lang, theme) {
-    if (lang === void 0) { lang = "zh_CN"; }
-    if (theme === void 0) { theme = "classic"; }
-    var oldImgRect = oldImgElement.getBoundingClientRect();
-    var height = 36;
-    document.body.insertAdjacentHTML("beforeend", "<div class=\"vditor vditor-img".concat(theme === "dark" ? " vditor--dark" : "", "\">\n    <div class=\"vditor-img__bar\">\n      <span class=\"vditor-img__btn\" data-deg=\"0\">\n        <svg><use xlink:href=\"#vditor-icon-redo\"></use></svg>\n        ").concat(window.VditorI18n.spin, "\n      </span>\n      <span class=\"vditor-img__btn\"  onclick=\"this.parentElement.parentElement.outerHTML = '';document.body.style.overflow = ''\">\n        X &nbsp;").concat(window.VditorI18n.close, "\n      </span>\n    </div>\n    <div class=\"vditor-img__img\" onclick=\"this.parentElement.outerHTML = '';document.body.style.overflow = ''\">\n      <img style=\"width: ").concat(oldImgElement.width, "px;height:").concat(oldImgElement.height, "px;transform: translate3d(").concat(oldImgRect.left, "px, ").concat(oldImgRect.top - height, "px, 0)\" src=\"").concat(oldImgElement.getAttribute("src"), "\">\n    </div>\n</div>"));
-    document.body.style.overflow = "hidden";
-    // 图片从原始位置移动到预览正中间的动画效果
-    var imgElement = document.querySelector(".vditor-img img");
-    var translate3d = "translate3d(".concat(Math.max(0, window.innerWidth - oldImgElement.naturalWidth) / 2, "px, ").concat(Math.max(0, window.innerHeight - height - oldImgElement.naturalHeight) / 2, "px, 0)");
-    setTimeout(function () {
-        imgElement.setAttribute("style", "transition: transform .3s ease-in-out;transform: ".concat(translate3d));
-        setTimeout(function () {
-            imgElement.parentElement.scrollTo((imgElement.parentElement.scrollWidth - imgElement.parentElement.clientWidth) / 2, (imgElement.parentElement.scrollHeight - imgElement.parentElement.clientHeight) / 2);
-        }, 400);
-    });
-    // 旋转
-    var btnElement = document.querySelector(".vditor-img__btn");
-    btnElement.addEventListener("click", function () {
-        var deg = parseInt(btnElement.getAttribute("data-deg"), 10) + 90;
-        if ((deg / 90) % 2 === 1 && oldImgElement.naturalWidth > imgElement.parentElement.clientHeight) {
-            imgElement.style.transform = "translate3d(".concat(Math.max(0, window.innerWidth - oldImgElement.naturalWidth) / 2, "px, ").concat(oldImgElement.naturalWidth / 2 - oldImgElement.naturalHeight / 2, "px, 0) rotateZ(").concat(deg, "deg)");
-        }
-        else {
-            imgElement.style.transform = "".concat(translate3d, " rotateZ(").concat(deg, "deg)");
-        }
-        btnElement.setAttribute("data-deg", deg.toString());
-        setTimeout(function () {
-            imgElement.parentElement.scrollTo((imgElement.parentElement.scrollWidth - imgElement.parentElement.clientWidth) / 2, (imgElement.parentElement.scrollHeight - imgElement.parentElement.clientHeight) / 2);
-        }, 400);
-    });
-};
-
-
-/***/ }),
-
-/***/ 580:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 872
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "Y": () => (/* binding */ setCodeTheme)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _util_addStyle__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(290);
-
-
-var setCodeTheme = function (codeTheme, cdn) {
-    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CDN */ .g.CDN; }
-    if (!_constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.CODE_THEME.includes */ .g.CODE_THEME.includes(codeTheme)) {
-        codeTheme = "github";
-    }
-    var vditorHljsStyle = document.getElementById("vditorHljsStyle");
-    var href = "".concat(cdn, "/dist/js/highlight.js/styles/").concat(codeTheme, ".min.css");
-    if (!vditorHljsStyle) {
-        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_1__/* .addStyle */ .c)(href, "vditorHljsStyle");
-    }
-    else if (vditorHljsStyle.getAttribute('href') !== href) {
-        vditorHljsStyle.remove();
-        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_1__/* .addStyle */ .c)(href, "vditorHljsStyle");
-    }
-};
-
-
-/***/ }),
-
-/***/ 538:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "Z": () => (/* binding */ setContentTheme)
-/* harmony export */ });
-/* harmony import */ var _util_addStyle__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(290);
-
-var setContentTheme = function (contentTheme, path) {
-    if (!contentTheme || !path) {
-        return;
-    }
-    var vditorContentTheme = document.getElementById("vditorContentTheme");
-    var cssPath = "".concat(path, "/").concat(contentTheme, ".css");
-    if (!vditorContentTheme) {
-        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_0__/* .addStyle */ .c)(cssPath, "vditorContentTheme");
-    }
-    else if (vditorContentTheme.getAttribute("href") !== cssPath) {
-        vditorContentTheme.remove();
-        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_0__/* .addStyle */ .c)(cssPath, "vditorContentTheme");
-    }
-};
-
-
-/***/ }),
-
-/***/ 413:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "J": () => (/* binding */ addScriptSync),
-/* harmony export */   "G": () => (/* binding */ addScript)
-/* harmony export */ });
-var addScriptSync = function (path, id) {
-    if (document.getElementById(id)) {
-        return false;
-    }
-    var xhrObj = new XMLHttpRequest();
-    xhrObj.open("GET", path, false);
-    xhrObj.setRequestHeader("Accept", "text/javascript, application/javascript, application/ecmascript, application/x-ecmascript, */*; q=0.01");
-    xhrObj.send("");
-    var scriptElement = document.createElement("script");
-    scriptElement.type = "text/javascript";
-    scriptElement.text = xhrObj.responseText;
-    scriptElement.id = id;
-    document.head.appendChild(scriptElement);
-};
-var addScript = function (path, id) {
-    return new Promise(function (resolve, reject) {
-        if (document.getElementById(id)) {
-            // 脚本加载后再次调用直接返回
-            resolve(true);
-            return false;
-        }
-        var scriptElement = document.createElement("script");
-        scriptElement.src = path;
-        scriptElement.async = true;
-        // 循环调用时 Chrome 不会重复请求 js
-        document.head.appendChild(scriptElement);
-        scriptElement.onerror = function (event) {
-            reject(event);
-        };
-        scriptElement.onload = function () {
-            if (document.getElementById(id)) {
-                // 循环调用需清除 DOM 中的 script 标签
-                scriptElement.remove();
-                resolve(true);
-                return false;
-            }
-            scriptElement.id = id;
-            resolve(true);
-        };
-    });
-};
-
-
-/***/ }),
-
-/***/ 290:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "c": () => (/* binding */ addStyle)
-/* harmony export */ });
-var addStyle = function (url, id) {
-    if (!document.getElementById(id)) {
-        var styleElement = document.createElement("link");
-        styleElement.id = id;
-        styleElement.rel = "stylesheet";
-        styleElement.type = "text/css";
-        styleElement.href = url;
-        document.getElementsByTagName("head")[0].appendChild(styleElement);
-    }
-};
-
-
-/***/ }),
-
-/***/ 105:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "X": () => (/* binding */ code160to32)
-/* harmony export */ });
-var code160to32 = function (text) {
-    // 非打断空格转换为空格
-    return text.replace(/\u00a0/g, " ");
-};
-
-
-/***/ }),
-
-/***/ 410:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "G6": () => (/* binding */ isSafari),
-/* harmony export */   "vU": () => (/* binding */ isFirefox),
-/* harmony export */   "pK": () => (/* binding */ accessLocalStorage),
-/* harmony export */   "Le": () => (/* binding */ getEventName),
-/* harmony export */   "yl": () => (/* binding */ isCtrl),
-/* harmony export */   "ns": () => (/* binding */ updateHotkeyTip),
-/* harmony export */   "i7": () => (/* binding */ isChrome)
+/* harmony export */   D: () => (/* binding */ accessLocalStorage),
+/* harmony export */   H8: () => (/* binding */ isChrome),
+/* harmony export */   _0: () => (/* binding */ isCtrl),
+/* harmony export */   fG: () => (/* binding */ updateHotkeyTip),
+/* harmony export */   gm: () => (/* binding */ isFirefox),
+/* harmony export */   nr: () => (/* binding */ isSafari),
+/* harmony export */   y3: () => (/* binding */ getEventName)
 /* harmony export */ });
 var isSafari = function () {
     return navigator.userAgent.indexOf("Safari") > -1 && navigator.userAgent.indexOf("Chrome") === -1;
@@ -4478,7 +5266,7 @@ var accessLocalStorage = function () {
     try {
         return typeof localStorage !== "undefined";
     }
-    catch (e) {
+    catch (_a) {
         return false;
     }
 };
@@ -4538,589 +5326,88 @@ var isChrome = function () {
 };
 
 
-/***/ }),
+/***/ },
 
-/***/ 494:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "Wb": () => (/* binding */ genUUID),
-/* harmony export */   "on": () => (/* binding */ getSearch),
-/* harmony export */   "Qf": () => (/* binding */ looseJsonParse)
-/* harmony export */ });
-var genUUID = function () { return ([1e7].toString() + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, function (c) {
-    return (parseInt(c, 10) ^ (window.crypto.getRandomValues(new Uint32Array(1))[0] & (15 >> (parseInt(c, 10) / 4)))).toString(16);
-}); };
-var getSearch = function (key, link) {
-    if (link === void 0) { link = window.location.search; }
-    var params = link.substring(link.indexOf("?"));
-    var hashIndex = params.indexOf("#");
-    // REF https://developer.mozilla.org/zh-CN/docs/Web/API/URLSearchParams
-    var urlSearchParams = new URLSearchParams(params.substring(0, hashIndex >= 0 ? hashIndex : undefined));
-    return urlSearchParams.get(key);
-};
-var looseJsonParse = function (text) {
-    return Function("\"use strict\";return (".concat(text, ")"))();
-};
-
-
-/***/ }),
-
-/***/ 106:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 948
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "JQ": () => (/* binding */ hasTopClosestByClassName),
-/* harmony export */   "E2": () => (/* binding */ hasTopClosestByTag),
-/* harmony export */   "O9": () => (/* binding */ getTopList),
-/* harmony export */   "a1": () => (/* binding */ hasClosestByAttribute),
-/* harmony export */   "F9": () => (/* binding */ hasClosestBlock),
-/* harmony export */   "lG": () => (/* binding */ hasClosestByMatchTag),
-/* harmony export */   "fb": () => (/* binding */ hasClosestByClassName),
-/* harmony export */   "DX": () => (/* binding */ getLastNode)
+/* harmony export */   Y: () => (/* binding */ SMILESRender)
 /* harmony export */ });
-/* unused harmony export hasTopClosestByAttribute */
-/* harmony import */ var _hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(771);
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(802);
+/* harmony import */ var _util_addScript__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84);
+/* harmony import */ var _adapterRender__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(586);
+/* harmony import */ var _util_function__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(210);
 
-var hasTopClosestByClassName = function (element, className) {
-    var closest = hasClosestByClassName(element, className);
-    var parentClosest = false;
-    var findTop = false;
-    while (closest && !closest.classList.contains("vditor-reset") && !findTop) {
-        parentClosest = hasClosestByClassName(closest.parentElement, className);
-        if (parentClosest) {
-            closest = parentClosest;
-        }
-        else {
-            findTop = true;
-        }
+
+
+
+var SMILESRender = function (element, cdn, theme) {
+    if (element === void 0) { element = document; }
+    if (cdn === void 0) { cdn = _constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants */ .Y.CDN; }
+    var SMILESElements = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.SMILESRenderAdapter.getElements(element);
+    if (SMILESElements.length > 0) {
+        (0,_util_addScript__WEBPACK_IMPORTED_MODULE_1__/* .addScript */ .Z)("".concat(cdn, "/dist/js/smiles-drawer/smiles-drawer.min.js?v=2.1.7"), "vditorAbcjsScript").then(function () {
+            var sd = new SmiDrawer({}, {});
+            SMILESElements.forEach(function (item) {
+                var code = _adapterRender__WEBPACK_IMPORTED_MODULE_2__.SMILESRenderAdapter.getCode(item).trim();
+                if (item.getAttribute("data-processed") === "true" || code.trim() === "") {
+                    return;
+                }
+                var id = "smiles" + (0,_util_function__WEBPACK_IMPORTED_MODULE_3__/* .genUUID */ .Ee)();
+                item.innerHTML = "<svg id=\"".concat(id, "\"></svg>");
+                sd.draw(code, '#' + id, theme === "dark" ? "dark" : undefined);
+                item.setAttribute("data-processed", "true");
+            });
+        });
     }
-    return closest || false;
-};
-var hasTopClosestByAttribute = function (element, attr, value) {
-    var closest = hasClosestByAttribute(element, attr, value);
-    var parentClosest = false;
-    var findTop = false;
-    while (closest && !closest.classList.contains("vditor-reset") && !findTop) {
-        parentClosest = hasClosestByAttribute(closest.parentElement, attr, value);
-        if (parentClosest) {
-            closest = parentClosest;
-        }
-        else {
-            findTop = true;
-        }
-    }
-    return closest || false;
-};
-var hasTopClosestByTag = function (element, nodeName) {
-    var closest = (0,_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__/* .hasClosestByTag */ .S)(element, nodeName);
-    var parentClosest = false;
-    var findTop = false;
-    while (closest && !closest.classList.contains("vditor-reset") && !findTop) {
-        parentClosest = (0,_hasClosestByHeadings__WEBPACK_IMPORTED_MODULE_0__/* .hasClosestByTag */ .S)(closest.parentElement, nodeName);
-        if (parentClosest) {
-            closest = parentClosest;
-        }
-        else {
-            findTop = true;
-        }
-    }
-    return closest || false;
-};
-var getTopList = function (element) {
-    var topUlElement = hasTopClosestByTag(element, "UL");
-    var topOlElement = hasTopClosestByTag(element, "OL");
-    var topListElement = topUlElement;
-    if (topOlElement && (!topUlElement || (topUlElement && topOlElement.contains(topUlElement)))) {
-        topListElement = topOlElement;
-    }
-    return topListElement;
-};
-var hasClosestByAttribute = function (element, attr, value) {
-    if (!element) {
-        return false;
-    }
-    if (element.nodeType === 3) {
-        element = element.parentElement;
-    }
-    var e = element;
-    var isClosest = false;
-    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
-        if (e.getAttribute(attr) === value) {
-            isClosest = true;
-        }
-        else {
-            e = e.parentElement;
-        }
-    }
-    return isClosest && e;
-};
-var hasClosestBlock = function (element) {
-    if (!element) {
-        return false;
-    }
-    if (element.nodeType === 3) {
-        element = element.parentElement;
-    }
-    var e = element;
-    var isClosest = false;
-    var blockElement = hasClosestByAttribute(element, "data-block", "0");
-    if (blockElement) {
-        return blockElement;
-    }
-    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
-        if (e.tagName === "H1" ||
-            e.tagName === "H2" ||
-            e.tagName === "H3" ||
-            e.tagName === "H4" ||
-            e.tagName === "H5" ||
-            e.tagName === "H6" ||
-            e.tagName === "P" ||
-            e.tagName === "BLOCKQUOTE" ||
-            e.tagName === "OL" ||
-            e.tagName === "UL") {
-            isClosest = true;
-        }
-        else {
-            e = e.parentElement;
-        }
-    }
-    return isClosest && e;
-};
-var hasClosestByMatchTag = function (element, nodeName) {
-    if (!element) {
-        return false;
-    }
-    if (element.nodeType === 3) {
-        element = element.parentElement;
-    }
-    var e = element;
-    var isClosest = false;
-    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
-        if (e.nodeName === nodeName) {
-            isClosest = true;
-        }
-        else {
-            e = e.parentElement;
-        }
-    }
-    return isClosest && e;
-};
-var hasClosestByClassName = function (element, className) {
-    if (!element) {
-        return false;
-    }
-    if (element.nodeType === 3) {
-        element = element.parentElement;
-    }
-    var e = element;
-    var isClosest = false;
-    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
-        if (e.classList.contains(className)) {
-            isClosest = true;
-        }
-        else {
-            e = e.parentElement;
-        }
-    }
-    return isClosest && e;
-};
-var getLastNode = function (node) {
-    while (node && node.lastChild) {
-        node = node.lastChild;
-    }
-    return node;
 };
 
 
-/***/ }),
+/***/ },
 
-/***/ 771:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ 988
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "S": () => (/* binding */ hasClosestByTag),
-/* harmony export */   "W": () => (/* binding */ hasClosestByHeadings)
+/* harmony export */   H: () => (/* binding */ setContentTheme)
 /* harmony export */ });
-// NOTE: 减少 method.ts 打包，故从 hasClosest.ts 中拆分
-var hasClosestByTag = function (element, nodeName) {
-    if (!element) {
-        return false;
-    }
-    if (element.nodeType === 3) {
-        element = element.parentElement;
-    }
-    var e = element;
-    var isClosest = false;
-    while (e && !isClosest && !e.classList.contains("vditor-reset")) {
-        if (e.nodeName.indexOf(nodeName) === 0) {
-            isClosest = true;
-        }
-        else {
-            e = e.parentElement;
-        }
-    }
-    return isClosest && e;
-};
-var hasClosestByHeadings = function (element) {
-    var headingElement = hasClosestByTag(element, "H");
-    if (headingElement && headingElement.tagName.length === 2 && headingElement.tagName !== "HR") {
-        return headingElement;
-    }
-    return false;
-};
+/* harmony import */ var _util_addStyle__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(546);
 
-
-/***/ }),
-
-/***/ 673:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "T": () => (/* binding */ merge)
-/* harmony export */ });
-var merge = function () {
-    var options = [];
-    for (var _i = 0; _i < arguments.length; _i++) {
-        options[_i] = arguments[_i];
-    }
-    var target = {};
-    var merger = function (obj) {
-        for (var prop in obj) {
-            if (obj.hasOwnProperty(prop)) {
-                if (Object.prototype.toString.call(obj[prop]) === "[object Object]") {
-                    target[prop] = merge(target[prop], obj[prop]);
-                }
-                else {
-                    target[prop] = obj[prop];
-                }
-            }
-        }
-    };
-    for (var i = 0; i < options.length; i++) {
-        merger(options[i]);
-    }
-    return target;
-};
-
-
-/***/ }),
-
-/***/ 810:
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "zh": () => (/* binding */ getEditorRange),
-/* harmony export */   "Ny": () => (/* binding */ getCursorPosition),
-/* harmony export */   "Gb": () => (/* binding */ selectIsEditor),
-/* harmony export */   "Hc": () => (/* binding */ setSelectionFocus),
-/* harmony export */   "im": () => (/* binding */ getSelectPosition),
-/* harmony export */   "$j": () => (/* binding */ setSelectionByPosition),
-/* harmony export */   "ib": () => (/* binding */ setRangeByWbr),
-/* harmony export */   "oC": () => (/* binding */ insertHTML)
-/* harmony export */ });
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(145);
-/* harmony import */ var _compatibility__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(410);
-/* harmony import */ var _hasClosest__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(106);
-
-
-
-var getEditorRange = function (vditor) {
-    if (vditor.currentMode === "sv") {
-        throw new Error("SV mode uses textarea selection");
-    }
-    var range;
-    var element = vditor[vditor.currentMode].element;
-    if (getSelection().rangeCount > 0) {
-        range = getSelection().getRangeAt(0);
-        if (element.isEqualNode(range.startContainer) || element.contains(range.startContainer)) {
-            return range;
-        }
-    }
-    var lastRange = vditor.currentMode === "ir" ? vditor.ir.range : vditor.wysiwyg.range;
-    if (lastRange) {
-        return lastRange;
-    }
-    element.focus();
-    range = element.ownerDocument.createRange();
-    range.setStart(element, 0);
-    range.collapse(true);
-    return range;
-};
-var getCursorPosition = function (editor) {
-    var range = window.getSelection().getRangeAt(0);
-    if (!editor.contains(range.startContainer) && !(0,_hasClosest__WEBPACK_IMPORTED_MODULE_1__/* .hasClosestByClassName */ .fb)(range.startContainer, "vditor-panel--none")) {
-        return {
-            left: 0,
-            top: 0,
-        };
-    }
-    var parentRect = editor.parentElement.getBoundingClientRect();
-    var cursorRect;
-    if (range.getClientRects().length === 0) {
-        if (range.startContainer.nodeType === 3) {
-            // 空行时，会出现没有 br 的情况，需要根据父元素 <p> 获取位置信息
-            var parent_1 = range.startContainer.parentElement;
-            if (parent_1 && parent_1.getClientRects().length > 0) {
-                cursorRect = parent_1.getClientRects()[0];
-            }
-            else {
-                return {
-                    left: 0,
-                    top: 0,
-                };
-            }
-        }
-        else {
-            var children = range.startContainer.children;
-            if (children[range.startOffset] &&
-                children[range.startOffset].getClientRects().length > 0) {
-                // markdown 模式回车
-                cursorRect = children[range.startOffset].getClientRects()[0];
-            }
-            else if (range.startContainer.childNodes.length > 0) {
-                // in table or code block
-                var cloneRange = range.cloneRange();
-                range.selectNode(range.startContainer.childNodes[Math.max(0, range.startOffset - 1)]);
-                cursorRect = range.getClientRects()[0];
-                range.setEnd(cloneRange.endContainer, cloneRange.endOffset);
-                range.setStart(cloneRange.startContainer, cloneRange.startOffset);
-            }
-            else {
-                cursorRect = range.startContainer.getClientRects()[0];
-            }
-            if (!cursorRect) {
-                var parentElement = range.startContainer.childNodes[range.startOffset];
-                while (!parentElement.getClientRects ||
-                    (parentElement.getClientRects && parentElement.getClientRects().length === 0)) {
-                    parentElement = parentElement.parentElement;
-                }
-                cursorRect = parentElement.getClientRects()[0];
-            }
-        }
-    }
-    else {
-        cursorRect = range.getClientRects()[0];
-    }
-    return {
-        left: cursorRect.left - parentRect.left,
-        top: cursorRect.top - parentRect.top,
-    };
-};
-var selectIsEditor = function (editor, range) {
-    if (!range) {
-        if (getSelection().rangeCount === 0) {
-            return false;
-        }
-        else {
-            range = getSelection().getRangeAt(0);
-        }
-    }
-    var container = range.commonAncestorContainer;
-    return editor.isEqualNode(container) || editor.contains(container);
-};
-var setSelectionFocus = function (range) {
-    var selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-};
-var getSelectPosition = function (selectElement, editorElement, range) {
-    var position = {
-        end: 0,
-        start: 0,
-    };
-    if (!range) {
-        if (getSelection().rangeCount === 0) {
-            return position;
-        }
-        range = window.getSelection().getRangeAt(0);
-    }
-    if (selectIsEditor(editorElement, range)) {
-        var preSelectionRange = range.cloneRange();
-        if (selectElement.childNodes[0] && selectElement.childNodes[0].childNodes[0]) {
-            preSelectionRange.setStart(selectElement.childNodes[0].childNodes[0], 0);
-        }
-        else {
-            preSelectionRange.selectNodeContents(selectElement);
-        }
-        preSelectionRange.setEnd(range.startContainer, range.startOffset);
-        position.start = preSelectionRange.toString().length;
-        position.end = position.start + range.toString().length;
-    }
-    return position;
-};
-var setSelectionByPosition = function (start, end, editor) {
-    var charIndex = 0;
-    var line = 0;
-    var pNode = editor.childNodes[line];
-    var foundStart = false;
-    var stop = false;
-    start = Math.max(0, start);
-    end = Math.max(0, end);
-    var range = editor.ownerDocument.createRange();
-    range.setStart(pNode || editor, 0);
-    range.collapse(true);
-    while (!stop && pNode) {
-        var nextCharIndex = charIndex + pNode.textContent.length;
-        if (!foundStart && start >= charIndex && start <= nextCharIndex) {
-            if (start === 0) {
-                range.setStart(pNode, 0);
-            }
-            else {
-                if (pNode.childNodes[0].nodeType === 3) {
-                    range.setStart(pNode.childNodes[0], start - charIndex);
-                }
-                else if (pNode.nextSibling) {
-                    range.setStartBefore(pNode.nextSibling);
-                }
-                else {
-                    range.setStartAfter(pNode);
-                }
-            }
-            foundStart = true;
-            if (start === end) {
-                stop = true;
-                break;
-            }
-        }
-        if (foundStart && end >= charIndex && end <= nextCharIndex) {
-            if (end === 0) {
-                range.setEnd(pNode, 0);
-            }
-            else {
-                if (pNode.childNodes[0].nodeType === 3) {
-                    range.setEnd(pNode.childNodes[0], end - charIndex);
-                }
-                else if (pNode.nextSibling) {
-                    range.setEndBefore(pNode.nextSibling);
-                }
-                else {
-                    range.setEndAfter(pNode);
-                }
-            }
-            stop = true;
-        }
-        charIndex = nextCharIndex;
-        pNode = editor.childNodes[++line];
-    }
-    if (!stop && editor.childNodes[line - 1]) {
-        range.setStartBefore(editor.childNodes[line - 1]);
-    }
-    setSelectionFocus(range);
-    return range;
-};
-var setRangeByWbr = function (element, range) {
-    var wbrElement = element.querySelector("wbr");
-    if (!wbrElement) {
+var setContentTheme = function (contentTheme, path) {
+    if (!contentTheme || !path) {
         return;
     }
-    if (!wbrElement.previousElementSibling) {
-        if (wbrElement.previousSibling) {
-            // text<wbr>
-            range.setStart(wbrElement.previousSibling, wbrElement.previousSibling.textContent.length);
-        }
-        else if (wbrElement.nextSibling) {
-            if (wbrElement.nextSibling.nodeType === 3) {
-                // <wbr>text
-                range.setStart(wbrElement.nextSibling, 0);
-            }
-            else {
-                // <wbr><br> https://github.com/Vanessa219/vditor/issues/400
-                range.setStartBefore(wbrElement.nextSibling);
-            }
-        }
-        else {
-            // 内容为空
-            range.setStart(wbrElement.parentElement, 0);
-        }
+    var vditorContentTheme = document.getElementById("vditorContentTheme");
+    var cssPath = "".concat(path, "/").concat(contentTheme, ".css");
+    if (!vditorContentTheme) {
+        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_0__/* .addStyle */ .T)(cssPath, "vditorContentTheme");
     }
-    else {
-        if (wbrElement.previousElementSibling.isSameNode(wbrElement.previousSibling)) {
-            if (wbrElement.previousElementSibling.lastChild) {
-                // <em>text</em><wbr>
-                range.setStartBefore(wbrElement);
-                range.collapse(true);
-                setSelectionFocus(range);
-                // fix Chrome set range bug: **c**
-                if ((0,_compatibility__WEBPACK_IMPORTED_MODULE_2__/* .isChrome */ .i7)() && (wbrElement.previousElementSibling.tagName === "EM" ||
-                    wbrElement.previousElementSibling.tagName === "STRONG" ||
-                    wbrElement.previousElementSibling.tagName === "S")) {
-                    range.insertNode(document.createTextNode(_constants__WEBPACK_IMPORTED_MODULE_0__/* .Constants.ZWSP */ .g.ZWSP));
-                    range.collapse(false);
-                }
-                wbrElement.remove();
-                return;
-            }
-            else {
-                // <br><wbr>
-                range.setStartAfter(wbrElement.previousElementSibling);
-            }
-        }
-        else {
-            // <em>text</em>text<wbr>
-            range.setStart(wbrElement.previousSibling, wbrElement.previousSibling.textContent.length);
-        }
-    }
-    range.collapse(true);
-    wbrElement.remove();
-    setSelectionFocus(range);
-};
-var insertHTML = function (html, vditor) {
-    // 使用 lute 方法会添加 p 元素，只有一个 p 元素的时候进行删除
-    var tempElement = document.createElement("div");
-    tempElement.innerHTML = html;
-    var tempBlockElement = tempElement.querySelectorAll("p");
-    if (tempBlockElement.length === 1 && !tempBlockElement[0].previousSibling && !tempBlockElement[0].nextSibling &&
-        vditor[vditor.currentMode].element.children.length > 0 && tempElement.firstElementChild.tagName === "P") {
-        html = tempBlockElement[0].innerHTML.trim();
-    }
-    var pasteElement = document.createElement("div");
-    pasteElement.innerHTML = html;
-    var range = getEditorRange(vditor);
-    if (range.toString() !== "") {
-        if (vditor.currentMode === "ir") {
-            vditor.ir.preventInput = true;
-        }
-        else if (vditor.currentMode === "wysiwyg") {
-            vditor.wysiwyg.preventInput = true;
-        }
-        document.execCommand("delete", false, "");
-    }
-    if (pasteElement.firstElementChild &&
-        pasteElement.firstElementChild.getAttribute("data-block") === "0") {
-        // 粘贴内容为块元素时，应在下一段落中插入
-        pasteElement.lastElementChild.insertAdjacentHTML("beforeend", "<wbr>");
-        var blockElement = (0,_hasClosest__WEBPACK_IMPORTED_MODULE_1__/* .hasClosestBlock */ .F9)(range.startContainer);
-        if (!blockElement) {
-            vditor[vditor.currentMode].element.insertAdjacentHTML("beforeend", pasteElement.innerHTML);
-        }
-        else {
-            var liElement = (0,_hasClosest__WEBPACK_IMPORTED_MODULE_1__/* .hasClosestByMatchTag */ .lG)(range.startContainer, "LI");
-            if (liElement && pasteElement.firstElementChild.tagName === "UL") {
-                liElement.insertAdjacentHTML("afterend", pasteElement.firstElementChild.innerHTML);
-            }
-            else {
-                blockElement.insertAdjacentHTML("afterend", pasteElement.innerHTML);
-            }
-        }
-        setRangeByWbr(vditor[vditor.currentMode].element, range);
-    }
-    else {
-        var pasteTemplate = document.createElement("template");
-        pasteTemplate.innerHTML = html;
-        range.insertNode(pasteTemplate.content.cloneNode(true));
-        range.collapse(false);
-        setSelectionFocus(range);
+    else if (vditorContentTheme.getAttribute("href") !== cssPath) {
+        vditorContentTheme.remove();
+        (0,_util_addStyle__WEBPACK_IMPORTED_MODULE_0__/* .addStyle */ .T)(cssPath, "vditorContentTheme");
     }
 };
 
 
-/***/ })
+/***/ },
+
+/***/ 994
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   p: () => (/* binding */ code160to32)
+/* harmony export */ });
+var code160to32 = function (text) {
+    // 非打断空格转换为空格
+    return text.replace(/\u00a0/g, " ");
+};
+
+
+/***/ }
 
 /******/ 	});
 /************************************************************************/
@@ -5179,7 +5466,7 @@ var insertHTML = function (html, vditor) {
 /******/ 	
 /************************************************************************/
 var __webpack_exports__ = {};
-// This entry need to be wrapped in an IIFE because it need to be in strict mode.
+// This entry needs to be wrapped in an IIFE because it needs to be in strict mode.
 (() => {
 "use strict";
 
@@ -5189,29 +5476,29 @@ __webpack_require__.d(__webpack_exports__, {
 });
 
 // EXTERNAL MODULE: ./src/method.ts + 4 modules
-var method = __webpack_require__(408);
+var method = __webpack_require__(761);
 // EXTERNAL MODULE: ./src/ts/constants.ts
-var constants = __webpack_require__(145);
+var constants = __webpack_require__(802);
 // EXTERNAL MODULE: ./src/ts/util/code160to32.ts
-var code160to32 = __webpack_require__(105);
-;// CONCATENATED MODULE: ./src/ts/markdown/getMarkdown.ts
+var code160to32 = __webpack_require__(994);
+;// ./src/ts/markdown/getMarkdown.ts
 
 var getMarkdown = function (vditor) {
     if (vditor.currentMode === "sv") {
-        return (0,code160to32/* code160to32 */.X)("".concat(vditor.sv.element.value, "\n").replace(/\n\n$/, "\n"));
+        return (0,code160to32/* code160to32 */.p)("".concat(vditor.sv.element.value, "\n").replace(/\n\n$/, "\n"));
     }
     else if (vditor.currentMode === "wysiwyg") {
-        return (0,code160to32/* code160to32 */.X)(vditor.lute.VditorDOM2Md(vditor.wysiwyg.element.innerHTML));
+        return (0,code160to32/* code160to32 */.p)(vditor.lute.VditorDOM2Md(vditor.wysiwyg.element.innerHTML));
     }
     else if (vditor.currentMode === "ir") {
-        return (0,code160to32/* code160to32 */.X)(vditor.lute.VditorIRDOM2Md(vditor.ir.element.innerHTML));
+        return (0,code160to32/* code160to32 */.p)(vditor.lute.VditorIRDOM2Md(vditor.ir.element.innerHTML));
     }
     return "";
 };
 
 // EXTERNAL MODULE: ./src/ts/util/addScript.ts
-var addScript = __webpack_require__(413);
-;// CONCATENATED MODULE: ./src/ts/devtools/index.ts
+var addScript = __webpack_require__(84);
+;// ./src/ts/devtools/index.ts
 
 
 var DevTools = /** @class */ (function () {
@@ -5225,7 +5512,7 @@ var DevTools = /** @class */ (function () {
         if (vditor.devtools.element.style.display !== "block") {
             return;
         }
-        (0,addScript/* addScript */.G)("".concat(vditor.options.cdn, "/dist/js/echarts/echarts.min.js?v=5.5.1"), "vditorEchartsScript").then(function () {
+        (0,addScript/* addScript */.Z)("".concat(vditor.options.cdn, "/dist/js/echarts/echarts.min.js?v=5.5.1"), "vditorEchartsScript").then(function () {
             if (!_this.ASTChart) {
                 _this.ASTChart = echarts.init(vditor.devtools.element.lastElementChild);
             }
@@ -5291,10 +5578,10 @@ var DevTools = /** @class */ (function () {
 
 
 // EXTERNAL MODULE: ./src/ts/markdown/imageCaptionRender.ts
-var imageCaptionRender = __webpack_require__(161);
+var imageCaptionRender = __webpack_require__(140);
 // EXTERNAL MODULE: ./src/ts/util/compatibility.ts
-var compatibility = __webpack_require__(410);
-;// CONCATENATED MODULE: ./src/ts/toolbar/setToolbar.ts
+var compatibility = __webpack_require__(872);
+;// ./src/ts/toolbar/setToolbar.ts
 
 
 var removeCurrentToolbar = function (toolbar, names) {
@@ -5325,8 +5612,8 @@ var enableToolbar = function (toolbar, names) {
             return;
         }
         var itemElement = toolbar[name].children[0];
-        if (itemElement && itemElement.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
-            itemElement.classList.remove(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED);
+        if (itemElement && itemElement.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
+            itemElement.classList.remove(constants/* Constants */.Y.CLASS_MENU_DISABLED);
         }
     });
 };
@@ -5336,8 +5623,8 @@ var disableToolbar = function (toolbar, names) {
             return;
         }
         var itemElement = toolbar[name].children[0];
-        if (itemElement && !itemElement.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
-            itemElement.classList.add(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED);
+        if (itemElement && !itemElement.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
+            itemElement.classList.add(constants/* Constants */.Y.CLASS_MENU_DISABLED);
         }
     });
 };
@@ -5375,17 +5662,17 @@ var hidePanel = function (vditor, panels, exceptElement) {
         }
     }
     if (panels.includes("hint")) {
-        vditor.hint.element.style.display = "none";
+        vditor.hint.hide();
     }
     if (vditor.wysiwyg.popover && panels.includes("popover")) {
         vditor.wysiwyg.popover.style.display = "none";
     }
 };
 var toggleSubMenu = function (vditor, panelElement, actionBtn, level) {
-    actionBtn.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+    actionBtn.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
         event.preventDefault();
         event.stopPropagation();
-        if (actionBtn.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+        if (actionBtn.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
             return;
         }
         vditor.toolbar.element.querySelectorAll(".vditor-hint--current").forEach(function (item) {
@@ -5411,10 +5698,10 @@ var toggleSubMenu = function (vditor, panelElement, actionBtn, level) {
 };
 
 // EXTERNAL MODULE: ./src/ts/util/hasClosest.ts
-var hasClosest = __webpack_require__(106);
+var hasClosest = __webpack_require__(57);
 // EXTERNAL MODULE: ./src/ts/util/hasClosestByHeadings.ts
-var hasClosestByHeadings = __webpack_require__(771);
-;// CONCATENATED MODULE: ./src/ts/util/log.ts
+var hasClosestByHeadings = __webpack_require__(675);
+;// ./src/ts/util/log.ts
 var log = function (method, content, type, print) {
     if (print) {
         // @ts-ignore
@@ -5423,32 +5710,32 @@ var log = function (method, content, type, print) {
 };
 
 // EXTERNAL MODULE: ./src/ts/markdown/abcRender.ts
-var abcRender = __webpack_require__(135);
+var abcRender = __webpack_require__(305);
 // EXTERNAL MODULE: ./src/ts/markdown/chartRender.ts
-var chartRender = __webpack_require__(775);
-// EXTERNAL MODULE: ./src/ts/markdown/codeRender.ts
-var codeRender = __webpack_require__(428);
+var chartRender = __webpack_require__(345);
+// EXTERNAL MODULE: ./src/ts/markdown/codeRender.ts + 1 modules
+var codeRender = __webpack_require__(63);
 // EXTERNAL MODULE: ./src/ts/markdown/flowchartRender.ts
-var flowchartRender = __webpack_require__(325);
+var flowchartRender = __webpack_require__(225);
 // EXTERNAL MODULE: ./src/ts/markdown/graphvizRender.ts
-var graphvizRender = __webpack_require__(483);
-// EXTERNAL MODULE: ./src/ts/markdown/highlightRender.ts
-var highlightRender = __webpack_require__(999);
+var graphvizRender = __webpack_require__(716);
+// EXTERNAL MODULE: ./src/ts/markdown/highlightRender.ts + 1 modules
+var highlightRender = __webpack_require__(828);
 // EXTERNAL MODULE: ./src/ts/markdown/mathRender.ts
-var mathRender = __webpack_require__(472);
+var mathRender = __webpack_require__(291);
 // EXTERNAL MODULE: ./src/ts/markdown/mermaidRender.ts
-var mermaidRender = __webpack_require__(637);
+var mermaidRender = __webpack_require__(646);
 // EXTERNAL MODULE: ./src/ts/markdown/markmapRender.ts
-var markmapRender = __webpack_require__(11);
+var markmapRender = __webpack_require__(476);
 // EXTERNAL MODULE: ./src/ts/markdown/mindmapRender.ts
-var mindmapRender = __webpack_require__(194);
+var mindmapRender = __webpack_require__(563);
 // EXTERNAL MODULE: ./src/ts/markdown/plantumlRender.ts
-var plantumlRender = __webpack_require__(229);
+var plantumlRender = __webpack_require__(320);
 // EXTERNAL MODULE: ./src/ts/markdown/SMILESRender.ts
-var SMILESRender = __webpack_require__(825);
+var SMILESRender = __webpack_require__(948);
 // EXTERNAL MODULE: ./src/ts/markdown/wavedromRender.ts
-var wavedromRender = __webpack_require__(497);
-;// CONCATENATED MODULE: ./src/ts/util/processCode.ts
+var wavedromRender = __webpack_require__(858);
+;// ./src/ts/util/processCode.ts
 
 
 
@@ -5462,30 +5749,55 @@ var wavedromRender = __webpack_require__(497);
 
 
 
+var isPlainTextPaste = function (html, editorData) {
+    if (editorData) {
+        try {
+            if (JSON.parse(editorData).mode === "markdown") {
+                return true;
+            }
+        }
+        catch (_a) {
+            // 剪贴板中的第三方元数据可能损坏，仍按 HTML 结构处理。
+        }
+    }
+    var tempElement = document.createElement("div");
+    tempElement.innerHTML = html;
+    var pre = tempElement.firstElementChild;
+    // 浏览器为纯文本生成的 pre-wrap 包装不表示代码语义。
+    return tempElement.childNodes.length === 1 && (pre === null || pre === void 0 ? void 0 : pre.tagName) === "PRE" &&
+        pre.style.whiteSpace === "pre-wrap" && pre.childElementCount === 0;
+};
 var processPasteCode = function (html, text, type) {
     if (type === void 0) { type = "sv"; }
     var tempElement = document.createElement("div");
     tempElement.innerHTML = html;
+    var preElement = tempElement.querySelector("pre");
+    if (preElement) {
+        var element_1 = preElement;
+        while (element_1 !== tempElement) {
+            var parent_1 = element_1.parentElement;
+            // 混合内容需要交给 HTML 转换，以保留段落、表格和独立代码块。
+            if (Array.from(parent_1.childNodes).some(function (node) { return node !== element_1 &&
+                (node.nodeType === Node.ELEMENT_NODE ||
+                    node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== ""); })) {
+                return false;
+            }
+            element_1 = parent_1;
+        }
+    }
     var isCode = false;
     if (tempElement.childElementCount === 1 &&
         tempElement.lastElementChild.style.fontFamily.indexOf("monospace") > -1) {
-        // VS Code
         isCode = true;
     }
     var pres = tempElement.querySelectorAll("pre");
     if (tempElement.childElementCount === 1 && pres.length === 1
         && pres[0].className !== "vditor-wysiwyg"
         && pres[0].className !== "vditor-sv") {
-        // IDE
-        isCode = true;
-    }
-    if (html.indexOf('\n<p class="p1">') === 0) {
-        // Xcode
         isCode = true;
     }
     if (tempElement.childElementCount === 1 && tempElement.firstElementChild.tagName === "TABLE" &&
         tempElement.querySelector(".line-number") && tempElement.querySelector(".line-content")) {
-        // 网页源码
         isCode = true;
     }
     if (isCode) {
@@ -5505,47 +5817,61 @@ var processPasteCode = function (html, text, type) {
     }
     return false;
 };
+var highlightEditableCode = function (previewPanel, vditor) {
+    var source = previewPanel.previousElementSibling;
+    var mode = vditor.currentMode;
+    if ((source === null || source === void 0 ? void 0 : source.tagName) === "PRE" && mode !== "sv") {
+        (0,highlightRender/* highlightRender */.$)(vditor.options.preview.hljs, source, vditor.options.cdn, function () {
+            return vditor.currentMode === mode && !vditor[mode].composingLock &&
+                vditor[mode].element.contains(source);
+        });
+    }
+};
 var processCodeRender = function (previewPanel, vditor) {
+    var _a, _b, _c;
     if (!previewPanel) {
         return;
     }
+    previewPanel.classList.remove("vditor-code__preview");
     if (previewPanel.parentElement.getAttribute("data-type") === "html-block") {
         previewPanel.setAttribute("data-render", "1");
         return;
     }
-    var language = previewPanel.firstElementChild.className.replace("language-", "");
-    if (language === "abc") {
-        (0,abcRender/* abcRender */.Q)(previewPanel, vditor.options.cdn);
+    var language = ((_a = previewPanel.firstElementChild.className.split(/\s+/)
+        .find(function (name) { return name.startsWith("language-"); })) === null || _a === void 0 ? void 0 : _a.slice(9)) || "";
+    var diagram = ((_c = (_b = vditor.options.preview.render) === null || _b === void 0 ? void 0 : _b.diagram) === null || _c === void 0 ? void 0 : _c.enable) === false ? "" : language;
+    if (diagram === "abc") {
+        (0,abcRender/* abcRender */.$)(previewPanel, vditor.options.cdn);
     }
-    else if (language === "mermaid") {
-        (0,mermaidRender/* mermaidRender */.i)(previewPanel, vditor.options.cdn, vditor.options.theme);
+    else if (diagram === "mermaid") {
+        (0,mermaidRender/* mermaidRender */.e)(previewPanel, vditor.options.cdn, vditor.options.theme);
     }
-    else if (language === "smiles") {
-        (0,SMILESRender/* SMILESRender */.J)(previewPanel, vditor.options.cdn, vditor.options.theme);
+    else if (diagram === "smiles") {
+        (0,SMILESRender/* SMILESRender */.Y)(previewPanel, vditor.options.cdn, vditor.options.theme);
     }
-    else if (language === "markmap") {
+    else if (diagram === "markmap") {
         (0,markmapRender/* markmapRender */.K)(previewPanel, vditor.options.cdn);
     }
-    else if (language === "flowchart") {
-        (0,flowchartRender/* flowchartRender */.P)(previewPanel, vditor.options.cdn);
+    else if (diagram === "flowchart") {
+        (0,flowchartRender/* flowchartRender */.D)(previewPanel, vditor.options.cdn);
     }
-    else if (language === "echarts") {
-        (0,chartRender/* chartRender */.p)(previewPanel, vditor.options.cdn, vditor.options.theme);
+    else if (diagram === "echarts") {
+        (0,chartRender/* chartRender */.v)(previewPanel, vditor.options.cdn, vditor.options.theme);
     }
-    else if (language === "mindmap") {
-        (0,mindmapRender/* mindmapRender */.P)(previewPanel, vditor.options.cdn, vditor.options.theme);
+    else if (diagram === "mindmap") {
+        (0,mindmapRender/* mindmapRender */.l)(previewPanel, vditor.options.cdn, vditor.options.theme);
     }
-    else if (language === "plantuml") {
-        (0,plantumlRender/* plantumlRender */.B)(previewPanel, vditor.options.cdn);
+    else if (diagram === "plantuml") {
+        (0,plantumlRender/* plantumlRender */.M)(previewPanel, vditor.options.cdn, vditor.options.plantuml);
     }
-    else if (language === "graphviz") {
-        (0,graphvizRender/* graphvizRender */.v)(previewPanel, vditor.options.cdn);
+    else if (diagram === "graphviz") {
+        (0,graphvizRender/* graphvizRender */.m)(previewPanel, vditor.options.cdn);
     }
-    else if (language === "wavedrom") {
-        (0,wavedromRender/* wavedromRender */.F)(previewPanel, vditor.options.cdn);
+    else if (diagram === "wavedrom") {
+        (0,wavedromRender/* wavedromRender */.I)(previewPanel, vditor.options.cdn);
     }
     else if (language === "math") {
-        (0,mathRender/* mathRender */.H)(previewPanel, { cdn: vditor.options.cdn, math: vditor.options.preview.math });
+        (0,mathRender/* mathRender */.T)(previewPanel, { cdn: vditor.options.cdn, math: vditor.options.preview.math });
     }
     else {
         var cRender = vditor.options.customRenders.find(function (item) {
@@ -5555,16 +5881,21 @@ var processCodeRender = function (previewPanel, vditor) {
             }
         });
         if (!cRender) {
-            (0,highlightRender/* highlightRender */.s)(Object.assign({}, vditor.options.preview.hljs), previewPanel, vditor.options.cdn);
-            (0,codeRender/* codeRender */.O)(previewPanel, vditor.options.preview.hljs);
+            previewPanel.classList.add("vditor-code__preview");
+            highlightEditableCode(previewPanel, vditor);
+            (0,highlightRender/* highlightRender */.$)(Object.assign({}, vditor.options.preview.hljs), previewPanel, vditor.options.cdn);
+            (0,codeRender/* codeRender */.o)(previewPanel, vditor.options.preview.hljs);
         }
     }
     previewPanel.setAttribute("data-render", "1");
 };
 
 // EXTERNAL MODULE: ./src/ts/util/selection.ts
-var selection = __webpack_require__(810);
-;// CONCATENATED MODULE: ./src/ts/util/toc.ts
+var selection = __webpack_require__(382);
+// EXTERNAL MODULE: ./src/ts/markdown/outlineRender.ts
+var outlineRender = __webpack_require__(483);
+;// ./src/ts/util/toc.ts
+
 
 
 
@@ -5574,23 +5905,36 @@ var renderToc = function (vditor) {
         return;
     }
     var editorElement = vditor[vditor.currentMode].element;
+    var tocElements = editorElement.querySelectorAll('[data-type="toc-block"]');
+    if (vditor.outline.element.style.display !== "block" &&
+        vditor.preview.element.style.display !== "block" && tocElements.length === 0) {
+        // 隐藏大纲无需生成目录，但标题 ID 仍需随块位置更新。
+        (0,outlineRender/* getOutlineHeadings */._)(editorElement, true);
+        return;
+    }
     var tocHTML = vditor.outline.render(vditor);
     if (tocHTML === "") {
         tocHTML = "[ToC]";
     }
-    editorElement.querySelectorAll('[data-type="toc-block"]').forEach(function (item) {
+    tocElements.forEach(function (item) {
         item.innerHTML = tocHTML;
-        (0,mathRender/* mathRender */.H)(item, {
+        (0,mathRender/* mathRender */.T)(item, {
             cdn: vditor.options.cdn,
             math: vditor.options.preview.math,
         });
     });
 };
 var clickToc = function (event, vditor) {
-    var spanElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(event.target, "SPAN");
-    if (spanElement && (0,hasClosest/* hasClosestByClassName */.fb)(spanElement, "vditor-toc")) {
+    var spanElement = event.target.closest("[data-target-id]");
+    if (spanElement && (0,hasClosest/* hasClosestByClassName */.KJ)(spanElement, "vditor-toc")) {
         var headingElement = vditor[vditor.currentMode].element.querySelector("#" + spanElement.getAttribute("data-target-id"));
         if (headingElement) {
+            var editorElement = vditor[vditor.currentMode].element;
+            var range = editorElement.ownerDocument.createRange();
+            range.selectNodeContents(headingElement);
+            range.collapse(true);
+            editorElement.focus({ preventScroll: true });
+            (0,selection/* setSelectionFocus */.jl)(range);
             if (vditor.options.height === "auto") {
                 var windowScrollY = headingElement.offsetTop + vditor.element.offsetTop;
                 if (!vditor.options.toolbarConfig.pin) {
@@ -5613,7 +5957,7 @@ var keydownToc = function (blockElement, vditor, event, range) {
     if (blockElement.previousElementSibling &&
         blockElement.previousElementSibling.classList.contains("vditor-toc")) {
         if (event.key === "Backspace" &&
-            (0,selection/* getSelectPosition */.im)(blockElement, vditor[vditor.currentMode].element, range).start === 0) {
+            (0,selection/* getSelectPosition */.ED)(blockElement, vditor[vditor.currentMode].element, range).start === 0) {
             blockElement.previousElementSibling.remove();
             execAfterRender(vditor);
             return true;
@@ -5626,7 +5970,7 @@ var keydownToc = function (blockElement, vditor, event, range) {
     if (blockElement.nextElementSibling &&
         blockElement.nextElementSibling.classList.contains("vditor-toc")) {
         if (event.key === "Delete" &&
-            (0,selection/* getSelectPosition */.im)(blockElement, vditor[vditor.currentMode].element, range).start
+            (0,selection/* getSelectPosition */.ED)(blockElement, vditor[vditor.currentMode].element, range).start
                 >= blockElement.textContent.trimRight().length) {
             blockElement.nextElementSibling.remove();
             execAfterRender(vditor);
@@ -5638,7 +5982,7 @@ var keydownToc = function (blockElement, vditor, event, range) {
     }
     // toc 删除
     if (event.key === "Backspace" || event.key === "Delete") {
-        var tocElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-toc");
+        var tocElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-toc");
         if (tocElement) {
             tocElement.remove();
             execAfterRender(vditor);
@@ -5647,7 +5991,7 @@ var keydownToc = function (blockElement, vditor, event, range) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/ir/input.ts
+;// ./src/ts/ir/input.ts
 
 
 
@@ -5660,7 +6004,7 @@ var keydownToc = function (blockElement, vditor, event, range) {
 
 var input = function (vditor, range, ignoreSpace, event) {
     if (ignoreSpace === void 0) { ignoreSpace = false; }
-    var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+    var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
     // 前后可以输入空格
     if (blockElement && !ignoreSpace && blockElement.getAttribute("data-type") !== "code-block") {
         if ((isHrMD(blockElement.innerHTML) && blockElement.previousElementSibling) ||
@@ -5668,7 +6012,7 @@ var input = function (vditor, range, ignoreSpace, event) {
             return;
         }
         // 前后空格处理
-        var startOffset = (0,selection/* getSelectPosition */.im)(blockElement, vditor.ir.element, range).start;
+        var startOffset = (0,selection/* getSelectPosition */.ED)(blockElement, vditor.ir.element, range).start;
         // 开始可以输入空格
         var startSpace = true;
         for (var i = startOffset - 1; 
@@ -5703,7 +6047,7 @@ var input = function (vditor, range, ignoreSpace, event) {
             endSpace = false;
         }
         if (endSpace) {
-            var markerElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-ir__marker");
+            var markerElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-ir__marker");
             if (markerElement) {
                 // inline marker space https://github.com/Vanessa219/vditor/issues/239
             }
@@ -5729,7 +6073,7 @@ var input = function (vditor, range, ignoreSpace, event) {
     }
     // document.exeComment insertHTML 会插入 wbr
     if (!blockElement.querySelector("wbr")) {
-        var previewRenderElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-ir__preview");
+        var previewRenderElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-ir__preview");
         if (previewRenderElement) {
             previewRenderElement.previousElementSibling.insertAdjacentHTML("beforeend", "<wbr>");
         }
@@ -5746,12 +6090,12 @@ var input = function (vditor, range, ignoreSpace, event) {
         blockElement = vditor.ir.element;
     }
     var isIRElement = blockElement.isEqualNode(vditor.ir.element);
-    var footnoteElement = (0,hasClosest/* hasClosestByAttribute */.a1)(blockElement, "data-type", "footnotes-block");
+    var footnoteElement = (0,hasClosest/* hasClosestByAttribute */.Th)(blockElement, "data-type", "footnotes-block");
     var html = "";
     if (!isIRElement) {
-        var blockquoteElement = (0,hasClosestByHeadings/* hasClosestByTag */.S)(range.startContainer, "BLOCKQUOTE");
+        var blockquoteElement = (0,hasClosestByHeadings/* hasClosestByTag */.f)(range.startContainer, "BLOCKQUOTE");
         // 列表需要到最顶层
-        var topListElement = (0,hasClosest/* getTopList */.O9)(range.startContainer);
+        var topListElement = (0,hasClosest/* getTopList */.KR)(range.startContainer);
         if (topListElement) {
             blockElement = topListElement;
         }
@@ -5780,7 +6124,7 @@ var input = function (vditor, range, ignoreSpace, event) {
             html = html.replace("<div><wbr><br></div>", "<li><p><wbr><br></p></li>");
         }
         else if (blockElement.previousElementSibling &&
-            blockElement.previousElementSibling.textContent.replace(constants/* Constants.ZWSP */.g.ZWSP, "") !== "" &&
+            blockElement.previousElementSibling.textContent.replace(constants/* Constants */.Y.ZWSP, "") !== "" &&
             event && event.inputType === "insertParagraph") {
             // 换行时需要处理上一段落
             html = blockElement.previousElementSibling.outerHTML + html;
@@ -5816,7 +6160,7 @@ var input = function (vditor, range, ignoreSpace, event) {
         blockElement.outerHTML = html;
         // 更新正文中的 tip
         if (footnoteElement) {
-            var footnoteItemElement = (0,hasClosest/* hasClosestByAttribute */.a1)(vditor.ir.element.querySelector("wbr"), "data-type", "footnotes-def");
+            var footnoteItemElement = (0,hasClosest/* hasClosestByAttribute */.Th)(vditor.ir.element.querySelector("wbr"), "data-type", "footnotes-def");
             if (footnoteItemElement) {
                 var footnoteItemText = footnoteItemElement.textContent;
                 var marker = footnoteItemText.substring(1, footnoteItemText.indexOf("]:"));
@@ -5857,7 +6201,7 @@ var input = function (vditor, range, ignoreSpace, event) {
     if (allFootnoteElement.length > 0) {
         vditor.ir.element.insertAdjacentElement("beforeend", allFootnoteElement[0]);
     }
-    (0,selection/* setRangeByWbr */.ib)(vditor.ir.element, range);
+    (0,selection/* setRangeByWbr */.ir)(vditor.ir.element, range);
     vditor.ir.element.querySelectorAll(".vditor-ir__preview[data-render='2']").forEach(function (item) {
         processCodeRender(item, vditor);
     });
@@ -5869,7 +6213,7 @@ var input = function (vditor, range, ignoreSpace, event) {
     });
 };
 
-;// CONCATENATED MODULE: ./src/ts/sv/process.ts
+;// ./src/ts/sv/process.ts
 
 
 var replaceSelection = function (vditor, text, selectionMode) {
@@ -5887,6 +6231,10 @@ var processAfterRender = function (vditor, options) {
         enableHint: false,
         enableInput: true,
     }; }
+    vditor.sv.pendingUndoStack = options.enableAddUndoStack && vditor.options.undoDelay !== 0;
+    if (options.enableAddUndoStack && vditor.options.undoDelay === 0) {
+        vditor.undo.addToUndoStack(vditor);
+    }
     vditor.preview.render(vditor);
     var text = getMarkdown(vditor);
     if (typeof vditor.options.input === "function" && options.enableInput) {
@@ -5895,7 +6243,7 @@ var processAfterRender = function (vditor, options) {
     if (vditor.options.counter.enable) {
         vditor.counter.render(vditor, text);
     }
-    if (vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.pK)()) {
+    if (vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.D)()) {
         localStorage.setItem(vditor.options.cache.id, text);
         if (vditor.options.cache.after) {
             vditor.options.cache.after(text);
@@ -5906,7 +6254,9 @@ var processAfterRender = function (vditor, options) {
     }
     clearTimeout(vditor.sv.processTimeoutId);
     vditor.sv.processTimeoutId = window.setTimeout(function () {
-        if (options.enableAddUndoStack && !vditor.sv.composingLock) {
+        vditor.sv.processTimeoutId = 0;
+        vditor.sv.pendingUndoStack = false;
+        if (options.enableAddUndoStack && vditor.options.undoDelay !== 0 && !vditor.sv.composingLock) {
             vditor.undo.addToUndoStack(vditor);
         }
     }, vditor.options.undoDelay);
@@ -5964,7 +6314,7 @@ var processToolbar = function (vditor, actionBtn, prefix, suffix) {
     processAfterRender(vditor);
 };
 
-;// CONCATENATED MODULE: ./src/ts/upload/getElement.ts
+;// ./src/ts/upload/getElement.ts
 var getElement = function (vditor) {
     switch (vditor.currentMode) {
         case "ir":
@@ -5976,7 +6326,7 @@ var getElement = function (vditor) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/upload/setHeaders.ts
+;// ./src/ts/upload/setHeaders.ts
 var setHeaders = function (vditor, xhr) {
     if (vditor.options.upload.setHeaders) {
         vditor.options.upload.headers = vditor.options.upload.setHeaders();
@@ -5988,7 +6338,7 @@ var setHeaders = function (vditor, xhr) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/upload/index.ts
+;// ./src/ts/upload/index.ts
 var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -6129,7 +6479,7 @@ var genUploadedLabel = function (responseText, vditor) {
         var type = key.substr(lastIndex);
         var filename = vditor.options.upload.filename(key.substr(0, lastIndex)) + type;
         type = type.toLowerCase();
-        if (type.indexOf(".wav") === 0 || type.indexOf(".mp3") === 0 || type.indexOf(".ogg") === 0) {
+        if (type.indexOf(".wav") === 0 || type.indexOf(".mp3") === 0 || type.indexOf(".ogg") === 0 || type === ".aac") {
             if (vditor.currentMode === "wysiwyg") {
                 succFileText += "<div class=\"vditor-wysiwyg__block\" data-type=\"html-block\"\n data-block=\"0\"><pre><code>&lt;audio controls=\"controls\" src=\"".concat(path, "\"&gt;&lt;/audio&gt;</code></pre><pre class=\"vditor-wysiwyg__preview\" data-render=\"1\"><audio controls=\"controls\" src=\"").concat(path, "\"></audio></pre></div>\n");
             }
@@ -6169,7 +6519,7 @@ var genUploadedLabel = function (responseText, vditor) {
             vditor.sv.element.setSelectionRange(vditor.upload.selectionStart, vditor.upload.selectionEnd);
         }
         else {
-            (0,selection/* setSelectionFocus */.Hc)(vditor.upload.range);
+            (0,selection/* setSelectionFocus */.jl)(vditor.upload.range);
         }
         return;
     }
@@ -6181,7 +6531,7 @@ var genUploadedLabel = function (responseText, vditor) {
         vditor.upload.selectionEnd = vditor.sv.element.selectionEnd;
     }
     else {
-        (0,selection/* setSelectionFocus */.Hc)(vditor.upload.range);
+        (0,selection/* setSelectionFocus */.jl)(vditor.upload.range);
         document.execCommand("insertHTML", false, succFileText);
         vditor.upload.range = getSelection().getRangeAt(0).cloneRange();
     }
@@ -6239,7 +6589,7 @@ var uploadFiles = function (vditor, files, element) { return __awaiter(void 0, v
                     vditor.upload.selectionEnd = vditor.sv.element.selectionEnd;
                 }
                 else {
-                    vditor.upload.range = (0,selection/* getEditorRange */.zh)(vditor);
+                    vditor.upload.range = (0,selection/* getEditorRange */.RN)(vditor);
                 }
                 validateResult = validateFile(vditor, fileList);
                 if (validateResult.length === 0) {
@@ -6326,7 +6676,116 @@ var uploadFiles = function (vditor, files, element) { return __awaiter(void 0, v
 }); };
 
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/afterRenderEvent.ts
+;// ./src/ts/upload/linkToImg.ts
+var __assign = (undefined && undefined.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+
+var getDisplayURLs = function (vditor, urls) {
+    if (!vditor.options.preview.markdown.linkBase && !vditor.options.preview.markdown.linkPrefix) {
+        return urls;
+    }
+    var lute = Lute.New();
+    var image = document.createElement("img");
+    var markdown = urls.map(function (url) {
+        image.setAttribute("src", url);
+        return lute.HTML2Md(image.outerHTML);
+    });
+    lute.SetLinkBase(vditor.options.preview.markdown.linkBase);
+    lute.SetLinkPrefix(vditor.options.preview.markdown.linkPrefix);
+    var content = document.createElement("div");
+    return markdown.map(function (value, index) {
+        var _a;
+        content.innerHTML = lute.Md2HTML(value);
+        return ((_a = content.querySelector("img")) === null || _a === void 0 ? void 0 : _a.getAttribute("src")) || urls[index];
+    });
+};
+var replaceImageURL = function (vditor, original, url, afterRender) {
+    if (!original || !url) {
+        return;
+    }
+    if (vditor.currentMode === "sv") {
+        var element = vditor.sv.element;
+        var start = element.selectionStart;
+        var end = element.selectionEnd;
+        element.value = element.value.split(original).join(url);
+        element.setSelectionRange(start, end);
+    }
+    else {
+        var _a = getDisplayURLs(vditor, [original, url]), originalDisplay_1 = _a[0], display_1 = _a[1];
+        vditor[vditor.currentMode].element.querySelectorAll("img").forEach(function (img) {
+            var _a;
+            if (img.getAttribute("src") !== original && img.getAttribute("src") !== originalDisplay_1) {
+                return;
+            }
+            img.setAttribute("src", display_1);
+            if (vditor.currentMode === "ir") {
+                var marker = (_a = img.closest('[data-type="img"]')) === null || _a === void 0 ? void 0 : _a.querySelector(".vditor-ir__marker--link");
+                if (marker) {
+                    marker.textContent = url;
+                }
+            }
+        });
+    }
+    afterRender();
+};
+var uploadLinkToImg = function (vditor, src, afterRender) {
+    var upload = vditor.options.upload;
+    if (upload.linkToImgHandler) {
+        Promise.resolve().then(function () { return upload.linkToImgHandler(src); }).then(function (url) {
+            replaceImageURL(vditor, src, url, afterRender);
+        }).catch(function (error) { return vditor.tip.show(error instanceof Error ? error.message : String(error)); });
+        return;
+    }
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", upload.linkToImgUrl);
+    if (upload.token) {
+        xhr.setRequestHeader("X-Upload-Token", upload.token);
+    }
+    if (upload.withCredentials) {
+        xhr.withCredentials = true;
+    }
+    setHeaders(vditor, xhr);
+    xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    xhr.onreadystatechange = function () {
+        var _a;
+        if (xhr.readyState !== XMLHttpRequest.DONE) {
+            return;
+        }
+        if (xhr.status === 200) {
+            var responseText = xhr.responseText;
+            if (upload.linkToImgFormat) {
+                responseText = upload.linkToImgFormat(responseText);
+            }
+            var response = JSON.parse(responseText);
+            if (response.code !== 0) {
+                vditor.tip.show(response.msg);
+                return;
+            }
+            replaceImageURL(vditor, response.data.originalURL, response.data.url, afterRender);
+        }
+        else {
+            vditor.tip.show(xhr.responseText);
+        }
+        (_a = upload.linkToImgCallback) === null || _a === void 0 ? void 0 : _a.call(upload, xhr.responseText);
+    };
+    var extraData = Object.fromEntries(Object.entries(upload.extraData || {})
+        .filter(function (_a) {
+        var value = _a[1];
+        return typeof value === "string";
+    }));
+    xhr.send(JSON.stringify(__assign(__assign({}, extraData), { url: src })));
+};
+
+;// ./src/ts/wysiwyg/afterRenderEvent.ts
 
 
 
@@ -6336,12 +6795,18 @@ var afterRenderEvent = function (vditor, options) {
         enableHint: false,
         enableInput: true,
     }; }
-    (0,imageCaptionRender/* renderImageCaptions */.W)(vditor.wysiwyg.element, "wysiwyg", vditor.options.preview.markdown.imageCaption);
+    vditor.wysiwyg.pendingUndoStack = options.enableAddUndoStack && vditor.options.undoDelay !== 0;
+    (0,imageCaptionRender/* renderImageCaptions */.F)(vditor.wysiwyg.element, "wysiwyg", vditor.options.preview.markdown.imageCaption);
+    if (options.enableAddUndoStack && vditor.options.undoDelay === 0) {
+        vditor.undo.addToUndoStack(vditor);
+    }
     if (options.enableHint) {
         vditor.hint.render(vditor);
     }
     clearTimeout(vditor.wysiwyg.afterRenderTimeoutId);
     vditor.wysiwyg.afterRenderTimeoutId = window.setTimeout(function () {
+        vditor.wysiwyg.afterRenderTimeoutId = 0;
+        vditor.wysiwyg.pendingUndoStack = false;
         if (vditor.wysiwyg.composingLock) {
             return;
         }
@@ -6352,7 +6817,7 @@ var afterRenderEvent = function (vditor, options) {
         if (vditor.options.counter.enable) {
             vditor.counter.render(vditor, text);
         }
-        if (vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.pK)()) {
+        if (vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.D)()) {
             localStorage.setItem(vditor.options.cache.id, text);
             if (vditor.options.cache.after) {
                 vditor.options.cache.after(text);
@@ -6361,20 +6826,20 @@ var afterRenderEvent = function (vditor, options) {
         if (vditor.devtools) {
             vditor.devtools.renderEchart(vditor);
         }
-        if (options.enableAddUndoStack) {
+        if (options.enableAddUndoStack && vditor.options.undoDelay !== 0) {
             vditor.undo.addToUndoStack(vditor);
         }
     }, vditor.options.undoDelay);
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/inlineTag.ts
+;// ./src/ts/wysiwyg/inlineTag.ts
 
 
 var previoueIsEmptyA = function (node) {
     var previousNode = node.previousSibling;
     while (previousNode) {
         if (previousNode.nodeType !== 3 && previousNode.tagName === "A" && !previousNode.previousSibling
-            && previousNode.innerHTML.replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "" && previousNode.nextSibling) {
+            && previousNode.innerHTML.replace(constants/* Constants */.Y.ZWSP, "") === "" && previousNode.nextSibling) {
             return previousNode;
         }
         previousNode = previousNode.previousSibling;
@@ -6436,10 +6901,10 @@ var splitElement = function (range) {
     var offset = range.startOffset;
     var beforeHTML = "";
     var afterHTML = "";
-    if (text.substr(0, offset) !== "" && text.substr(0, offset) !== constants/* Constants.ZWSP */.g.ZWSP || previousHTML) {
+    if (text.substr(0, offset) !== "" && text.substr(0, offset) !== constants/* Constants */.Y.ZWSP || previousHTML) {
         beforeHTML = "".concat(previousHTML).concat(text.substr(0, offset));
     }
-    if (text.substr(offset) !== "" && text.substr(offset) !== constants/* Constants.ZWSP */.g.ZWSP || nextHTML) {
+    if (text.substr(offset) !== "" && text.substr(offset) !== constants/* Constants */.Y.ZWSP || nextHTML) {
         afterHTML = "".concat(text.substr(offset)).concat(nextHTML);
     }
     return {
@@ -6460,7 +6925,7 @@ var modifyPre = function (vditor, range) {
             node.remove();
             range.setStart(pElement.firstChild, Math.min(pElement.firstChild.textContent.length, cloneRangeOffset));
             range.collapse(true);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             return true;
         }
         else if (!node.getAttribute("data-block")) {
@@ -6483,7 +6948,7 @@ var modifyPre = function (vditor, range) {
                         node.outerHTML = "<p data-block=\"0\">".concat(node.outerHTML, "</p>");
                     }
                 }
-                (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+                (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
                 range = getSelection().getRangeAt(0);
             }
             return true;
@@ -6491,7 +6956,7 @@ var modifyPre = function (vditor, range) {
     });
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/input.ts
+;// ./src/ts/wysiwyg/input.ts
 
 
 
@@ -6502,7 +6967,7 @@ var modifyPre = function (vditor, range) {
 
 var input_input = function (vditor, range, event) {
     var _a;
-    var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+    var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
     if (!blockElement) {
         // 使用顶级块元素，应使用 innerHTML
         blockElement = vditor.wysiwyg.element;
@@ -6553,16 +7018,16 @@ var input_input = function (vditor, range, event) {
             blockElement = vditor.wysiwyg.element;
         }
         var isWYSIWYGElement = blockElement.isEqualNode(vditor.wysiwyg.element);
-        var footnoteElement = (0,hasClosest/* hasClosestByAttribute */.a1)(blockElement, "data-type", "footnotes-block");
-        var calloutElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", "callout");
+        var footnoteElement = (0,hasClosest/* hasClosestByAttribute */.Th)(blockElement, "data-type", "footnotes-block");
+        var calloutElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "callout");
         if (!isWYSIWYGElement) {
             // 列表需要到最顶层
-            var topListElement = (0,hasClosest/* getTopList */.O9)(range.startContainer);
+            var topListElement = (0,hasClosest/* getTopList */.KR)(range.startContainer);
             if (topListElement && !footnoteElement) {
-                var blockquoteElement = (0,hasClosestByHeadings/* hasClosestByTag */.S)(range.startContainer, "BLOCKQUOTE");
+                var blockquoteElement = (0,hasClosestByHeadings/* hasClosestByTag */.f)(range.startContainer, "BLOCKQUOTE");
                 if (blockquoteElement) {
                     // li 中有 blockquote 就只渲染 blockquote
-                    blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer) || blockElement;
+                    blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer) || blockElement;
                 }
                 else {
                     blockElement = topListElement;
@@ -6628,7 +7093,7 @@ var input_input = function (vditor, range, event) {
             blockElement.outerHTML = html_1;
             if (footnoteElement) {
                 // 更新正文中的 tip
-                var footnoteItemElement = (0,hasClosest/* hasTopClosestByTag */.E2)(vditor.wysiwyg.element.querySelector("wbr"), "LI");
+                var footnoteItemElement = (0,hasClosest/* hasTopClosestByTag */.Ab)(vditor.wysiwyg.element.querySelector("wbr"), "LI");
                 if (footnoteItemElement) {
                     var footnoteRefElement = vditor.wysiwyg.element.querySelector("sup[data-type=\"footnotes-ref\"][data-footnotes-label=\"".concat(footnoteItemElement.getAttribute("data-marker"), "\"]"));
                     if (footnoteRefElement) {
@@ -6667,7 +7132,7 @@ var input_input = function (vditor, range, event) {
             vditor.wysiwyg.element.insertAdjacentElement("beforeend", allFootnoteElement[0]);
         }
         // 设置光标
-        (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+        (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
         vditor.wysiwyg.element.querySelectorAll(".vditor-wysiwyg__preview[data-render='2']")
             .forEach(function (item) {
             processCodeRender(item, vditor);
@@ -6686,7 +7151,7 @@ var input_input = function (vditor, range, event) {
     });
 };
 
-;// CONCATENATED MODULE: ./src/ts/util/hotKey.ts
+;// ./src/ts/util/hotKey.ts
 
 // 是否匹配 ⇧⌘[] / ⌘[] / ⌥[] / ⌥⌘[] / ⇧Tab / []
 var matchHotKey = function (hotKey, event) {
@@ -6695,14 +7160,14 @@ var matchHotKey = function (hotKey, event) {
     }
     // []
     if (hotKey.indexOf("⇧") === -1 && hotKey.indexOf("⌘") === -1 && hotKey.indexOf("⌥") === -1) {
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && !event.shiftKey && event.code === hotKey) {
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && !event.shiftKey && event.code === hotKey) {
             return true;
         }
         return false;
     }
     // 是否匹配 ⇧Tab
     if (hotKey === "⇧Tab") {
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && event.shiftKey && event.code === "Tab") {
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && event.shiftKey && event.code === "Tab") {
             return true;
         }
         return false;
@@ -6711,7 +7176,7 @@ var matchHotKey = function (hotKey, event) {
     if (hotKey.startsWith("⌥")) {
         // 是否匹配 ⌥[] / ⌥⌘[]
         var keyCode = hotKeys.length === 3 ? hotKeys[2] : hotKeys[1];
-        if ((hotKeys.length === 3 ? (0,compatibility/* isCtrl */.yl)(event) : !(0,compatibility/* isCtrl */.yl)(event)) && event.altKey && !event.shiftKey &&
+        if ((hotKeys.length === 3 ? (0,compatibility/* isCtrl */._0)(event) : !(0,compatibility/* isCtrl */._0)(event)) && event.altKey && !event.shiftKey &&
             event.code === (/^[0-9]$/.test(keyCode) ? "Digit" : "Key") + keyCode) {
             return true;
         }
@@ -6723,7 +7188,7 @@ var matchHotKey = function (hotKey, event) {
     }
     var hasShift = hotKeys.length > 2 && (hotKeys[0] === "⇧");
     var key = (hasShift ? hotKeys[2] : hotKeys[1]);
-    if (hasShift && ((0,compatibility/* isFirefox */.vU)() || !/Mac/.test(navigator.platform))) {
+    if (hasShift && ((0,compatibility/* isFirefox */.gm)() || !/Mac/.test(navigator.platform))) {
         if (key === "-") {
             key = "_";
         }
@@ -6731,14 +7196,53 @@ var matchHotKey = function (hotKey, event) {
             key = "+";
         }
     }
-    if ((0,compatibility/* isCtrl */.yl)(event) && event.key.toLowerCase() === key.toLowerCase() && !event.altKey
+    if ((0,compatibility/* isCtrl */._0)(event) && event.key.toLowerCase() === key.toLowerCase() && !event.altKey
         && ((!hasShift && !event.shiftKey) || (hasShift && event.shiftKey))) {
         return true;
     }
     return false;
 };
 
-;// CONCATENATED MODULE: ./src/ts/ir/expandMarker.ts
+;// ./src/ts/util/expandHTMLTags.ts
+var voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+    "param", "source", "track", "wbr"]);
+var expandHTMLTags = function (root, range, className) {
+    var stacks = new Map();
+    root.querySelectorAll('[data-type="html-inline"]').forEach(function (element) {
+        var _a;
+        var tag = element.textContent.replace(/[\u200b\ufeff]/g, "").trim();
+        var match = /^<(\/?)([a-z][\w:-]*)(?:\s[^]*)?>$/i.exec(tag);
+        if (!match || /\/\s*>$/.test(tag)) {
+            return;
+        }
+        var name = match[2].toLowerCase();
+        if (voidTags.has(name)) {
+            return;
+        }
+        var block = element.closest('[data-block="0"]') || root;
+        var stack = stacks.get(block) || [];
+        stacks.set(block, stack);
+        if (!match[1]) {
+            stack.push({ name: name, element: element });
+            return;
+        }
+        if (((_a = stack[stack.length - 1]) === null || _a === void 0 ? void 0 : _a.name) !== name) {
+            return;
+        }
+        var opening = stack.pop().element;
+        var contents = document.createRange();
+        contents.setStartBefore(opening);
+        contents.setEndAfter(element);
+        if (contents.isPointInRange(range.startContainer, range.startOffset) &&
+            contents.isPointInRange(range.endContainer, range.endOffset)) {
+            opening.classList.add(className);
+            element.classList.add(className);
+        }
+    });
+};
+
+;// ./src/ts/ir/expandMarker.ts
+
 
 
 var nextIsNode = function (range) {
@@ -6752,7 +7256,7 @@ var nextIsNode = function (range) {
     }
     if (!nextNode) {
         // *em*|**string**
-        var markerElement = (0,hasClosest/* hasClosestByClassName */.fb)(startContainer, "vditor-ir__marker");
+        var markerElement = (0,hasClosest/* hasClosestByClassName */.KJ)(startContainer, "vditor-ir__marker");
         if (markerElement && !markerElement.nextSibling) {
             var parentNextNode = startContainer.parentElement.parentElement.nextSibling;
             if (parentNextNode && parentNextNode.nodeType !== 3 &&
@@ -6783,8 +7287,8 @@ var expandMarker = function (range, vditor) {
     vditor.ir.element.querySelectorAll(".vditor-ir__node--expand").forEach(function (item) {
         item.classList.remove("vditor-ir__node--expand");
     });
-    var nodeElement = (0,hasClosest/* hasTopClosestByClassName */.JQ)(range.startContainer, "vditor-ir__node");
-    var nodeElementEnd = !range.collapsed && (0,hasClosest/* hasTopClosestByClassName */.JQ)(range.endContainer, "vditor-ir__node");
+    var nodeElement = (0,hasClosest/* hasTopClosestByClassName */.XW)(range.startContainer, "vditor-ir__node");
+    var nodeElementEnd = !range.collapsed && (0,hasClosest/* hasTopClosestByClassName */.XW)(range.endContainer, "vditor-ir__node");
     // 选中文本为同一个 nodeElement 内时，需要展开
     if (!range.collapsed && (!nodeElement || nodeElement !== nodeElementEnd)) {
         return;
@@ -6793,8 +7297,9 @@ var expandMarker = function (range, vditor) {
         nodeElement.classList.add("vditor-ir__node--expand");
         nodeElement.classList.remove("vditor-ir__node--hidden");
         // https://github.com/Vanessa219/vditor/issues/615 safari中光标位置跳动
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
     }
+    expandHTMLTags(vditor.ir.element, range, "vditor-ir__node--expand");
     var nextNode = nextIsNode(range);
     if (nextNode) {
         nextNode.classList.add("vditor-ir__node--expand");
@@ -6809,7 +7314,7 @@ var expandMarker = function (range, vditor) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/ir/processKeydown.ts
+;// ./src/ts/ir/processKeydown.ts
 
 
 
@@ -6831,8 +7336,11 @@ var processKeydown = function (vditor, event) {
         event.key !== "Shift" && event.key !== "CapsLock" && event.key !== "Escape" && !/^F\d{1,2}$/.test(event.key)) {
         vditor.undo.recordFirstPosition(vditor, event);
     }
-    var range = (0,selection/* getEditorRange */.zh)(vditor);
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
     var startContainer = range.startContainer;
+    if (deleteEmptyHeading(event, vditor, range)) {
+        return true;
+    }
     if (!fixGSKeyBackspace(event, vditor, startContainer)) {
         return false;
     }
@@ -6840,12 +7348,12 @@ var processKeydown = function (vditor, event) {
     fixHR(range);
     // 仅处理以下快捷键操作
     if (event.key !== "Enter" && event.key !== "Tab" && event.key !== "Backspace" && event.key.indexOf("Arrow") === -1
-        && !(0,compatibility/* isCtrl */.yl)(event) && event.key !== "Escape" && event.key !== "Delete") {
+        && !(0,compatibility/* isCtrl */._0)(event) && event.key !== "Escape" && event.key !== "Delete") {
         return false;
     }
     // 斜体、粗体、内联代码块中换行
-    var newlineElement = (0,hasClosest/* hasClosestByAttribute */.a1)(startContainer, "data-newline", "1");
-    if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && !event.shiftKey && event.key === "Enter" && newlineElement
+    var newlineElement = (0,hasClosest/* hasClosestByAttribute */.Th)(startContainer, "data-newline", "1");
+    if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && !event.shiftKey && event.key === "Enter" && newlineElement
         && range.startOffset < newlineElement.textContent.length) {
         var beforeMarkerElement = newlineElement.previousElementSibling;
         if (beforeMarkerElement) {
@@ -6858,7 +7366,7 @@ var processKeydown = function (vditor, event) {
             range.collapse(true);
         }
     }
-    var pElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "P");
+    var pElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "P");
     // md 处理
     if (fixMarkdown(event, vditor, pElement, range)) {
         return true;
@@ -6872,7 +7380,7 @@ var processKeydown = function (vditor, event) {
         return true;
     }
     // 代码块
-    var preRenderElement = (0,hasClosest/* hasClosestByClassName */.fb)(startContainer, "vditor-ir__marker--pre");
+    var preRenderElement = (0,hasClosest/* hasClosestByClassName */.KJ)(startContainer, "vditor-ir__marker--pre");
     if (preRenderElement && preRenderElement.tagName === "PRE") {
         var codeRenderElement = preRenderElement.firstChild;
         if (fixCodeBlock(vditor, event, preRenderElement, range)) {
@@ -6890,7 +7398,7 @@ var processKeydown = function (vditor, event) {
         }
     }
     // 代码块语言
-    var preBeforeElement = (0,hasClosest/* hasClosestByAttribute */.a1)(startContainer, "data-type", "code-block-info");
+    var preBeforeElement = (0,hasClosest/* hasClosestByAttribute */.Th)(startContainer, "data-type", "code-block-info");
     if (preBeforeElement) {
         if (event.key === "Enter" || event.key === "Tab") {
             range.selectNodeContents(preBeforeElement.nextElementSibling.firstChild);
@@ -6900,7 +7408,7 @@ var processKeydown = function (vditor, event) {
             return true;
         }
         if (event.key === "Backspace") {
-            var start = (0,selection/* getSelectPosition */.im)(preBeforeElement, vditor.ir.element).start;
+            var start = (0,selection/* getSelectPosition */.ED)(preBeforeElement, vditor.ir.element).start;
             if (start === 1) { // 删除零宽空格
                 range.setStart(startContainer, 0);
             }
@@ -6915,8 +7423,8 @@ var processKeydown = function (vditor, event) {
         }
     }
     // table
-    var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-        (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+    var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+        (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
     if (event.key.indexOf("Arrow") > -1 && cellElement) {
         var tableElement = isFirstCell(cellElement);
         if (tableElement && insertBeforeBlock(vditor, event, range, cellElement, tableElement)) {
@@ -6938,7 +7446,7 @@ var processKeydown = function (vditor, event) {
     if (fixTab(vditor, range, event)) {
         return true;
     }
-    var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.W)(startContainer);
+    var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.c)(startContainer);
     if (headingElement) {
         // enter++: 标题变大
         if (matchHotKey("⌘=", event)) {
@@ -6959,8 +7467,8 @@ var processKeydown = function (vditor, event) {
             return true;
         }
     }
-    var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(startContainer);
-    if (event.key === "Backspace" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && range.toString() === "") {
+    var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(startContainer);
+    if (event.key === "Backspace" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && range.toString() === "") {
         if (fixDelete(vditor, range, event, pElement)) {
             return true;
         }
@@ -6968,13 +7476,13 @@ var processKeydown = function (vditor, event) {
             && blockElement.tagName !== "UL" && blockElement.tagName !== "OL"
             && (blockElement.previousElementSibling.getAttribute("data-type") === "code-block" ||
                 blockElement.previousElementSibling.getAttribute("data-type") === "math-block")) {
-            var rangeStart = (0,selection/* getSelectPosition */.im)(blockElement, vditor.ir.element, range).start;
-            if (rangeStart === 0 || (rangeStart === 1 && blockElement.innerText.startsWith(constants/* Constants.ZWSP */.g.ZWSP))) {
+            var rangeStart = (0,selection/* getSelectPosition */.ED)(blockElement, vditor.ir.element, range).start;
+            if (rangeStart === 0 || (rangeStart === 1 && blockElement.innerText.startsWith(constants/* Constants */.Y.ZWSP))) {
                 // 当前块删除后光标落于代码渲染块上，当前块会被删除，因此需要阻止事件，不能和 keyup 中的代码块处理合并
                 range.selectNodeContents(blockElement.previousElementSibling.querySelector(".vditor-ir__marker--pre code"));
                 range.collapse(false);
                 expandMarker(range, vditor);
-                if (blockElement.textContent.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "") {
+                if (blockElement.textContent.trim().replace(constants/* Constants */.Y.ZWSP, "") === "") {
                     // 当前块为空且不是最后一个时，需要删除
                     blockElement.remove();
                     process_processAfterRender(vditor);
@@ -6986,10 +7494,10 @@ var processKeydown = function (vditor, event) {
         // 光标位于标题前，marker 后
         if (headingElement) {
             var headingLength = headingElement.firstElementChild.textContent.length;
-            if ((0,selection/* getSelectPosition */.im)(headingElement, vditor.ir.element).start === headingLength && headingLength !== 0) {
+            if ((0,selection/* getSelectPosition */.ED)(headingElement, vditor.ir.element).start === headingLength && headingLength !== 0) {
                 range.setStart(headingElement.firstElementChild.firstChild, headingLength - 1);
                 range.collapse(true);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
         }
     }
@@ -7013,8 +7521,8 @@ var processKeydown = function (vditor, event) {
 };
 
 // EXTERNAL MODULE: ./src/ts/preview/image.ts
-var preview_image = __webpack_require__(190);
-;// CONCATENATED MODULE: ./src/ts/sv/processKeydown.ts
+var preview_image = __webpack_require__(841);
+;// ./src/ts/sv/processKeydown.ts
 
 
 var processKeydown_processKeydown = function (vditor, event) {
@@ -7026,7 +7534,7 @@ var processKeydown_processKeydown = function (vditor, event) {
         event.key !== "Shift" && event.key !== "CapsLock" && event.key !== "Escape" && !/^F\d{1,2}$/.test(event.key)) {
         vditor.undo.recordFirstPosition(vditor, event);
     }
-    if (event.key !== "Tab" || (0,compatibility/* isCtrl */.yl)(event) || event.altKey) {
+    if (event.key !== "Tab" || (0,compatibility/* isCtrl */._0)(event) || event.altKey) {
         return false;
     }
     var element = vditor.sv.element;
@@ -7048,9 +7556,11 @@ var processKeydown_processKeydown = function (vditor, event) {
     return true;
 };
 
+// EXTERNAL MODULE: ./src/ts/util/tableWheel.ts
+var tableWheel = __webpack_require__(653);
 // EXTERNAL MODULE: ./src/ts/ui/setContentTheme.ts
-var setContentTheme = __webpack_require__(538);
-;// CONCATENATED MODULE: ./src/ts/ui/setTheme.ts
+var setContentTheme = __webpack_require__(988);
+;// ./src/ts/ui/setTheme.ts
 var setTheme = function (vditor) {
     if (vditor.options.theme === "dark") {
         vditor.element.classList.add("vditor--dark");
@@ -7060,7 +7570,8 @@ var setTheme = function (vditor) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/ui/initUI.ts
+;// ./src/ts/ui/initUI.ts
+
 
 
 
@@ -7070,12 +7581,15 @@ var setTheme = function (vditor) {
 var initUI = function (vditor) {
     vditor.element.innerHTML = "";
     vditor.element.classList.add("vditor");
+    [vditor.wysiwyg.element, vditor.ir.element].forEach(function (element) {
+        element.classList.toggle("vditor-reset--indent", !!vditor.options.preview.markdown.paragraphBeginningSpace);
+    });
     // 支持 RTL
     if (vditor.options.rtl) {
         vditor.element.setAttribute("dir", "rtl");
     }
     setTheme(vditor);
-    (0,setContentTheme/* setContentTheme */.Z)(vditor.options.preview.theme.current, vditor.options.preview.theme.path);
+    (0,setContentTheme/* setContentTheme */.H)(vditor.options.preview.theme.current, vditor.options.preview.theme.path);
     if (typeof vditor.options.height === "number") {
         vditor.element.style.height = vditor.options.height + "px";
     }
@@ -7092,10 +7606,12 @@ var initUI = function (vditor) {
         vditor.element.style.width = vditor.options.width;
     }
     vditor.element.appendChild(vditor.toolbar.element);
+    vditor.element.appendChild(vditor.find.element);
     var contentElement = document.createElement("div");
     contentElement.className = "vditor-content";
     if (vditor.options.outline.position === "left") {
         contentElement.appendChild(vditor.outline.element);
+        contentElement.appendChild(vditor.outline.resizeElement);
     }
     contentElement.appendChild(vditor.wysiwyg.element.parentElement);
     contentElement.appendChild(vditor.sv.element);
@@ -7106,6 +7622,7 @@ var initUI = function (vditor) {
     }
     if (vditor.options.outline.position === "right") {
         vditor.outline.element.classList.add("vditor-outline--right");
+        contentElement.appendChild(vditor.outline.resizeElement);
         contentElement.appendChild(vditor.outline.element);
     }
     if (vditor.upload) {
@@ -7117,6 +7634,8 @@ var initUI = function (vditor) {
     contentElement.appendChild(vditor.hint.element);
     contentElement.appendChild(vditor.tip.element);
     vditor.element.appendChild(contentElement);
+    vditor.outline.bindResize(vditor);
+    (0,tableWheel/* bindTableWheel */.d)(vditor.element);
     contentElement.addEventListener("click", function () {
         hidePanel(vditor, ["subToolbar"]);
     });
@@ -7129,7 +7648,7 @@ var initUI = function (vditor) {
     if (navigator.userAgent.indexOf("iPhone") > -1 && typeof window.visualViewport !== "undefined") {
         // https://github.com/Vanessa219/vditor/issues/379
         var pendingUpdate_1 = false;
-        var viewportHandler = function (event) {
+        var viewportHandler = function () {
             if (pendingUpdate_1) {
                 return;
             }
@@ -7148,7 +7667,7 @@ var initUI = function (vditor) {
     }
 };
 var setPadding = function (vditor) {
-    var minPadding = window.innerWidth <= constants/* Constants.MOBILE_WIDTH */.g.MOBILE_WIDTH ? 10 : 35;
+    var minPadding = window.innerWidth <= constants/* Constants */.Y.MOBILE_WIDTH ? 10 : 35;
     if (vditor.wysiwyg.element.parentElement.style.display !== "none") {
         var padding = (vditor.wysiwyg.element.parentElement.clientWidth
             - vditor.options.preview.maxWidth) / 2;
@@ -7207,7 +7726,7 @@ var afterRender = function (vditor) {
         setTypewriterPosition(vditor);
     });
     // set default value
-    var initValue = (0,compatibility/* accessLocalStorage */.pK)() && localStorage.getItem(vditor.options.cache.id);
+    var initValue = (0,compatibility/* accessLocalStorage */.D)() && localStorage.getItem(vditor.options.cache.id);
     if (!vditor.options.cache.enable || !initValue) {
         if (vditor.options.value) {
             initValue = vditor.options.value;
@@ -7222,7 +7741,33 @@ var afterRender = function (vditor) {
     return initValue || "";
 };
 
-;// CONCATENATED MODULE: ./src/ts/ir/highlightToolbarIR.ts
+;// ./src/ts/util/notifyConfigChange.ts
+var notifyConfigChange_assign = (undefined && undefined.__assign) || function () {
+    notifyConfigChange_assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return notifyConfigChange_assign.apply(this, arguments);
+};
+var notifyConfigChange = function (vditor) {
+    var _a, _b;
+    (_b = (_a = vditor.options).configChange) === null || _b === void 0 ? void 0 : _b.call(_a, {
+        mode: vditor.currentMode,
+        theme: vditor.options.theme,
+        preview: {
+            mode: vditor.options.preview.mode,
+            theme: { current: vditor.options.preview.theme.current },
+            hljs: { style: vditor.options.preview.hljs.style },
+        },
+        outline: notifyConfigChange_assign({ enable: vditor.options.outline.enable, position: vditor.options.outline.position }, (vditor.options.outline.width === undefined ? {} : { width: vditor.options.outline.width })),
+    });
+};
+
+;// ./src/ts/ir/highlightToolbarIR.ts
 
 
 
@@ -7234,12 +7779,12 @@ var highlightToolbarIR = function (vditor) {
         if (vditor.ir.element.getAttribute("contenteditable") === "false") {
             return;
         }
-        if (!(0,selection/* selectIsEditor */.Gb)(vditor.ir.element)) {
+        if (!(0,selection/* selectIsEditor */.Co)(vditor.ir.element)) {
             return;
         }
-        removeCurrentToolbar(vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS */.g.EDIT_TOOLBARS);
-        enableToolbar(vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS */.g.EDIT_TOOLBARS);
-        var range = (0,selection/* getEditorRange */.zh)(vditor);
+        removeCurrentToolbar(vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS);
+        enableToolbar(vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS);
+        var range = (0,selection/* getEditorRange */.RN)(vditor);
         var typeElement = range.startContainer;
         if (range.startContainer.nodeType === 3) {
             typeElement = range.startContainer.parentElement;
@@ -7248,32 +7793,32 @@ var highlightToolbarIR = function (vditor) {
             typeElement = typeElement.childNodes[range.startOffset];
         }
         var headingElement = vditor.currentMode === "sv" ?
-            (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "heading") : (0,hasClosestByHeadings/* hasClosestByHeadings */.W)(typeElement);
+            (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "heading") : (0,hasClosestByHeadings/* hasClosestByHeadings */.c)(typeElement);
         if (headingElement) {
             setCurrentToolbar(vditor.toolbar.elements, ["headings"]);
         }
-        var quoteElement = vditor.currentMode === "sv" ? (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "blockquote") :
-            (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "BLOCKQUOTE");
+        var quoteElement = vditor.currentMode === "sv" ? (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "blockquote") :
+            (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "BLOCKQUOTE");
         if (quoteElement) {
             setCurrentToolbar(vditor.toolbar.elements, ["quote"]);
         }
-        var strongElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "strong");
+        var strongElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "strong");
         if (strongElement) {
             setCurrentToolbar(vditor.toolbar.elements, ["bold"]);
         }
-        var emElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "em");
+        var emElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "em");
         if (emElement) {
             setCurrentToolbar(vditor.toolbar.elements, ["italic"]);
         }
-        var sElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "s");
+        var sElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "s");
         if (sElement) {
             setCurrentToolbar(vditor.toolbar.elements, ["strike"]);
         }
-        var aElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "a");
+        var aElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "a");
         if (aElement) {
             setCurrentToolbar(vditor.toolbar.elements, ["link"]);
         }
-        var liElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "LI");
+        var liElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "LI");
         if (liElement) {
             if (liElement.classList.contains("vditor-task")) {
                 setCurrentToolbar(vditor.toolbar.elements, ["check"]);
@@ -7289,19 +7834,19 @@ var highlightToolbarIR = function (vditor) {
         else {
             disableToolbar(vditor.toolbar.elements, ["outdent", "indent"]);
         }
-        var codeBlockElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "code-block");
+        var codeBlockElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "code-block");
         if (codeBlockElement) {
             disableToolbar(vditor.toolbar.elements, ["headings", "bold", "italic", "strike", "line", "quote",
                 "list", "ordered-list", "check", "code", "inline-code", "upload", "link", "table", "record"]);
             setCurrentToolbar(vditor.toolbar.elements, ["code"]);
         }
-        var codeElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "code");
+        var codeElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "code");
         if (codeElement) {
             disableToolbar(vditor.toolbar.elements, ["headings", "bold", "italic", "strike", "line", "quote",
                 "list", "ordered-list", "check", "code", "upload", "link", "table", "record"]);
             setCurrentToolbar(vditor.toolbar.elements, ["inline-code"]);
         }
-        var tableElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "table");
+        var tableElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "table");
         if (tableElement) {
             disableToolbar(vditor.toolbar.elements, ["headings", "list", "ordered-list", "check", "line",
                 "quote", "code", "table"]);
@@ -7309,7 +7854,7 @@ var highlightToolbarIR = function (vditor) {
     }, 200);
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/setHeading.ts
+;// ./src/ts/wysiwyg/setHeading.ts
 
 
 
@@ -7392,8 +7937,8 @@ var unwrapBlockElement = function (element) {
     element.replaceWith(fragment);
 };
 var setHeading = function (vditor, tagName) {
-    var range = (0,selection/* getEditorRange */.zh)(vditor);
-    var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
+    var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
     if (!blockElement) {
         blockElement = range.startContainer.childNodes[range.startOffset];
     }
@@ -7408,7 +7953,7 @@ var setHeading = function (vditor, tagName) {
             // Firefox 光标对不齐 https://github.com/Vanessa219/vditor/issues/199 1
             blockElement.innerHTML = "<wbr><br>";
         }
-        var itemElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(wbrElement, "LI");
+        var itemElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(wbrElement, "LI");
         if (itemElement && blockElement.isSameNode(itemElement.parentElement)) {
             if (!setListItemHeading(itemElement, wbrElement, tagName)) {
                 wbrElement.remove();
@@ -7416,23 +7961,27 @@ var setHeading = function (vditor, tagName) {
             }
         }
         else if (blockElement.tagName === "BLOCKQUOTE" || blockElement.classList.contains("vditor-reset")) {
-            var headingElement = createBlockElement(blockElement, tagName);
+            var headingElement_1 = createBlockElement(blockElement, tagName);
             while (blockElement.firstChild) {
-                headingElement.appendChild(blockElement.firstChild);
+                headingElement_1.appendChild(blockElement.firstChild);
             }
-            blockElement.appendChild(headingElement);
+            blockElement.appendChild(headingElement_1);
         }
         else {
             replaceBlockElement(blockElement, tagName);
         }
-        (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+        var headingElement = wbrElement.closest(tagName);
+        if (headingElement && (headingElement.textContent.includes("\n") || headingElement.querySelector("br"))) {
+            headingElement.outerHTML = vditor.lute.SpinVditorDOM(headingElement.outerHTML);
+        }
+        (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
         renderToc(vditor);
     }
 };
 var removeHeading = function (vditor) {
     var _a, _b;
     var range = getSelection().getRangeAt(0);
-    var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+    var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
     if (!blockElement) {
         blockElement = range.startContainer.childNodes[range.startOffset];
     }
@@ -7445,13 +7994,13 @@ var removeHeading = function (vditor) {
         else {
             replaceBlockElement(blockElement, "p");
         }
-        (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+        (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
         renderToc(vditor);
     }
     vditor.wysiwyg.popover.style.display = "none";
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/showCode.ts
+;// ./src/ts/wysiwyg/showCode.ts
 
 
 var showCode = function (previewElement, vditor, first) {
@@ -7480,14 +8029,14 @@ var showCode = function (previewElement, vditor, first) {
     else {
         range.collapse(false);
     }
-    (0,selection/* setSelectionFocus */.Hc)(range);
+    (0,selection/* setSelectionFocus */.jl)(range);
     if (previewElement.firstElementChild.classList.contains("language-mindmap")) {
         return;
     }
     scrollCenter(vditor);
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/processKeydown.ts
+;// ./src/ts/wysiwyg/processKeydown.ts
 
 
 
@@ -7505,7 +8054,7 @@ var fixAndroidCursor = function (vditor, range, event) {
     if (navigator.userAgent.indexOf("Android") === -1 || event.ctrlKey || event.metaKey || event.altKey) {
         return false;
     }
-    var pElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "P");
+    var pElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "P");
     var startElement = range.startContainer.nodeType === 3 ?
         range.startContainer.parentElement : range.startContainer;
     if (!pElement || !pElement.isSameNode(startElement) ||
@@ -7556,8 +8105,11 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
         event.key !== "Shift" && event.key !== "CapsLock" && event.key !== "Escape" && !/^F\d{1,2}$/.test(event.key)) {
         vditor.undo.recordFirstPosition(vditor, event);
     }
-    var range = (0,selection/* getEditorRange */.zh)(vditor);
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
     var startContainer = range.startContainer;
+    if (deleteEmptyHeading(event, vditor, range)) {
+        return true;
+    }
     // Android 输入法的编辑面板无法在 contenteditable 中正确处理方向键和 End
     if (fixAndroidCursor(vditor, range, event)) {
         return true;
@@ -7569,11 +8121,11 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
     fixHR(range);
     // 仅处理以下快捷键操作
     if (event.key !== "Enter" && event.key !== "Tab" && event.key !== "Backspace" && event.key.indexOf("Arrow") === -1
-        && !(0,compatibility/* isCtrl */.yl)(event) && event.key !== "Escape" && event.key !== "Delete") {
+        && !(0,compatibility/* isCtrl */._0)(event) && event.key !== "Escape" && event.key !== "Delete") {
         return false;
     }
-    var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(startContainer);
-    var pElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "P");
+    var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(startContainer);
+    var pElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "P");
     // md 处理
     if (fixMarkdown(event, vditor, pElement, range)) {
         return true;
@@ -7587,7 +8139,7 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
         return true;
     }
     // code render
-    var codeRenderElement = (0,hasClosest/* hasClosestByClassName */.fb)(startContainer, "vditor-wysiwyg__block");
+    var codeRenderElement = (0,hasClosest/* hasClosestByClassName */.KJ)(startContainer, "vditor-wysiwyg__block");
     if (codeRenderElement) {
         // esc: 退出编辑，仅展示渲染
         if (event.key === "Escape" && codeRenderElement.children.length === 2) {
@@ -7598,7 +8150,7 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
             return true;
         }
         // alt+enter: 代码块切换到语言 https://github.com/Vanessa219/vditor/issues/54
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && event.altKey && event.key === "Enter" &&
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && event.altKey && event.key === "Enter" &&
             codeRenderElement.getAttribute("data-type") === "code-block") {
             var inputElemment = vditor.wysiwyg.popover.querySelector(".vditor-input");
             inputElemment.focus();
@@ -7624,10 +8176,10 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
         return true;
     }
     // 顶层 blockquote
-    var topBQElement = (0,hasClosest/* hasTopClosestByTag */.E2)(startContainer, "BLOCKQUOTE");
+    var topBQElement = (0,hasClosest/* hasTopClosestByTag */.Ab)(startContainer, "BLOCKQUOTE");
     if (topBQElement) {
         if (!event.shiftKey && event.altKey && event.key === "Enter") {
-            if (!(0,compatibility/* isCtrl */.yl)(event)) {
+            if (!(0,compatibility/* isCtrl */._0)(event)) {
                 // alt+enter: 跳出多层 blockquote 嵌套之后 https://github.com/Vanessa219/vditor/issues/51
                 range.setStartAfter(topBQElement);
             }
@@ -7635,13 +8187,13 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
                 // ctrl+alt+enter: 跳出多层 blockquote 嵌套之前
                 range.setStartBefore(topBQElement);
             }
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             var node = document.createElement("p");
             node.setAttribute("data-block", "0");
             node.innerHTML = "\n";
             range.insertNode(node);
             range.collapse(true);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             afterRenderEvent(vditor);
             scrollCenter(vditor);
             event.preventDefault();
@@ -7649,17 +8201,17 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
         }
     }
     // h1-h6
-    var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.W)(startContainer);
+    var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.c)(startContainer);
     if (headingElement) {
         if (headingElement.tagName === "H6" && startContainer.textContent.length === range.startOffset &&
-            !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && event.key === "Enter") {
+            !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && event.key === "Enter") {
             // enter: H6 回车解析问题 https://github.com/Vanessa219/vditor/issues/48
             var pTempElement = document.createElement("p");
             pTempElement.textContent = "\n";
             pTempElement.setAttribute("data-block", "0");
             startContainer.parentElement.insertAdjacentElement("afterend", pTempElement);
             range.setStart(pTempElement, 0);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             afterRenderEvent(vditor);
             scrollCenter(vditor);
             event.preventDefault();
@@ -7685,7 +8237,7 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
             event.preventDefault();
             return true;
         }
-        if (event.key === "Backspace" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey
+        if (event.key === "Backspace" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey
             && headingElement.textContent.length === 1) {
             // 删除后变为空
             removeHeading(vditor);
@@ -7696,11 +8248,11 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
         return true;
     }
     // alt+enter
-    if (event.altKey && event.key === "Enter" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey) {
+    if (event.altKey && event.key === "Enter" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey) {
         // 切换到链接、链接引用、脚注引用弹出的输入框中
-        var aElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "A");
-        var linRefElement = (0,hasClosest/* hasClosestByAttribute */.a1)(startContainer, "data-type", "link-ref");
-        var footnoteRefElement = (0,hasClosest/* hasClosestByAttribute */.a1)(startContainer, "data-type", "footnotes-ref");
+        var aElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "A");
+        var linRefElement = (0,hasClosest/* hasClosestByAttribute */.Th)(startContainer, "data-type", "link-ref");
+        var footnoteRefElement = (0,hasClosest/* hasClosestByAttribute */.Th)(startContainer, "data-type", "footnotes-ref");
         if (aElement || linRefElement || footnoteRefElement ||
             (headingElement && headingElement.tagName.length === 2)) {
             var inputElement = vditor.wysiwyg.popover.querySelector("input");
@@ -7734,24 +8286,24 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
         return true;
     }
     // shift+enter：软换行，但 table/hr/heading 处理、cell 内换行、block render 换行处理单独写在上面，li & p 使用浏览器默认
-    if (!(0,compatibility/* isCtrl */.yl)(event) && event.shiftKey && !event.altKey && event.key === "Enter" &&
+    if (!(0,compatibility/* isCtrl */._0)(event) && event.shiftKey && !event.altKey && event.key === "Enter" &&
         startContainer.parentElement.tagName !== "LI" && startContainer.parentElement.tagName !== "P") {
         if (["STRONG", "STRIKE", "S", "I", "EM", "B"].includes(startContainer.parentElement.tagName)) {
             // 行内元素软换行需继续 https://github.com/Vanessa219/vditor/issues/170
-            range.insertNode(document.createTextNode("\n" + constants/* Constants.ZWSP */.g.ZWSP));
+            range.insertNode(document.createTextNode("\n" + constants/* Constants */.Y.ZWSP));
         }
         else {
             range.insertNode(document.createTextNode("\n"));
         }
         range.collapse(false);
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
         afterRenderEvent(vditor);
         scrollCenter(vditor);
         event.preventDefault();
         return true;
     }
     // 删除
-    if (event.key === "Backspace" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && range.toString() === "") {
+    if (event.key === "Backspace" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && range.toString() === "") {
         if (fixDelete(vditor, range, event, pElement)) {
             return true;
         }
@@ -7761,12 +8313,12 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
                 && blockElement.previousElementSibling.getAttribute("data-block") === "0"
                 // https://github.com/Vanessa219/vditor/issues/946
                 && blockElement.tagName !== "UL" && blockElement.tagName !== "OL") {
-                var rangeStart = (0,selection/* getSelectPosition */.im)(blockElement, vditor.wysiwyg.element, range).start;
+                var rangeStart = (0,selection/* getSelectPosition */.ED)(blockElement, vditor.wysiwyg.element, range).start;
                 if ((rangeStart === 0 && range.startOffset === 0) || // https://github.com/Vanessa219/vditor/issues/894
-                    (rangeStart === 1 && blockElement.innerText.startsWith(constants/* Constants.ZWSP */.g.ZWSP))) {
+                    (rangeStart === 1 && blockElement.innerText.startsWith(constants/* Constants */.Y.ZWSP))) {
                     // 当前块删除后光标落于代码渲染块上，当前块会被删除，因此需要阻止事件，不能和 keyup 中的代码块处理合并
                     showCode(blockElement.previousElementSibling.lastElementChild, vditor, false);
-                    if (blockElement.innerHTML.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "") {
+                    if (blockElement.innerHTML.trim().replace(constants/* Constants */.Y.ZWSP, "") === "") {
                         // 当前块为空且不是最后一个时，需要删除
                         blockElement.remove();
                         afterRenderEvent(vditor);
@@ -7778,11 +8330,11 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
             var rangeStartOffset = range.startOffset;
             if (range.toString() === "" && startContainer.nodeType === 3 &&
                 startContainer.textContent.charAt(rangeStartOffset - 2) === "\n" &&
-                startContainer.textContent.charAt(rangeStartOffset - 1) !== constants/* Constants.ZWSP */.g.ZWSP
+                startContainer.textContent.charAt(rangeStartOffset - 1) !== constants/* Constants */.Y.ZWSP
                 && ["STRONG", "STRIKE", "S", "I", "EM", "B"].includes(startContainer.parentElement.tagName)) {
                 // 保持行内元素软换行需继续的一致性
                 startContainer.textContent = startContainer.textContent.substring(0, rangeStartOffset - 1) +
-                    constants/* Constants.ZWSP */.g.ZWSP;
+                    constants/* Constants */.Y.ZWSP;
                 range.setStart(startContainer, rangeStartOffset);
                 range.collapse(true);
                 afterRenderEvent(vditor);
@@ -7790,7 +8342,7 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
                 return true;
             }
             // inline code、math、html 行前零宽字符后进行删除
-            if (startContainer.textContent === constants/* Constants.ZWSP */.g.ZWSP && range.startOffset === 1
+            if (startContainer.textContent === constants/* Constants */.Y.ZWSP && range.startOffset === 1
                 && !startContainer.previousSibling && nextIsCode(range)) {
                 startContainer.textContent = "";
                 // 不能返回，其前面为代码渲染块时需进行以下处理：修正光标位于 inline math/html 前，按下删除按钮 code 中内容会被删除
@@ -7806,7 +8358,7 @@ var wysiwyg_processKeydown_processKeydown = function (vditor, event) {
             });
         }
     }
-    if ((0,compatibility/* isFirefox */.vU)() && range.startOffset === 1 && startContainer.textContent.indexOf(constants/* Constants.ZWSP */.g.ZWSP) > -1 &&
+    if ((0,compatibility/* isFirefox */.gm)() && range.startOffset === 1 && startContainer.textContent.indexOf(constants/* Constants */.Y.ZWSP) > -1 &&
         startContainer.previousSibling && startContainer.previousSibling.nodeType !== 3 &&
         startContainer.previousSibling.tagName === "CODE" &&
         (event.key === "Backspace" || event.key === "ArrowLeft")) {
@@ -7846,7 +8398,8 @@ var removeBlockElement = function (vditor, event) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/highlightToolbarWYSIWYG.ts
+;// ./src/ts/wysiwyg/highlightToolbarWYSIWYG.ts
+
 
 
 
@@ -7870,12 +8423,16 @@ var highlightToolbarWYSIWYG = function (vditor) {
         if (vditor.wysiwyg.element.getAttribute("contenteditable") === "false") {
             return;
         }
-        if (!(0,selection/* selectIsEditor */.Gb)(vditor.wysiwyg.element)) {
+        if (!(0,selection/* selectIsEditor */.Co)(vditor.wysiwyg.element)) {
             return;
         }
-        removeCurrentToolbar(vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS */.g.EDIT_TOOLBARS);
-        enableToolbar(vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS */.g.EDIT_TOOLBARS);
+        removeCurrentToolbar(vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS);
+        enableToolbar(vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS);
         var range = getSelection().getRangeAt(0);
+        vditor.wysiwyg.element.querySelectorAll(".vditor-wysiwyg__kbd-marker--expand").forEach(function (element) {
+            element.classList.remove("vditor-wysiwyg__kbd-marker--expand");
+        });
+        expandHTMLTags(vditor.wysiwyg.element, range, "vditor-wysiwyg__kbd-marker--expand");
         var typeElement = range.startContainer;
         if (range.startContainer.nodeType === 3) {
             typeElement = range.startContainer.parentElement;
@@ -7885,7 +8442,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
                 ? typeElement.childNodes.length - 1
                 : range.startOffset];
         }
-        var footnotesElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "footnotes-block");
+        var footnotesElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "footnotes-block");
         if (footnotesElement) {
             vditor.wysiwyg.popover.innerHTML = "";
             genClose(footnotesElement, vditor);
@@ -7894,7 +8451,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             return;
         }
         // 工具栏高亮和禁用
-        var liElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "LI");
+        var liElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "LI");
         if (liElement) {
             if (liElement.classList.contains("vditor-task")) {
                 setCurrentToolbar(vditor.toolbar.elements, ["check"]);
@@ -7910,19 +8467,19 @@ var highlightToolbarWYSIWYG = function (vditor) {
         else {
             disableToolbar(vditor.toolbar.elements, ["outdent", "indent"]);
         }
-        if ((0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "BLOCKQUOTE")) {
+        if ((0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "BLOCKQUOTE")) {
             setCurrentToolbar(vditor.toolbar.elements, ["quote"]);
         }
-        if ((0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "B") ||
-            (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "STRONG")) {
+        if ((0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "B") ||
+            (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "STRONG")) {
             setCurrentToolbar(vditor.toolbar.elements, ["bold"]);
         }
-        if ((0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "I") ||
-            (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "EM")) {
+        if ((0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "I") ||
+            (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "EM")) {
             setCurrentToolbar(vditor.toolbar.elements, ["italic"]);
         }
-        if ((0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "STRIKE") ||
-            (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "S")) {
+        if ((0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "STRIKE") ||
+            (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "S")) {
             setCurrentToolbar(vditor.toolbar.elements, ["strike"]);
         }
         // comments
@@ -7931,7 +8488,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             .forEach(function (item) {
             item.classList.remove("vditor-comment--focus");
         });
-        var commentElement = (0,hasClosest/* hasClosestByClassName */.fb)(typeElement, "vditor-comment");
+        var commentElement = (0,hasClosest/* hasClosestByClassName */.KJ)(typeElement, "vditor-comment");
         if (commentElement) {
             var ids_1 = commentElement.getAttribute("data-cmtids").split(" ");
             if (ids_1.length > 1 && commentElement.nextSibling.isSameNode(commentElement.nextElementSibling)) {
@@ -7953,14 +8510,14 @@ var highlightToolbarWYSIWYG = function (vditor) {
                 }
             });
         }
-        var aElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "A");
+        var aElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "A");
         if (aElement) {
             setCurrentToolbar(vditor.toolbar.elements, ["link"]);
         }
-        var tableElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "TABLE");
-        var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.W)(typeElement);
-        if ((0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "CODE")) {
-            if ((0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "PRE")) {
+        var tableElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "TABLE");
+        var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.c)(typeElement);
+        if ((0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "CODE")) {
+            if ((0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "PRE")) {
                 disableToolbar(vditor.toolbar.elements, [
                     "headings",
                     "bold",
@@ -8008,7 +8565,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             disableToolbar(vditor.toolbar.elements, ["table"]);
         }
         // toc popover
-        var tocElement = (0,hasClosest/* hasClosestByClassName */.fb)(typeElement, "vditor-toc");
+        var tocElement = (0,hasClosest/* hasClosestByClassName */.KJ)(typeElement, "vditor-toc");
         if (tocElement) {
             vditor.wysiwyg.popover.innerHTML = "";
             genClose(tocElement, vditor);
@@ -8017,7 +8574,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             return;
         }
         // quote popover
-        var blockquoteElement = (0,hasClosestByHeadings/* hasClosestByTag */.S)(typeElement, "BLOCKQUOTE");
+        var blockquoteElement = (0,hasClosestByHeadings/* hasClosestByTag */.f)(typeElement, "BLOCKQUOTE");
         if (blockquoteElement) {
             vditor.wysiwyg.popover.innerHTML = "";
             genUp(range, blockquoteElement, vditor);
@@ -8037,8 +8594,6 @@ var highlightToolbarWYSIWYG = function (vditor) {
         }
         // table popover
         if (tableElement) {
-            var lang = vditor.options.lang;
-            var options = vditor.options;
             vditor.wysiwyg.popover.innerHTML = "";
             var updateTable_1 = function () {
                 var oldRow = tableElement.rows.length;
@@ -8118,11 +8673,11 @@ var highlightToolbarWYSIWYG = function (vditor) {
                     right_1.classList.remove("vditor-icon--current");
                     left_1.classList.add("vditor-icon--current");
                 }
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
                 afterRenderEvent(vditor);
             };
-            var td = (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "TD");
-            var th = (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "TH");
+            var td = (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "TD");
+            var th = (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "TH");
             var alignType = "left";
             if (td) {
                 alignType = td.getAttribute("align") || "left";
@@ -8132,7 +8687,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             }
             var left_1 = document.createElement("button");
             left_1.setAttribute("type", "button");
-            left_1.setAttribute("aria-label", window.VditorI18n.alignLeft + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘L") + ">");
+            left_1.setAttribute("aria-label", window.VditorI18n.alignLeft + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘L") + ">");
             left_1.setAttribute("data-type", "left");
             left_1.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-align-left"></use></svg>';
@@ -8144,7 +8699,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             };
             var center_1 = document.createElement("button");
             center_1.setAttribute("type", "button");
-            center_1.setAttribute("aria-label", window.VditorI18n.alignCenter + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘C") + ">");
+            center_1.setAttribute("aria-label", window.VditorI18n.alignCenter + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘C") + ">");
             center_1.setAttribute("data-type", "center");
             center_1.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-align-center"></use></svg>';
@@ -8156,7 +8711,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             };
             var right_1 = document.createElement("button");
             right_1.setAttribute("type", "button");
-            right_1.setAttribute("aria-label", window.VditorI18n.alignRight + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘R") + ">");
+            right_1.setAttribute("aria-label", window.VditorI18n.alignRight + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘R") + ">");
             right_1.setAttribute("data-type", "right");
             right_1.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-align-right"></use></svg>';
@@ -8168,7 +8723,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             };
             var insertRowElement = document.createElement("button");
             insertRowElement.setAttribute("type", "button");
-            insertRowElement.setAttribute("aria-label", window.VditorI18n.insertRowBelow + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌘=") + ">");
+            insertRowElement.setAttribute("aria-label", window.VditorI18n.insertRowBelow + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌘=") + ">");
             insertRowElement.setAttribute("data-type", "insertRow");
             insertRowElement.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-insert-row"></use></svg>';
@@ -8177,15 +8732,15 @@ var highlightToolbarWYSIWYG = function (vditor) {
             insertRowElement.onclick = function () {
                 var startContainer = getSelection().getRangeAt(0)
                     .startContainer;
-                var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-                    (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+                var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+                    (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
                 if (cellElement) {
                     insertRow(vditor, range, cellElement);
                 }
             };
             var insertRowBElement = document.createElement("button");
             insertRowBElement.setAttribute("type", "button");
-            insertRowBElement.setAttribute("aria-label", window.VditorI18n.insertRowAbove + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘F") + ">");
+            insertRowBElement.setAttribute("aria-label", window.VditorI18n.insertRowAbove + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘F") + ">");
             insertRowBElement.setAttribute("data-type", "insertRow");
             insertRowBElement.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-insert-rowb"></use></svg>';
@@ -8194,15 +8749,15 @@ var highlightToolbarWYSIWYG = function (vditor) {
             insertRowBElement.onclick = function () {
                 var startContainer = getSelection().getRangeAt(0)
                     .startContainer;
-                var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-                    (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+                var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+                    (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
                 if (cellElement) {
                     insertRowAbove(vditor, range, cellElement);
                 }
             };
             var insertColumnElement = document.createElement("button");
             insertColumnElement.setAttribute("type", "button");
-            insertColumnElement.setAttribute("aria-label", window.VditorI18n.insertColumnRight + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘=") + ">");
+            insertColumnElement.setAttribute("aria-label", window.VditorI18n.insertColumnRight + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘=") + ">");
             insertColumnElement.setAttribute("data-type", "insertColumn");
             insertColumnElement.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-insert-column"></use></svg>';
@@ -8211,15 +8766,15 @@ var highlightToolbarWYSIWYG = function (vditor) {
             insertColumnElement.onclick = function () {
                 var startContainer = getSelection().getRangeAt(0)
                     .startContainer;
-                var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-                    (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+                var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+                    (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
                 if (cellElement) {
                     insertColumn(vditor, tableElement, cellElement);
                 }
             };
             var insertColumnBElement = document.createElement("button");
             insertColumnBElement.setAttribute("type", "button");
-            insertColumnBElement.setAttribute("aria-label", window.VditorI18n.insertColumnLeft + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘G") + ">");
+            insertColumnBElement.setAttribute("aria-label", window.VditorI18n.insertColumnLeft + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘G") + ">");
             insertColumnBElement.setAttribute("data-type", "insertColumn");
             insertColumnBElement.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-insert-columnb"></use></svg>';
@@ -8228,15 +8783,15 @@ var highlightToolbarWYSIWYG = function (vditor) {
             insertColumnBElement.onclick = function () {
                 var startContainer = getSelection().getRangeAt(0)
                     .startContainer;
-                var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-                    (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+                var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+                    (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
                 if (cellElement) {
                     insertColumn(vditor, tableElement, cellElement, "beforebegin");
                 }
             };
             var deleteRowElement = document.createElement("button");
             deleteRowElement.setAttribute("type", "button");
-            deleteRowElement.setAttribute("aria-label", window.VditorI18n["delete-row"] + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌘-") + ">");
+            deleteRowElement.setAttribute("aria-label", window.VditorI18n["delete-row"] + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌘-") + ">");
             deleteRowElement.setAttribute("data-type", "deleteRow");
             deleteRowElement.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-delete-row"></use></svg>';
@@ -8245,15 +8800,15 @@ var highlightToolbarWYSIWYG = function (vditor) {
             deleteRowElement.onclick = function () {
                 var startContainer = getSelection().getRangeAt(0)
                     .startContainer;
-                var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-                    (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+                var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+                    (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
                 if (cellElement) {
                     deleteRow(vditor, range, cellElement);
                 }
             };
             var deleteColumnElement = document.createElement("button");
             deleteColumnElement.setAttribute("type", "button");
-            deleteColumnElement.setAttribute("aria-label", window.VditorI18n["delete-column"] + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘-") + ">");
+            deleteColumnElement.setAttribute("aria-label", window.VditorI18n["delete-column"] + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘-") + ">");
             deleteColumnElement.setAttribute("data-type", "deleteColumn");
             deleteColumnElement.innerHTML =
                 '<svg><use xlink:href="#vditor-icon-delete-column"></use></svg>';
@@ -8262,8 +8817,8 @@ var highlightToolbarWYSIWYG = function (vditor) {
             deleteColumnElement.onclick = function () {
                 var startContainer = getSelection().getRangeAt(0)
                     .startContainer;
-                var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-                    (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+                var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+                    (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
                 if (cellElement) {
                     deleteColumn(vditor, range, tableElement, cellElement);
                 }
@@ -8351,23 +8906,21 @@ var highlightToolbarWYSIWYG = function (vditor) {
             setPopoverPosition(vditor, tableElement);
         }
         // link ref popover
-        var linkRefElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "link-ref");
+        var linkRefElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "link-ref");
         if (linkRefElement) {
             genLinkRefPopover(vditor, linkRefElement, range);
         }
         // footnote popover
-        var footnotesRefElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-type", "footnotes-ref");
+        var footnotesRefElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-type", "footnotes-ref");
         if (footnotesRefElement) {
-            var lang = vditor.options.lang;
-            var options = vditor.options;
             vditor.wysiwyg.popover.innerHTML = "";
             var inputWrap = document.createElement("span");
-            inputWrap.setAttribute("aria-label", window.VditorI18n.footnoteRef + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌥Enter") + ">");
+            inputWrap.setAttribute("aria-label", window.VditorI18n.footnoteRef + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌥Enter") + ">");
             inputWrap.className = "vditor-tooltipped vditor-tooltipped__n";
             var input_2 = document.createElement("input");
             inputWrap.appendChild(input_2);
             input_2.className = "vditor-input";
-            input_2.setAttribute("placeholder", window.VditorI18n.footnoteRef + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌥Enter") + ">");
+            input_2.setAttribute("placeholder", window.VditorI18n.footnoteRef + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌥Enter") + ">");
             input_2.style.width = "120px";
             input_2.value = footnotesRefElement.getAttribute("data-footnotes-label");
             input_2.oninput = function () {
@@ -8395,7 +8948,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             setPopoverPosition(vditor, footnotesRefElement);
         }
         // block popover: math-inline, math-block, html-block, html-inline, code-block, html-entity
-        var blockRenderElement = (0,hasClosest/* hasClosestByClassName */.fb)(typeElement, "vditor-wysiwyg__block");
+        var blockRenderElement = (0,hasClosest/* hasClosestByClassName */.KJ)(typeElement, "vditor-wysiwyg__block");
         var isBlock = blockRenderElement ? blockRenderElement.getAttribute("data-type").indexOf("block") > -1 : false;
         vditor.wysiwyg.element
             .querySelectorAll(".vditor-wysiwyg__preview")
@@ -8412,13 +8965,13 @@ var highlightToolbarWYSIWYG = function (vditor) {
             genClose(blockRenderElement, vditor);
             if (blockRenderElement.getAttribute("data-type") === "code-block") {
                 var languageWrap = document.createElement("span");
-                languageWrap.setAttribute("aria-label", window.VditorI18n.language + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌥Enter") + ">");
+                languageWrap.setAttribute("aria-label", window.VditorI18n.language + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌥Enter") + ">");
                 languageWrap.className = "vditor-tooltipped vditor-tooltipped__n";
                 var language_1 = document.createElement("input");
                 languageWrap.appendChild(language_1);
                 var codeElement_1 = blockRenderElement.firstElementChild.firstElementChild;
                 language_1.className = "vditor-input";
-                language_1.setAttribute("placeholder", window.VditorI18n.language + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌥Enter") + ">");
+                language_1.setAttribute("placeholder", window.VditorI18n.language + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌥Enter") + ">");
                 language_1.value =
                     codeElement_1.className.indexOf("language-") > -1
                         ? codeElement_1.className.split("-")[1].split(" ")[0]
@@ -8442,7 +8995,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
                         // 选择语言后，输入焦点切换到代码输入框
                         range.setStart(codeElement_1.firstChild, 0);
                         range.collapse(true);
-                        (0,selection/* setSelectionFocus */.Hc)(range);
+                        (0,selection/* setSelectionFocus */.jl)(range);
                     }
                 };
                 language_1.onkeydown = function (event) {
@@ -8454,7 +9007,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
                     }
                     if (event.key === "Escape" &&
                         vditor.hint.element.style.display === "block") {
-                        vditor.hint.element.style.display = "none";
+                        vditor.hint.hide();
                         event.preventDefault();
                         return;
                     }
@@ -8472,7 +9025,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
                     }
                     var matchLangData = [];
                     var key = language_1.value.substring(0, language_1.selectionStart);
-                    (vditor.options.preview.hljs.langs || constants/* Constants.ALIAS_CODE_LANGUAGES.concat */.g.ALIAS_CODE_LANGUAGES.concat(((_b = (_a = window.hljs) === null || _a === void 0 ? void 0 : _a.listLanguages()) !== null && _b !== void 0 ? _b : []).sort())).forEach(function (keyName) {
+                    (vditor.options.preview.hljs.langs || constants/* Constants */.Y.ALIAS_CODE_LANGUAGES.concat(((_b = (_a = window.hljs) === null || _a === void 0 ? void 0 : _a.listLanguages()) !== null && _b !== void 0 ? _b : []).sort())).forEach(function (keyName) {
                         if (keyName.indexOf(key.toLowerCase()) > -1) {
                             matchLangData.push({
                                 html: keyName,
@@ -8497,12 +9050,12 @@ var highlightToolbarWYSIWYG = function (vditor) {
         if (headingElement) {
             vditor.wysiwyg.popover.innerHTML = "";
             var inputWrap = document.createElement("span");
-            inputWrap.setAttribute("aria-label", "ID" + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌥Enter") + ">");
+            inputWrap.setAttribute("aria-label", "ID" + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌥Enter") + ">");
             inputWrap.className = "vditor-tooltipped vditor-tooltipped__n";
             var input_3 = document.createElement("input");
             inputWrap.appendChild(input_3);
             input_3.className = "vditor-input";
-            input_3.setAttribute("placeholder", "ID" + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⌥Enter") + ">");
+            input_3.setAttribute("placeholder", "ID" + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⌥Enter") + ">");
             input_3.style.width = "120px";
             input_3.value = headingElement.getAttribute("data-id") || "";
             input_3.oninput = function () {
@@ -8542,7 +9095,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             !footnotesRefElement &&
             !headingElement &&
             !tocElement) {
-            var blockElement = (0,hasClosest/* hasClosestByAttribute */.a1)(typeElement, "data-block", "0");
+            var blockElement = (0,hasClosest/* hasClosestByAttribute */.Th)(typeElement, "data-block", "0");
             if (blockElement &&
                 blockElement.parentElement.isEqualNode(vditor.wysiwyg.element)) {
                 vditor.wysiwyg.popover.innerHTML = "";
@@ -8562,7 +9115,7 @@ var highlightToolbarWYSIWYG = function (vditor) {
             .forEach(function (item) {
             item.style.display = "none";
         });
-        var backslashElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", "backslash");
+        var backslashElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "backslash");
         if (backslashElement) {
             backslashElement.querySelector("span").style.display = "inline";
         }
@@ -8583,7 +9136,7 @@ var genMobileToolbar = function (type, vditor) {
     menuButton.textContent = "+";
     var actionsElement = document.createElement("div");
     actionsElement.className = "vditor-panel vditor-wysiwyg__mobile-actions";
-    var savedRange = (0,selection/* getEditorRange */.zh)(vditor).cloneRange();
+    var savedRange = (0,selection/* getEditorRange */.RN)(vditor).cloneRange();
     customToolbar(type, actionsElement);
     if (!actionsElement.hasChildNodes()) {
         return;
@@ -8594,12 +9147,12 @@ var genMobileToolbar = function (type, vditor) {
         }
         var restoredRange = savedRange.cloneRange();
         vditor.wysiwyg.range = restoredRange;
-        (0,selection/* setSelectionFocus */.Hc)(restoredRange);
+        (0,selection/* setSelectionFocus */.jl)(restoredRange);
         actionsElement.classList.remove("vditor-wysiwyg__mobile-actions--open");
     };
     actionsElement.addEventListener("touchstart", restoreSelection, true);
     actionsElement.addEventListener("click", restoreSelection, true);
-    menuButton.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+    menuButton.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
         event.preventDefault();
         event.stopPropagation();
         actionsElement.classList.toggle("vditor-wysiwyg__mobile-actions--open");
@@ -8614,7 +9167,7 @@ var genMobileToolbar = function (type, vditor) {
 };
 var setPopoverPosition = function (vditor, element) {
     var targetElement = element;
-    var tableElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(element, "TABLE");
+    var tableElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(element, "TABLE");
     if (tableElement) {
         targetElement = tableElement;
     }
@@ -8704,13 +9257,13 @@ var genUp = function (range, element, vditor) {
     var upElement = document.createElement("button");
     upElement.setAttribute("type", "button");
     upElement.setAttribute("data-type", "up");
-    upElement.setAttribute("aria-label", window.VditorI18n.up + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘U") + ">");
+    upElement.setAttribute("aria-label", window.VditorI18n.up + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘U") + ">");
     upElement.innerHTML = '<svg><use xlink:href="#vditor-icon-up"></use></svg>';
     upElement.className = "vditor-icon vditor-tooltipped vditor-tooltipped__n";
     upElement.onclick = function () {
         range.insertNode(document.createElement("wbr"));
         previousElement.insertAdjacentElement("beforebegin", element);
-        (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+        (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
         afterRenderEvent(vditor);
         highlightToolbarWYSIWYG(vditor);
         scrollCenter(vditor);
@@ -8727,7 +9280,7 @@ var genDown = function (range, element, vditor) {
     var downElement = document.createElement("button");
     downElement.setAttribute("type", "button");
     downElement.setAttribute("data-type", "down");
-    downElement.setAttribute("aria-label", window.VditorI18n.down + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘D") + ">");
+    downElement.setAttribute("aria-label", window.VditorI18n.down + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘D") + ">");
     downElement.innerHTML =
         '<svg><use xlink:href="#vditor-icon-down"></use></svg>';
     downElement.className =
@@ -8735,7 +9288,7 @@ var genDown = function (range, element, vditor) {
     downElement.onclick = function () {
         range.insertNode(document.createElement("wbr"));
         nextElement.insertAdjacentElement("afterend", element);
-        (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+        (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
         afterRenderEvent(vditor);
         highlightToolbarWYSIWYG(vditor);
         scrollCenter(vditor);
@@ -8746,14 +9299,14 @@ var genClose = function (element, vditor) {
     var close = document.createElement("button");
     close.setAttribute("type", "button");
     close.setAttribute("data-type", "remove");
-    close.setAttribute("aria-label", window.VditorI18n.remove + "<" + (0,compatibility/* updateHotkeyTip */.ns)("⇧⌘X") + ">");
+    close.setAttribute("aria-label", window.VditorI18n.remove + "<" + (0,compatibility/* updateHotkeyTip */.fG)("⇧⌘X") + ">");
     close.innerHTML =
         '<svg><use xlink:href="#vditor-icon-trashcan"></use></svg>';
     close.className = "vditor-icon vditor-tooltipped vditor-tooltipped__n";
     close.onclick = function () {
-        var range = (0,selection/* getEditorRange */.zh)(vditor);
+        var range = (0,selection/* getEditorRange */.RN)(vditor);
         range.setStartAfter(element);
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
         element.remove();
         afterRenderEvent(vditor);
         highlightToolbarWYSIWYG(vditor);
@@ -8773,16 +9326,16 @@ var linkHotkey = function (vditor, element, event, nextInputElement) {
         event.preventDefault();
         return;
     }
-    if (!(0,compatibility/* isCtrl */.yl)(event) &&
+    if (!(0,compatibility/* isCtrl */._0)(event) &&
         !event.shiftKey &&
         event.altKey &&
         event.key === "Enter") {
-        var range = (0,selection/* getEditorRange */.zh)(vditor);
+        var range = (0,selection/* getEditorRange */.RN)(vditor);
         // firefox 不会打断 link https://github.com/Vanessa219/vditor/issues/193
-        element.insertAdjacentHTML("afterend", constants/* Constants.ZWSP */.g.ZWSP);
+        element.insertAdjacentHTML("afterend", constants/* Constants */.Y.ZWSP);
         range.setStartAfter(element.nextSibling);
         range.collapse(true);
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
         event.preventDefault();
     }
 };
@@ -8875,7 +9428,7 @@ var genImagePopover = function (event, vditor) {
         imgElement.setAttribute("src", inputElement.value);
         imgElement.setAttribute("alt", alt.value);
         imgElement.setAttribute("title", title.value);
-        (0,imageCaptionRender/* renderImageCaptions */.W)(vditor.wysiwyg.element, "wysiwyg", vditor.options.preview.markdown.imageCaption);
+        (0,imageCaptionRender/* renderImageCaptions */.F)(vditor.wysiwyg.element, "wysiwyg", vditor.options.preview.markdown.imageCaption);
         if (typeof vditor.options.input === "function") {
             vditor.options.input(getMarkdown(vditor));
         }
@@ -8931,9 +9484,9 @@ var genImagePopover = function (event, vditor) {
     setPopoverPosition(vditor, imgElement);
 };
 var focusToElement = function (event, range) {
-    if ((!(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && event.key === "Enter") || event.key === "Escape") {
+    if ((!(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && event.key === "Enter") || event.key === "Escape") {
         if (range) {
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
         }
         event.preventDefault();
         event.stopPropagation();
@@ -8947,7 +9500,7 @@ var customWysiwygToolbar = function (vditor, type) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/util/highlightToolbar.ts
+;// ./src/ts/util/highlightToolbar.ts
 
 
 var highlightToolbar = function (vditor) {
@@ -8959,7 +9512,7 @@ var highlightToolbar = function (vditor) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/renderDomByMd.ts
+;// ./src/ts/wysiwyg/renderDomByMd.ts
 
 
 var renderDomByMd = function (vditor, md, options) {
@@ -8977,7 +9530,7 @@ var renderDomByMd = function (vditor, md, options) {
     afterRenderEvent(vditor, options);
 };
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/toolbarEvent.ts
+;// ./src/ts/wysiwyg/toolbarEvent.ts
 
 
 
@@ -9022,7 +9575,7 @@ var cancelBES = function (range, vditor, commandName) {
                 (commandName === "italic" && tagName === "EM") ||
                 (commandName === "strikeThrough" && tagName === "S")) {
                 // 取消
-                insertHTML += "".concat(lastTagName).concat(constants/* Constants.ZWSP */.g.ZWSP, "<wbr>").concat(lastEndTagName);
+                insertHTML += "".concat(lastTagName).concat(constants/* Constants */.Y.ZWSP, "<wbr>").concat(lastEndTagName);
                 jump = true;
             }
             if (lastAfterHTML || nextHTML) {
@@ -9044,7 +9597,7 @@ var cancelBES = function (range, vditor, commandName) {
             jump = true;
         }
     }
-    (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+    (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
 };
 var toolbarEvent = function (vditor, actionBtn, event) {
     if (vditor.wysiwyg.composingLock // Mac Chrome 中韩文结束会出发此事件，导致重复末尾字符 https://github.com/Vanessa219/vditor/issues/188
@@ -9057,7 +9610,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
     if (vditor.wysiwyg.element.querySelector("wbr")) {
         vditor.wysiwyg.element.querySelector("wbr").remove();
     }
-    var range = (0,selection/* getEditorRange */.zh)(vditor);
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
     var commandName = actionBtn.getAttribute("data-type");
     // 移除
     if (actionBtn.classList.contains("vditor-menu--current")) {
@@ -9065,7 +9618,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
             commandName = "strikeThrough";
         }
         if (commandName === "quote") {
-            var quoteElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "BLOCKQUOTE");
+            var quoteElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "BLOCKQUOTE");
             if (!quoteElement) {
                 quoteElement = range.startContainer.childNodes[range.startOffset];
             }
@@ -9075,17 +9628,17 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                 range.insertNode(document.createElement("wbr"));
                 quoteElement.outerHTML = quoteElement.innerHTML.trim() === "" ?
                     "<p data-block=\"0\">".concat(quoteElement.innerHTML, "</p>") : quoteElement.innerHTML;
-                (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+                (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             }
         }
         else if (commandName === "inline-code") {
-            var inlineCodeElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "CODE");
+            var inlineCodeElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "CODE");
             if (!inlineCodeElement) {
                 inlineCodeElement = range.startContainer.childNodes[range.startOffset];
             }
             if (inlineCodeElement) {
-                inlineCodeElement.outerHTML = inlineCodeElement.innerHTML.replace(constants/* Constants.ZWSP */.g.ZWSP, "") + "<wbr>";
-                (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+                inlineCodeElement.outerHTML = inlineCodeElement.innerHTML.replace(constants/* Constants */.Y.ZWSP, "") + "<wbr>";
+                (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             }
         }
         else if (commandName === "link") {
@@ -9099,7 +9652,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
         }
         else if (commandName === "check" || commandName === "list" || commandName === "ordered-list") {
             listToggle(vditor, range, commandName);
-            (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             useHighlight = false;
             actionBtn.classList.remove("vditor-menu--current");
         }
@@ -9119,9 +9672,9 @@ var toolbarEvent = function (vditor, actionBtn, event) {
         // 添加
         if (vditor.wysiwyg.element.childNodes.length === 0) {
             vditor.wysiwyg.element.innerHTML = '<p data-block="0"><wbr></p>';
-            (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
         }
-        var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+        var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
         if (commandName === "quote") {
             if (!blockElement) {
                 blockElement = range.startContainer.childNodes[range.startOffset];
@@ -9130,7 +9683,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                 useHighlight = false;
                 actionBtn.classList.add("vditor-menu--current");
                 range.insertNode(document.createElement("wbr"));
-                var liElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "LI");
+                var liElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "LI");
                 // li 中软换行
                 if (liElement && blockElement.contains(liElement)) {
                     liElement.innerHTML = "<blockquote data-block=\"0\">".concat(liElement.innerHTML, "</blockquote>");
@@ -9138,12 +9691,12 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                 else {
                     blockElement.outerHTML = "<blockquote data-block=\"0\">".concat(blockElement.outerHTML, "</blockquote>");
                 }
-                (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+                (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             }
         }
         else if (commandName === "check" || commandName === "list" || commandName === "ordered-list") {
             listToggle(vditor, range, commandName, false);
-            (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             useHighlight = false;
             removeCurrentToolbar(vditor.toolbar.elements, ["check", "list", "ordered-list"]);
             actionBtn.classList.add("vditor-menu--current");
@@ -9151,17 +9704,17 @@ var toolbarEvent = function (vditor, actionBtn, event) {
         else if (commandName === "inline-code") {
             if (range.toString() === "") {
                 var node = document.createElement("code");
-                node.textContent = constants/* Constants.ZWSP */.g.ZWSP;
+                node.textContent = constants/* Constants */.Y.ZWSP;
                 range.insertNode(node);
                 range.setStart(node.firstChild, 1);
                 range.collapse(true);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
             else if (range.startContainer.nodeType === 3) {
                 var node = document.createElement("code");
                 range.surroundContents(node);
                 range.insertNode(node);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
             actionBtn.classList.add("vditor-menu--current");
         }
@@ -9182,7 +9735,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
             if (blockElement) {
                 blockElement.outerHTML = vditor.lute.SpinVditorDOM(blockElement.outerHTML);
             }
-            (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             vditor.wysiwyg.element.querySelectorAll(".vditor-wysiwyg__preview[data-render='2']").forEach(function (item) {
                 processCodeRender(item, vditor);
             });
@@ -9191,7 +9744,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
         else if (commandName === "link") {
             if (range.toString() === "") {
                 var aElement = document.createElement("a");
-                aElement.innerText = constants/* Constants.ZWSP */.g.ZWSP;
+                aElement.innerText = constants/* Constants */.Y.ZWSP;
                 range.insertNode(aElement);
                 range.setStart(aElement.firstChild, 1);
                 range.collapse(true);
@@ -9207,7 +9760,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                 node.innerHTML = range.toString();
                 range.surroundContents(node);
                 range.insertNode(node);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
                 genAPopover(vditor, node, range);
                 var textInputElements = vditor.wysiwyg.popover.querySelectorAll("input");
                 textInputElements[0].value = node.innerText;
@@ -9219,7 +9772,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
         else if (commandName === "table") {
             var tableHTML_1 = "<table data-block=\"0\"><thead><tr><th>col1<wbr></th><th>col2</th><th>col3</th></tr></thead><tbody><tr><td> </td><td> </td><td> </td></tr><tr><td> </td><td> </td><td> </td></tr></tbody></table>";
             if (range.toString().trim() === "") {
-                if (blockElement && blockElement.innerHTML.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "") {
+                if (blockElement && blockElement.innerHTML.trim().replace(constants/* Constants */.Y.ZWSP, "") === "") {
                     blockElement.outerHTML = tableHTML_1;
                 }
                 else {
@@ -9227,7 +9780,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                 }
                 range.selectNode(vditor.wysiwyg.element.querySelector("wbr").previousSibling);
                 vditor.wysiwyg.element.querySelector("wbr").remove();
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
             else {
                 tableHTML_1 = "<table data-block=\"0\"><thead><tr>";
@@ -9260,7 +9813,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                 });
                 tableHTML_1 += "</tbody></table>";
                 document.execCommand("insertHTML", false, tableHTML_1);
-                (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+                (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             }
             useHighlight = false;
             actionBtn.classList.add("vditor-menu--disabled");
@@ -9274,7 +9827,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                 else {
                     blockElement.insertAdjacentHTML("afterend", hrHTML);
                 }
-                (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+                (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             }
         }
         else {
@@ -9293,15 +9846,15 @@ var toolbarEvent = function (vditor, actionBtn, event) {
                     tagName = "s";
                 }
                 var node = document.createElement(tagName);
-                node.textContent = constants/* Constants.ZWSP */.g.ZWSP;
+                node.textContent = constants/* Constants */.Y.ZWSP;
                 range.insertNode(node);
-                if (node.previousSibling && node.previousSibling.textContent === constants/* Constants.ZWSP */.g.ZWSP) {
+                if (node.previousSibling && node.previousSibling.textContent === constants/* Constants */.Y.ZWSP) {
                     // 移除多层嵌套中的 zwsp
                     node.previousSibling.textContent = "";
                 }
                 range.setStart(node.firstChild, 1);
                 range.collapse(true);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
             else {
                 document.execCommand(commandName, false, "");
@@ -9316,7 +9869,7 @@ var toolbarEvent = function (vditor, actionBtn, event) {
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/MenuItem.ts
+;// ./src/ts/toolbar/MenuItem.ts
 
 
 
@@ -9331,9 +9884,9 @@ var MenuItem = /** @class */ (function () {
         if (menuItem.className) {
             (_a = this.element.classList).add.apply(_a, menuItem.className.split(" "));
         }
-        var hotkey = menuItem.hotkey ? " <".concat((0,compatibility/* updateHotkeyTip */.ns)(menuItem.hotkey), ">") : "";
+        var hotkey = menuItem.hotkey ? " <".concat((0,compatibility/* updateHotkeyTip */.fG)(menuItem.hotkey), ">") : "";
         if (menuItem.level === 2) {
-            hotkey = menuItem.hotkey ? " &lt;".concat((0,compatibility/* updateHotkeyTip */.ns)(menuItem.hotkey), "&gt;") : "";
+            hotkey = menuItem.hotkey ? " &lt;".concat((0,compatibility/* updateHotkeyTip */.fG)(menuItem.hotkey), "&gt;") : "";
         }
         var tip = menuItem.tip ? menuItem.tip + hotkey : "".concat(window.VditorI18n[menuItem.name]).concat(hotkey);
         var tagName = menuItem.name === "upload" ? "div" : "button";
@@ -9352,9 +9905,9 @@ var MenuItem = /** @class */ (function () {
         if (!menuItem.prefix) {
             return;
         }
-        this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             if (vditor.currentMode === "wysiwyg") {
@@ -9372,7 +9925,7 @@ var MenuItem = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/EditMode.ts
+;// ./src/ts/toolbar/EditMode.ts
 var __extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -9401,7 +9954,9 @@ var __extends = (undefined && undefined.__extends) || (function () {
 
 
 
+
 var setEditMode = function (vditor, type, event) {
+    var _a;
     var markdownText;
     if (typeof event !== "string") {
         hidePanel(vditor, ["subToolbar", "hint"]);
@@ -9423,8 +9978,8 @@ var setEditMode = function (vditor, type, event) {
     else {
         vditor.preview.element.style.display = "none";
     }
-    enableToolbar(vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS */.g.EDIT_TOOLBARS);
-    removeCurrentToolbar(vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS */.g.EDIT_TOOLBARS);
+    enableToolbar(vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS);
+    removeCurrentToolbar(vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS);
     disableToolbar(vditor.toolbar.elements, ["outdent", "indent"]);
     if (type === "ir") {
         hideToolbar(vditor.toolbar.elements, ["both"]);
@@ -9447,7 +10002,7 @@ var setEditMode = function (vditor, type, event) {
             processCodeRender(item, vditor);
         });
         vditor.ir.element.querySelectorAll(".vditor-toc").forEach(function (item) {
-            (0,mathRender/* mathRender */.H)(item, {
+            (0,mathRender/* mathRender */.T)(item, {
                 cdn: vditor.options.cdn,
                 math: vditor.options.preview.math,
             });
@@ -9470,7 +10025,7 @@ var setEditMode = function (vditor, type, event) {
             enableInput: false,
         });
         vditor.wysiwyg.element.querySelectorAll(".vditor-toc").forEach(function (item) {
-            (0,mathRender/* mathRender */.H)(item, {
+            (0,mathRender/* mathRender */.T)(item, {
                 cdn: vditor.options.cdn,
                 math: vditor.options.preview.math,
             });
@@ -9515,6 +10070,10 @@ var setEditMode = function (vditor, type, event) {
         vditor.toolbar.elements["edit-mode"].querySelector("button[data-mode=\"".concat(vditor.currentMode, "\"]")).classList.add("vditor-menu--current");
     }
     vditor.outline.toggle(vditor, vditor.currentMode !== "sv" && vditor.options.outline.enable, typeof event !== "string");
+    (_a = vditor.find) === null || _a === void 0 ? void 0 : _a.refresh();
+    if (typeof event !== "string") {
+        notifyConfigChange(vditor);
+    }
 };
 var EditMode = /** @class */ (function (_super) {
     __extends(EditMode, _super);
@@ -9522,7 +10081,7 @@ var EditMode = /** @class */ (function (_super) {
         var _this = _super.call(this, vditor, menuItem) || this;
         var panelElement = document.createElement("div");
         panelElement.className = "vditor-hint".concat(menuItem.level === 2 ? "" : " vditor-panel--arrow");
-        panelElement.innerHTML = "<button data-mode=\"wysiwyg\">".concat(window.VditorI18n.wysiwyg, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘7"), "></button>\n<button data-mode=\"ir\">").concat(window.VditorI18n.instantRendering, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘8"), "></button>\n<button data-mode=\"sv\">").concat(window.VditorI18n.splitView, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘9"), "></button>");
+        panelElement.innerHTML = "<button data-mode=\"wysiwyg\">".concat(window.VditorI18n.wysiwyg, " &lt;").concat((0,compatibility/* updateHotkeyTip */.fG)("⌥⌘7"), "></button>\n<button data-mode=\"ir\">").concat(window.VditorI18n.instantRendering, " &lt;").concat((0,compatibility/* updateHotkeyTip */.fG)("⌥⌘8"), "></button>\n<button data-mode=\"sv\">").concat(window.VditorI18n.splitView, " &lt;").concat((0,compatibility/* updateHotkeyTip */.fG)("⌥⌘9"), "></button>");
         _this.element.appendChild(panelElement);
         _this._bindEvent(vditor, panelElement, menuItem);
         return _this;
@@ -9530,19 +10089,19 @@ var EditMode = /** @class */ (function (_super) {
     EditMode.prototype._bindEvent = function (vditor, panelElement, menuItem) {
         var actionBtn = this.element.children[0];
         toggleSubMenu(vditor, panelElement, actionBtn, menuItem.level);
-        panelElement.children.item(0).addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        panelElement.children.item(0).addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             // wysiwyg
             setEditMode(vditor, "wysiwyg", event);
             event.preventDefault();
             event.stopPropagation();
         });
-        panelElement.children.item(1).addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        panelElement.children.item(1).addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             // ir
             setEditMode(vditor, "ir", event);
             event.preventDefault();
             event.stopPropagation();
         });
-        panelElement.children.item(2).addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        panelElement.children.item(2).addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             // markdown
             setEditMode(vditor, "sv", event);
             event.preventDefault();
@@ -9553,16 +10112,354 @@ var EditMode = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/util/getSelectText.ts
+;// ./src/ts/util/getSelectText.ts
 
 var getSelectText = function (editor, range) {
-    if ((0,selection/* selectIsEditor */.Gb)(editor, range)) {
+    if ((0,selection/* selectIsEditor */.Co)(editor, range)) {
         return getSelection().toString();
     }
     return "";
 };
 
-;// CONCATENATED MODULE: ./src/ts/util/editorCommonEvent.ts
+;// ./src/ts/util/pairedSymbols.ts
+
+
+
+
+var pairedSymbols = {
+    "\"": "\"", "'": "'", "`": "`", "(": ")", "[": "]", "{": "}",
+    "“": "”", "‘": "’", "（": "）", "【": "】", "「": "」", "『": "』", "《": "》",
+};
+var wrapSelection = function (vditor, opening) {
+    if (!opening || opening.length !== 1) {
+        return false;
+    }
+    var closing = pairedSymbols[opening];
+    if (!closing) {
+        return false;
+    }
+    var editor = vditor[vditor.currentMode].element;
+    if (vditor.currentMode === "sv") {
+        var textarea = vditor.sv.element;
+        if (textarea.disabled || textarea.selectionStart === textarea.selectionEnd) {
+            return false;
+        }
+        var start = textarea.selectionStart;
+        var end_1 = textarea.selectionEnd;
+        textarea.setRangeText(opening + textarea.value.substring(start, end_1) + closing, start, end_1, "end");
+        processAfterRender(vditor);
+        return true;
+    }
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
+    if (editor.getAttribute("contenteditable") !== "true" || range.toString() === "" ||
+        !editor.contains(range.startContainer) || !editor.contains(range.endContainer)) {
+        return false;
+    }
+    var contents = range.extractContents();
+    var fragment = document.createDocumentFragment();
+    var end = document.createTextNode(closing);
+    fragment.append(document.createTextNode(opening), contents, end);
+    range.insertNode(fragment);
+    range.setStartAfter(end);
+    range.collapse(true);
+    (0,selection/* setSelectionFocus */.jl)(range);
+    if (vditor.currentMode === "ir") {
+        input(vditor, range, true);
+    }
+    else {
+        input_input(vditor, range);
+    }
+    return true;
+};
+var deleteEmptyPair = function (vditor) {
+    if (vditor.currentMode === "sv") {
+        var textarea = vditor.sv.element;
+        var offset_1 = textarea.selectionStart;
+        if (textarea.disabled || offset_1 !== textarea.selectionEnd || !isPair(textarea.value[offset_1 - 1], textarea.value[offset_1])) {
+            return false;
+        }
+        var depth_1 = pairDepth(textarea.value.substring(0, offset_1), textarea.value.substring(offset_1));
+        textarea.setRangeText("", offset_1 - depth_1, offset_1 + depth_1, "end");
+        processAfterRender(vditor);
+        return true;
+    }
+    var editor = vditor[vditor.currentMode].element;
+    var range = (0,selection/* getEditorRange */.RN)(vditor).cloneRange();
+    if (editor.getAttribute("contenteditable") !== "true" || range.toString() !== "" || !editor.contains(range.startContainer)) {
+        return false;
+    }
+    range.collapse(true);
+    var node = range.startContainer;
+    var offset = range.startOffset;
+    var isText = node.nodeType === Node.TEXT_NODE;
+    var left = isText ? (offset ? node : node.previousSibling) : node.childNodes[offset - 1];
+    var right = isText ? (offset < node.textContent.length ? node : node.nextSibling) : node.childNodes[offset];
+    if ((left === null || left === void 0 ? void 0 : left.nodeType) !== Node.TEXT_NODE || (right === null || right === void 0 ? void 0 : right.nodeType) !== Node.TEXT_NODE || left.parentNode !== right.parentNode) {
+        return false;
+    }
+    var start = left === node ? offset - 1 : left.textContent.length - 1;
+    var end = right === node ? offset : 0;
+    if (!isPair(left.textContent[start], right.textContent[end])) {
+        return false;
+    }
+    var depth = pairDepth(left.textContent.substring(0, start + 1), right.textContent.substring(end));
+    range.setStart(left, start - depth + 1);
+    range.setEnd(right, end + depth);
+    range.deleteContents();
+    (0,selection/* setSelectionFocus */.jl)(range);
+    if (vditor.currentMode === "ir") {
+        input(vditor, range, true);
+    }
+    else {
+        input_input(vditor, range);
+    }
+    return true;
+};
+var isPair = function (opening, closing) { return !!opening && !!closing &&
+    (pairedSymbols[opening] === closing || (["*", "~", "$"].includes(opening) && opening === closing)); };
+var pairDepth = function (left, right) {
+    var marker = left[left.length - 1];
+    if (!["*", "~", "$", "`"].includes(marker)) {
+        return 1;
+    }
+    var before = 0;
+    var after = 0;
+    while (left[left.length - before - 1] === marker) {
+        before++;
+    }
+    while (right[after] === marker) {
+        after++;
+    }
+    return Math.min(before, after);
+};
+
+;// ./src/ts/util/taskNavigation.ts
+var getTaskPrefix = function (root, range) {
+    var element = range.startContainer.nodeType === Node.ELEMENT_NODE ?
+        range.startContainer : range.startContainer.parentElement;
+    var item = element === null || element === void 0 ? void 0 : element.closest("li.vditor-task");
+    var firstElement = item === null || item === void 0 ? void 0 : item.firstElementChild;
+    var checkbox = (firstElement === null || firstElement === void 0 ? void 0 : firstElement.tagName) === "P" ? firstElement.firstElementChild : firstElement;
+    if (!item || !root.contains(item) || (checkbox === null || checkbox === void 0 ? void 0 : checkbox.tagName) !== "INPUT" ||
+        checkbox.getAttribute("type") !== "checkbox") {
+        return;
+    }
+    var body = document.createRange();
+    var text = checkbox.nextSibling;
+    while ((text === null || text === void 0 ? void 0 : text.nodeType) === Node.TEXT_NODE && text.textContent === "") {
+        text = text.nextSibling;
+    }
+    if ((text === null || text === void 0 ? void 0 : text.nodeType) === Node.TEXT_NODE && text.textContent === " " && text.nextSibling &&
+        !(text.nextSibling instanceof Element && text.nextSibling.matches("ul, ol"))) {
+        body.selectNodeContents(text.nextSibling);
+    }
+    else if ((text === null || text === void 0 ? void 0 : text.nodeType) === Node.TEXT_NODE) {
+        body.setStart(text, text.textContent.startsWith(" ") ? 1 : 0);
+    }
+    else if (text) {
+        body.selectNodeContents(text);
+    }
+    else {
+        body.setStartAfter(checkbox);
+    }
+    body.collapse(true);
+    if (range.compareBoundaryPoints(Range.START_TO_START, body) < 0) {
+        return { item: item, body: body };
+    }
+};
+var skipTaskPrefix = function (root, event) {
+    var selection = window.getSelection();
+    if (document.activeElement !== root || root.getAttribute("contenteditable") !== "true" ||
+        !(selection === null || selection === void 0 ? void 0 : selection.isCollapsed) || !selection.rangeCount || !root.contains(selection.anchorNode)) {
+        return;
+    }
+    var prefix = getTaskPrefix(root, selection.getRangeAt(0));
+    if (!prefix) {
+        return;
+    }
+    var body = prefix.body;
+    var item = prefix.item;
+    var backwardKey = getComputedStyle(prefix.item).direction === "rtl" ? "ArrowRight" : "ArrowLeft";
+    if (event.key !== backwardKey || typeof selection.modify !== "function") {
+        selection.removeAllRanges();
+        selection.addRange(body);
+        return;
+    }
+    // 复选框附近可能有多个等价的 DOM 边界，继续沿浏览器原生方向移动到正文。
+    var visited = new Map();
+    while (prefix) {
+        var node = selection.anchorNode;
+        var offset = selection.anchorOffset;
+        var offsets = visited.get(node) || new Set();
+        if (offsets.has(offset)) {
+            selection.removeAllRanges();
+            selection.addRange(body);
+            return;
+        }
+        offsets.add(offset);
+        visited.set(node, offsets);
+        selection.modify("move", event.key === "ArrowLeft" ? "left" : "right", "character");
+        if (!selection.rangeCount || !root.contains(selection.anchorNode)) {
+            selection.removeAllRanges();
+            selection.addRange(body);
+            return;
+        }
+        prefix = getTaskPrefix(root, selection.getRangeAt(0));
+        if (prefix && prefix.item !== item) {
+            selection.removeAllRanges();
+            selection.addRange(prefix.body);
+            return;
+        }
+    }
+};
+var bindTaskNavigation = function (vditor, root) {
+    var navigation;
+    var timeout;
+    root.addEventListener("compositionstart", function () {
+        clearTimeout(timeout);
+        navigation = undefined;
+    });
+    root.addEventListener("keydown", function (event) {
+        var _a;
+        clearTimeout(timeout);
+        navigation = undefined;
+        if (vditor.currentMode === "sv" || vditor[vditor.currentMode].composingLock || event.isComposing ||
+            event.shiftKey || event.ctrlKey || event.metaKey ||
+            event.altKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight") ||
+            !((_a = window.getSelection()) === null || _a === void 0 ? void 0 : _a.isCollapsed)) {
+            return;
+        }
+        navigation = event;
+        // 等待默认光标移动，按住方向键时每次重复也会跳过任务标记。
+        timeout = window.setTimeout(function () {
+            if (navigation === event && !event.defaultPrevented) {
+                skipTaskPrefix(root, event);
+            }
+        });
+    }, true);
+    root.addEventListener("keyup", function (event) {
+        if ((navigation === null || navigation === void 0 ? void 0 : navigation.key) === event.key) {
+            clearTimeout(timeout);
+            if (!navigation.defaultPrevented && !event.isComposing && !event.shiftKey && !event.ctrlKey &&
+                !event.metaKey && !event.altKey) {
+                skipTaskPrefix(root, event);
+            }
+            navigation = undefined;
+        }
+    }, true);
+};
+
+;// ./src/ts/util/imageDrag.ts
+
+
+var getImageNode = function (image, mode) {
+    if (mode === "ir") {
+        var node_1 = image.closest("[data-type='img']");
+        if (!node_1) {
+            return undefined;
+        }
+        var link_1 = node_1.parentElement;
+        if (link_1.getAttribute("data-type") === "a" && Array.from(link_1.childNodes).every(function (child) {
+            return child === node_1 || (child.nodeType === Node.TEXT_NODE && !child.textContent.trim()) ||
+                (child instanceof HTMLElement && child.classList.contains("vditor-ir__marker"));
+        })) {
+            return link_1;
+        }
+        return node_1;
+    }
+    var link = image.parentElement;
+    return link.tagName === "A" && link.childNodes.length === 1 ? link : image;
+};
+var bindImageDrag = function (vditor, editor) {
+    var dragged;
+    var editable = function () { return vditor.currentMode !== "sv" && vditor[vditor.currentMode].element === editor &&
+        editor.getAttribute("contenteditable") === "true"; };
+    var copy = function (event) { return event.ctrlKey || event.altKey || event.metaKey; };
+    editor.addEventListener("dragstart", function (event) {
+        dragged = undefined;
+        if (!(event.target instanceof HTMLImageElement)) {
+            return;
+        }
+        if (!editable() || event.target.closest("[contenteditable='false'], .vditor-ir__preview, .vditor-wysiwyg__preview")) {
+            event.preventDefault();
+            return;
+        }
+        dragged = getImageNode(event.target, vditor.currentMode);
+        if (dragged) {
+            event.dataTransfer.effectAllowed = "copyMove";
+        }
+        else {
+            event.preventDefault();
+        }
+    });
+    editor.addEventListener("dragend", function () { dragged = undefined; });
+    editor.addEventListener("dragover", function (event) {
+        if (dragged && editable()) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = copy(event) ? "copy" : "move";
+        }
+    });
+    return function (event) {
+        var _a;
+        if (!dragged) {
+            return false;
+        }
+        var source = dragged;
+        dragged = undefined;
+        event.preventDefault();
+        if (!editable() || !editor.contains(source)) {
+            return true;
+        }
+        // 浏览器命中位置只用于定位，图片和 Markdown 标记作为同一个节点移动。
+        var doc = editor.ownerDocument;
+        var range;
+        if (doc.caretRangeFromPoint) {
+            range = doc.caretRangeFromPoint(event.clientX, event.clientY);
+        }
+        else {
+            var position = (_a = doc.caretPositionFromPoint) === null || _a === void 0 ? void 0 : _a.call(doc, event.clientX, event.clientY);
+            if (position) {
+                range = doc.createRange();
+                range.setStart(position.offsetNode, position.offset);
+                range.collapse(true);
+            }
+        }
+        if (!range || !editor.contains(range.startContainer) || source.contains(range.startContainer)) {
+            return true;
+        }
+        var target = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+        if (target.closest("[contenteditable='false'], .vditor-ir__marker, .vditor-ir__preview, " +
+            ".vditor-wysiwyg__block, .vditor-wysiwyg__preview, code, [data-type='code-block'], [data-type='img'], " +
+            "[data-type='math-inline'], [data-type='math-block'], [data-type='html-inline'], [data-type='html-block'], " +
+            "[data-type='link-ref-defs-block']")) {
+            return true;
+        }
+        var sourceRange = doc.createRange();
+        sourceRange.selectNode(source);
+        (0,selection/* setSelectionFocus */.jl)(sourceRange);
+        vditor.undo.addToUndoStack(vditor);
+        var node = copy(event) ? source.cloneNode(true) : source;
+        if (range.startContainer === editor) {
+            var paragraph = doc.createElement("p");
+            paragraph.setAttribute("data-block", "0");
+            range.insertNode(paragraph);
+            range.selectNodeContents(paragraph);
+        }
+        range.insertNode(node);
+        range.setStartAfter(node);
+        range.collapse(true);
+        (0,selection/* setSelectionFocus */.jl)(range);
+        // 即使撤销延迟未到，也为一次拖拽保留完整的前后状态。
+        execAfterRender(vditor);
+        vditor.undo.addToUndoStack(vditor);
+        return true;
+    };
+};
+
+;// ./src/ts/util/editorCommonEvent.ts
+
+
+
 
 
 
@@ -9596,7 +10493,7 @@ var dblclickEvent = function (vditor, editorElement) {
                 vditor.options.image.preview(event.target);
             }
             else if (vditor.options.image.isPreview) {
-                (0,preview_image/* previewImage */.E)(event.target, vditor.options.lang, vditor.options.theme);
+                (0,preview_image/* previewImage */.o)(event.target, vditor.options.lang, vditor.options.theme);
             }
         }
     });
@@ -9608,13 +10505,13 @@ var blurEvent = function (vditor, editorElement) {
             if (expandElement) {
                 expandElement.classList.remove("vditor-ir__node--expand");
             }
-            vditor.ir.range = (0,selection/* getEditorRange */.zh)(vditor);
+            vditor.ir.range = (0,selection/* getEditorRange */.RN)(vditor);
         }
         else if (vditor.currentMode === "wysiwyg") {
             if (!vditor.wysiwyg.selectPopover.contains(event.relatedTarget)) {
                 vditor.wysiwyg.hideComment();
             }
-            vditor.wysiwyg.range = (0,selection/* getEditorRange */.zh)(vditor);
+            vditor.wysiwyg.range = (0,selection/* getEditorRange */.RN)(vditor);
         }
         if (vditor.options.blur) {
             vditor.options.blur(getMarkdown(vditor));
@@ -9625,12 +10522,16 @@ var dropEvent = function (vditor, editorElement, pasteCode) {
     if (pasteCode === void 0) { pasteCode = function (code) {
         document.execCommand("insertHTML", false, code);
     }; }
+    var dropImage = bindImageDrag(vditor, editorElement);
     editorElement.addEventListener("dragstart", function (event) {
         // 选中编辑器中的文字进行拖拽
-        event.dataTransfer.setData(constants/* Constants.DROP_EDITOR */.g.DROP_EDITOR, constants/* Constants.DROP_EDITOR */.g.DROP_EDITOR);
+        event.dataTransfer.setData(constants/* Constants */.Y.DROP_EDITOR, constants/* Constants */.Y.DROP_EDITOR);
     });
     editorElement.addEventListener("drop", function (event) {
-        if (event.dataTransfer.getData(constants/* Constants.DROP_EDITOR */.g.DROP_EDITOR)) {
+        if (dropImage(event)) {
+            return;
+        }
+        if (event.dataTransfer.getData(constants/* Constants */.Y.DROP_EDITOR)) {
             // 编辑器内选中文字拖拽
             execAfterRender(vditor);
         }
@@ -9670,7 +10571,7 @@ var scrollCenter = function (vditor) {
             lineHeight;
     }
     else {
-        cursorTop = (0,selection/* getCursorPosition */.Ny)(editorElement).top;
+        cursorTop = (0,selection/* getCursorPosition */.Ey)(editorElement).top;
     }
     if (vditor.options.height === "auto" && !vditor.element.classList.contains("vditor--fullscreen")) {
         window.scrollTo(window.scrollX, cursorTop + vditor.element.offsetTop + vditor.toolbar.element.offsetHeight - window.innerHeight / 2 + 10);
@@ -9680,9 +10581,41 @@ var scrollCenter = function (vditor) {
     }
 };
 var hotkeyEvent = function (vditor, editorElement) {
+    bindTaskNavigation(vditor, editorElement);
+    editorElement.addEventListener("beforeinput", function (event) {
+        if (!event.cancelable || event.defaultPrevented || event.isComposing) {
+            return;
+        }
+        if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
+            if (vditor[vditor.currentMode].composingLock) {
+                return;
+            }
+            event.preventDefault();
+            if (event.inputType === "historyUndo") {
+                vditor.undo.undo(vditor);
+            }
+            else {
+                vditor.undo.redo(vditor);
+            }
+            return;
+        }
+        if ((event.inputType === "insertText" && wrapSelection(vditor, event.data)) ||
+            (["deleteContentBackward", "deleteContentForward"].includes(event.inputType) && deleteEmptyPair(vditor))) {
+            event.preventDefault();
+        }
+    });
+    editorElement.addEventListener("keyup", function (event) {
+        if (!event.isComposing && /^(Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/.test(event.key)) {
+            scrollCenter(vditor);
+        }
+    });
     editorElement.addEventListener("keydown", function (event) {
         if (!event.isComposing && vditor.options.keydown) {
             vditor.options.keydown(event);
+        }
+        if (!event.isComposing && (0,compatibility/* isCtrl */._0)(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "c") {
+            // 复制保留原生 copy 事件，避免撤销记录在取出剪贴板内容前改写选区。
+            return;
         }
         // hint: 上下选择
         if ((vditor.options.hint.extend.length > 1 || vditor.toolbar.elements.emoji) &&
@@ -9709,19 +10642,27 @@ var hotkeyEvent = function (vditor, editorElement) {
                 return;
             }
         }
+        if (!event.isComposing && !event.defaultPrevented && vditor.currentMode !== "sv" && matchHotKey("⌘A", event)) {
+            // 目录等不可编辑节点也属于正文，全选需覆盖整个编辑区。
+            var range = editorElement.ownerDocument.createRange();
+            range.selectNodeContents(editorElement);
+            (0,selection/* setSelectionFocus */.jl)(range);
+            event.preventDefault();
+            return;
+        }
         if (vditor.options.ctrlEnter && matchHotKey("⌘Enter", event)) {
             vditor.options.ctrlEnter(getMarkdown(vditor));
             event.preventDefault();
             return;
         }
         // undo
-        if (matchHotKey("⌘Z", event) && !vditor.toolbar.elements.undo) {
+        if (!event.isComposing && matchHotKey("⌘Z", event)) {
             vditor.undo.undo(vditor);
             event.preventDefault();
             return;
         }
         // redo
-        if (matchHotKey("⌘Y", event) && !vditor.toolbar.elements.redo) {
+        if (!event.isComposing && matchHotKey("⌘Y", event)) {
             vditor.undo.redo(vditor);
             event.preventDefault();
             return;
@@ -9729,7 +10670,7 @@ var hotkeyEvent = function (vditor, editorElement) {
         // esc
         if (event.key === "Escape") {
             if (vditor.hint.element.style.display === "block") {
-                vditor.hint.element.style.display = "none";
+                vditor.hint.hide();
             }
             else if (vditor.options.esc && !event.isComposing) {
                 vditor.options.esc(getMarkdown(vditor));
@@ -9738,10 +10679,10 @@ var hotkeyEvent = function (vditor, editorElement) {
             return;
         }
         // h1 - h6 hotkey
-        if ((0,compatibility/* isCtrl */.yl)(event) && event.altKey && !event.shiftKey && /^Digit[1-6]$/.test(event.code)) {
+        if ((0,compatibility/* isCtrl */._0)(event) && event.altKey && !event.shiftKey && /^Digit[1-6]$/.test(event.code)) {
             if (vditor.currentMode === "wysiwyg") {
                 var tagName = event.code.replace("Digit", "H");
-                if ((0,hasClosest/* hasClosestByMatchTag */.lG)(getSelection().getRangeAt(0).startContainer, tagName)) {
+                if ((0,hasClosest/* hasClosestByMatchTag */._Y)(getSelection().getRangeAt(0).startContainer, tagName)) {
                     removeHeading(vditor);
                 }
                 else {
@@ -9759,7 +10700,7 @@ var hotkeyEvent = function (vditor, editorElement) {
             return true;
         }
         // toggle edit mode
-        if ((0,compatibility/* isCtrl */.yl)(event) && event.altKey && !event.shiftKey && /^Digit[7-9]$/.test(event.code)) {
+        if ((0,compatibility/* isCtrl */._0)(event) && event.altKey && !event.shiftKey && /^Digit[7-9]$/.test(event.code)) {
             if (event.code === "Digit7") {
                 setEditMode(vditor, "wysiwyg", event);
             }
@@ -9781,7 +10722,7 @@ var hotkeyEvent = function (vditor, editorElement) {
                         }
                         if (matchHotKey(subMenuItem.hotkey, event)) {
                             vditor.toolbar.elements[subMenuItem.name].children[0]
-                                .dispatchEvent(new CustomEvent((0,compatibility/* getEventName */.Le)()));
+                                .dispatchEvent(new CustomEvent((0,compatibility/* getEventName */.y3)()));
                             event.preventDefault();
                             return true;
                         }
@@ -9791,7 +10732,7 @@ var hotkeyEvent = function (vditor, editorElement) {
                 return false;
             }
             if (matchHotKey(menuItem.hotkey, event)) {
-                vditor.toolbar.elements[menuItem.name].children[0].dispatchEvent(new CustomEvent((0,compatibility/* getEventName */.Le)()));
+                vditor.toolbar.elements[menuItem.name].children[0].dispatchEvent(new CustomEvent((0,compatibility/* getEventName */.y3)()));
                 event.preventDefault();
                 return true;
             }
@@ -9805,8 +10746,8 @@ var selectEvent = function (vditor, editorElement) {
                 var selectText = getSelectText(vditor[vditor.currentMode].element);
                 if (selectText.trim()) {
                     if (vditor.currentMode === "wysiwyg" && vditor.options.comment.enable) {
-                        if (!(0,hasClosest/* hasClosestByAttribute */.a1)(event.target, "data-type", "footnotes-block") &&
-                            !(0,hasClosest/* hasClosestByAttribute */.a1)(event.target, "data-type", "link-ref-defs-block")) {
+                        if (!(0,hasClosest/* hasClosestByAttribute */.Th)(event.target, "data-type", "footnotes-block") &&
+                            !(0,hasClosest/* hasClosestByAttribute */.Th)(event.target, "data-type", "link-ref-defs-block")) {
                             vditor.wysiwyg.showComment();
                         }
                         else {
@@ -9830,7 +10771,217 @@ var selectEvent = function (vditor, editorElement) {
     });
 };
 
-;// CONCATENATED MODULE: ./src/ts/util/fixBrowserBehavior.ts
+;// ./src/ts/util/pasteIntoTable.ts
+
+
+var getCell = function (node) { return ((0,hasClosest/* hasClosestByMatchTag */._Y)(node, "TD") ||
+    (0,hasClosest/* hasClosestByMatchTag */._Y)(node, "TH")); };
+var getOnlyTable = function (root) {
+    var nodes = Array.from(root.childNodes).filter(function (node) {
+        return node.nodeType !== Node.COMMENT_NODE && (node.nodeType !== Node.TEXT_NODE || node.textContent.trim());
+    });
+    if (nodes.length !== 1 || !(nodes[0] instanceof HTMLElement)) {
+        return;
+    }
+    var element = nodes[0];
+    if (element.tagName === "TABLE") {
+        return element;
+    }
+    if (["DIV", "BODY", "HTML", "SPAN"].includes(element.tagName)) {
+        return getOnlyTable(element);
+    }
+};
+var parseMarkdownTableRows = function (text) {
+    var lines = text.trim().split(/\r?\n/);
+    var matrix = [];
+    for (var _i = 0, lines_1 = lines; _i < lines_1.length; _i++) {
+        var line = lines_1[_i];
+        var row = line.trim();
+        if (!row.startsWith("|") || !row.endsWith("|")) {
+            return null;
+        }
+        var cells = [];
+        var cell = "";
+        for (var i = 1; i < row.length - 1; i++) {
+            if (row[i] === "\\" && i + 1 < row.length - 1) {
+                cell += row[i] + row[++i];
+            }
+            else if (row[i] === "|") {
+                cells.push(cell.trim());
+                cell = "";
+            }
+            else {
+                cell += row[i];
+            }
+        }
+        cells.push(cell.trim());
+        if (matrix.length === 1 && cells.every(function (value) { return /^:?-+:?$/.test(value); })) {
+            continue;
+        }
+        matrix.push(cells);
+    }
+    return matrix.length ? matrix : null;
+};
+var pasteIntoTable = function (vditor, html, markdown) {
+    if (markdown === void 0) { markdown = ""; }
+    if (vditor.currentMode === "sv") {
+        return false;
+    }
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
+    var startCell = getCell(range.startContainer);
+    if (!startCell || startCell !== getCell(range.endContainer)) {
+        return false;
+    }
+    var source = document.createElement("div");
+    if (markdown) {
+        var matrix = parseMarkdownTableRows(markdown);
+        if (!matrix) {
+            return false;
+        }
+        var rows = matrix.map(function (row) { return "| " + row.join(" | ") + " |"; });
+        rows.splice(1, 0, "| " + matrix[0].map(function () { return "---"; }).join(" | ") + " |");
+        html = vditor.lute.Md2HTML(rows.join("\n"));
+    }
+    html = Lute.Sanitize(html);
+    source.innerHTML = html;
+    if (!getOnlyTable(source)) {
+        return false;
+    }
+    // 通过解析器生成目标模式的单元格，避免带入外部样式和不支持的嵌套结构。
+    source.innerHTML = vditor.currentMode === "ir" ? vditor.lute.HTML2VditorIRDOM(html) :
+        vditor.lute.HTML2VditorDOM(html);
+    var sourceTable = source.querySelector("table");
+    if (!(sourceTable === null || sourceTable === void 0 ? void 0 : sourceTable.rows.length) || !sourceTable.rows[0].cells.length) {
+        return false;
+    }
+    var table = startCell.closest("table");
+    var rowIndex = startCell.parentElement.rowIndex;
+    var colIndex = startCell.cellIndex;
+    var width = Math.max(table.rows[0].cells.length, colIndex + sourceTable.rows[0].cells.length);
+    // 所有行保持相同宽度，防止 Markdown 规范化时截断新增列。
+    while (table.rows.length < rowIndex + sourceTable.rows.length) {
+        var body = table.tBodies[0] || table.createTBody();
+        body.insertRow();
+    }
+    Array.from(table.rows).forEach(function (row) {
+        while (row.cells.length < width) {
+            row.appendChild(document.createElement(row.parentElement.tagName === "THEAD" ? "th" : "td"));
+        }
+    });
+    var lastCell = startCell;
+    Array.from(sourceTable.rows).forEach(function (row, r) {
+        Array.from(row.cells).forEach(function (cell, c) {
+            lastCell = table.rows[rowIndex + r].cells[colIndex + c];
+            lastCell.innerHTML = cell.innerHTML;
+        });
+    });
+    range.selectNodeContents(lastCell);
+    range.collapse(false);
+    (0,selection/* setSelectionFocus */.jl)(range);
+    return true;
+};
+var buildTableSelectionClipboard = function (vditor, range) {
+    var _a;
+    var start = getCell(range.startContainer);
+    var end = getCell(range.endContainer);
+    if (!start || !end || start === end || start.closest("table") !== end.closest("table")) {
+        return null;
+    }
+    var table = start.closest("table");
+    var firstRow = start.parentElement.rowIndex;
+    var lastRow = end.parentElement.rowIndex;
+    var left = Math.min(start.cellIndex, end.cellIndex);
+    var right = Math.max(start.cellIndex, end.cellIndex);
+    var html = "<table><thead>";
+    for (var r = firstRow; r <= lastRow; r++) {
+        html += "<tr>";
+        for (var c = left; c <= right; c++) {
+            var tag = r === firstRow ? "th" : "td";
+            html += "<".concat(tag, ">").concat(((_a = table.rows[r].cells[c]) === null || _a === void 0 ? void 0 : _a.innerHTML) || "", "</").concat(tag, ">");
+        }
+        html += "</tr>";
+        if (r === firstRow) {
+            html += "</thead><tbody>";
+        }
+    }
+    html += "</tbody></table>";
+    var plain = (vditor.currentMode === "ir" ? vditor.lute.VditorIRDOM2Md(html) :
+        vditor.lute.VditorDOM2Md(html)).trim();
+    return { plain: plain, html: vditor.lute.Md2HTML(plain) };
+};
+
+;// ./src/ts/util/pasteLink.ts
+
+
+var containsPlainText = function (node, marker) {
+    var _a, _b;
+    if (node.Type === "NodeLink" || node.Type === "NodeImage") {
+        return false;
+    }
+    return (node.Type === "NodeText" && !!((_a = node.Data) === null || _a === void 0 ? void 0 : _a.includes(marker))) ||
+        !!((_b = node.Children) === null || _b === void 0 ? void 0 : _b.some(function (child) { return containsPlainText(child, marker); }));
+};
+// 百分号编码语法字符和实体中的非保留字符，保持查询参数分隔符和 Markdown 往返语义。
+var escapeDestination = function (text) {
+    var encode = function (character) { return "%" + character.charCodeAt(0).toString(16).toUpperCase(); };
+    return text.replace(/[\\()<>|]/g, encode).replace(/&(?:#[xX]?)?([a-zA-Z0-9])(?=[a-zA-Z0-9]*;)/g, function (match, character) { return match.slice(0, -1) + encode(character); });
+};
+var pasteUnfinishedIRLinkDestination = function (vditor, text) {
+    if (vditor.currentMode !== "ir" || !vditor.lute.IsValidLinkDest(text)) {
+        return false;
+    }
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
+    var block = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
+    if (!block || !block.contains(range.endContainer) ||
+        (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "a") ||
+        (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "CODE")) {
+        return false;
+    }
+    var prefix = range.cloneRange();
+    prefix.selectNodeContents(block);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    if (!/(?:^|[^\\])!?\[(?:\\.|[^[\]\\\r\n])+\]\(\s*$/.test(prefix.toString())) {
+        return false;
+    }
+    var destination = document.createTextNode(escapeDestination(text));
+    range.deleteContents();
+    range.insertNode(destination);
+    range.setStartAfter(destination);
+    range.collapse(true);
+    return true;
+};
+var getPastedLink = function (vditor, text) {
+    if (!vditor.lute.IsValidLinkDest(text)) {
+        return text;
+    }
+    var selectedText;
+    if (vditor.currentMode === "sv") {
+        var element = vditor.sv.element;
+        var start = element.selectionStart;
+        var end = element.selectionEnd;
+        var marker = "vditorlink" + Lute.NewNodeID();
+        // 使用解析后的节点判断插入位置，避免在链接地址、代码和公式等语法内生成链接。
+        var tree = JSON.parse(vditor.lute.RenderJSON(element.value.substring(0, start) + marker + element.value.substring(end)));
+        if (!containsPlainText(tree, marker)) {
+            return text;
+        }
+        selectedText = element.value.substring(start, end);
+    }
+    else {
+        var range = (0,selection/* getEditorRange */.RN)(vditor);
+        if ((0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "A") || (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "CODE") ||
+            (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "a") ||
+            (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-ir__marker--link")) {
+            return text;
+        }
+        selectedText = range.toString();
+    }
+    var title = (selectedText || text).replace(/[\\`*_[\]!~^=$&<>|:]/g, "\\$&");
+    var destination = escapeDestination(text);
+    return "[".concat(title, "](").concat(destination, ")");
+};
+
+;// ./src/ts/util/fixBrowserBehavior.ts
 var __makeTemplateObject = (undefined && undefined.__makeTemplateObject) || function (cooked, raw) {
     if (Object.defineProperty) { Object.defineProperty(cooked, "raw", { value: raw }); } else { cooked.raw = raw; }
     return cooked;
@@ -9887,10 +11038,14 @@ var fixBrowserBehavior_generator = (undefined && undefined.__generator) || funct
 
 
 
+
+
+
+
 // https://github.com/Vanessa219/vditor/issues/508 软键盘无法删除空块
 var fixGSKeyBackspace = function (event, vditor, startContainer) {
     if (event.keyCode === 229 && event.code === "" && event.key === "Unidentified" && vditor.currentMode !== "sv") {
-        var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(startContainer);
+        var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(startContainer);
         // 移动端的标点符号都显示为 299，因此需限定为空删除的条件
         if (blockElement && blockElement.textContent.trim() === "") {
             vditor[vditor.currentMode].composingLock = true;
@@ -9899,20 +11054,63 @@ var fixGSKeyBackspace = function (event, vditor, startContainer) {
     }
     return true;
 };
+var deleteEmptyHeading = function (event, vditor, range) {
+    if ((event.key !== "Backspace" && (event.key !== "Delete" || range.collapsed)) ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) {
+        return false;
+    }
+    var heading = (0,hasClosestByHeadings/* hasClosestByHeadings */.c)(range.startContainer);
+    if (!heading || !heading.contains(range.endContainer)) {
+        return false;
+    }
+    var isEmpty = function (nodes) { return Array.from(nodes).every(function (node) {
+        return (node.nodeType === Node.ELEMENT_NODE && node.getAttribute("data-type") === "heading-marker") ||
+            node.nodeName === "BR" || node.nodeName === "WBR" ||
+            (node.nodeType === Node.TEXT_NODE && node.textContent.split(constants/* Constants */.Y.ZWSP).join("").trim() === "");
+    }); };
+    if (range.collapsed) {
+        if (!isEmpty(heading.childNodes)) {
+            return false;
+        }
+    }
+    else {
+        var remainder = range.cloneRange();
+        remainder.selectNodeContents(heading);
+        remainder.setEnd(range.startContainer, range.startOffset);
+        if (!isEmpty(remainder.cloneContents().childNodes)) {
+            return false;
+        }
+        remainder.selectNodeContents(heading);
+        remainder.setStart(range.endContainer, range.endOffset);
+        if (!isEmpty(remainder.cloneContents().childNodes)) {
+            return false;
+        }
+    }
+    var paragraph = heading.ownerDocument.createElement("p");
+    paragraph.setAttribute("data-block", "0");
+    paragraph.innerHTML = "".concat(constants/* Constants */.Y.ZWSP, "<wbr>\n");
+    heading.replaceWith(paragraph);
+    (0,selection/* setRangeByWbr */.ir)(paragraph, range);
+    renderToc(vditor);
+    highlightToolbar(vditor);
+    execAfterRender(vditor);
+    event.preventDefault();
+    return true;
+};
 // https://github.com/Vanessa219/vditor/issues/361 代码块后输入中文
 var fixCJKPosition = function (range, vditor, event) {
     if (event.key === "Enter" || event.key === "Tab" || event.key === "Backspace" || event.key.indexOf("Arrow") > -1
-        || (0,compatibility/* isCtrl */.yl)(event) || event.key === "Escape" || event.shiftKey || event.altKey) {
+        || (0,compatibility/* isCtrl */._0)(event) || event.key === "Escape" || event.shiftKey || event.altKey) {
         return;
     }
-    var pLiElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "P") ||
-        (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "LI");
-    if (pLiElement && (0,selection/* getSelectPosition */.im)(pLiElement, vditor[vditor.currentMode].element, range).start === 0) {
+    var pLiElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "P") ||
+        (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "LI");
+    if (pLiElement && (0,selection/* getSelectPosition */.ED)(pLiElement, vditor[vditor.currentMode].element, range).start === 0) {
         // https://github.com/Vanessa219/vditor/issues/1289 WKWebView切换输入法产生六分之一空格，造成光标错位
         if (pLiElement.nodeValue) {
             pLiElement.nodeValue = pLiElement.nodeValue.replace(/\u2006/g, "");
         }
-        var zwspNode = document.createTextNode(constants/* Constants.ZWSP */.g.ZWSP);
+        var zwspNode = document.createTextNode(constants/* Constants */.Y.ZWSP);
         range.insertNode(zwspNode);
         range.setStartAfter(zwspNode);
     }
@@ -9920,9 +11118,9 @@ var fixCJKPosition = function (range, vditor, event) {
 // https://github.com/Vanessa219/vditor/issues/381 光标在内联数学公式中无法向下移动
 var fixCursorDownInlineMath = function (range, key) {
     if (key === "ArrowDown" || key === "ArrowUp") {
-        var inlineElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", "math-inline") ||
-            (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", "html-entity") ||
-            (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", "html-inline");
+        var inlineElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "math-inline") ||
+            (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "html-entity") ||
+            (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "html-inline");
         if (inlineElement) {
             if (key === "ArrowDown") {
                 range.setStartAfter(inlineElement.parentElement);
@@ -9950,24 +11148,24 @@ var insertEmptyBlock = function (vditor, position) {
         processAfterRender(vditor);
         return;
     }
-    var range = (0,selection/* getEditorRange */.zh)(vditor);
-    var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
+    var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
     if (blockElement) {
-        blockElement.insertAdjacentHTML(position, "<p data-block=\"0\">".concat(constants/* Constants.ZWSP */.g.ZWSP, "<wbr>\n</p>"));
-        (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+        blockElement.insertAdjacentHTML(position, "<p data-block=\"0\">".concat(constants/* Constants */.Y.ZWSP, "<wbr>\n</p>"));
+        (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
         highlightToolbar(vditor);
         execAfterRender(vditor);
     }
 };
 var isFirstCell = function (cellElement) {
-    var tableElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(cellElement, "TABLE");
+    var tableElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(cellElement, "TABLE");
     if (tableElement && tableElement.rows[0].cells[0].isSameNode(cellElement)) {
         return tableElement;
     }
     return false;
 };
 var isLastCell = function (cellElement) {
-    var tableElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(cellElement, "TABLE");
+    var tableElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(cellElement, "TABLE");
     if (tableElement && tableElement.lastElementChild.lastElementChild.lastElementChild.isSameNode(cellElement)) {
         return tableElement;
     }
@@ -9995,24 +11193,24 @@ var goPreviousCell = function (cellElement, range, isSelected) {
         if (!isSelected) {
             range.collapse(false);
         }
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
     }
     return previousElement;
 };
 var insertAfterBlock = function (vditor, event, range, element, blockElement) {
-    var position = (0,selection/* getSelectPosition */.im)(element, vditor[vditor.currentMode].element, range);
+    var position = (0,selection/* getSelectPosition */.ED)(element, vditor[vditor.currentMode].element, range);
     if ((event.key === "ArrowDown" && element.textContent.trimRight().substr(position.start).indexOf("\n") === -1) ||
         (event.key === "ArrowRight" && position.start >= element.textContent.trimRight().length)) {
         var nextElement = blockElement.nextElementSibling;
         if (!nextElement ||
             (nextElement && (nextElement.tagName === "TABLE" || nextElement.getAttribute("data-type")))) {
-            blockElement.insertAdjacentHTML("afterend", "<p data-block=\"0\">".concat(constants/* Constants.ZWSP */.g.ZWSP, "<wbr></p>"));
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            blockElement.insertAdjacentHTML("afterend", "<p data-block=\"0\">".concat(constants/* Constants */.Y.ZWSP, "<wbr></p>"));
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
         }
         else {
             range.selectNodeContents(nextElement);
             range.collapse(true);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
         }
         event.preventDefault();
         return true;
@@ -10020,7 +11218,7 @@ var insertAfterBlock = function (vditor, event, range, element, blockElement) {
     return false;
 };
 var insertBeforeBlock = function (vditor, event, range, element, blockElement) {
-    var position = (0,selection/* getSelectPosition */.im)(element, vditor[vditor.currentMode].element, range);
+    var position = (0,selection/* getSelectPosition */.ED)(element, vditor[vditor.currentMode].element, range);
     if ((event.key === "ArrowUp" && element.textContent.substr(0, position.start).indexOf("\n") === -1) ||
         ((event.key === "ArrowLeft" || (event.key === "Backspace" && range.toString() === "")) &&
             position.start === 0)) {
@@ -10028,13 +11226,13 @@ var insertBeforeBlock = function (vditor, event, range, element, blockElement) {
         // table || code
         if (!previousElement ||
             (previousElement && (previousElement.tagName === "TABLE" || previousElement.getAttribute("data-type")))) {
-            blockElement.insertAdjacentHTML("beforebegin", "<p data-block=\"0\">".concat(constants/* Constants.ZWSP */.g.ZWSP, "<wbr></p>"));
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            blockElement.insertAdjacentHTML("beforebegin", "<p data-block=\"0\">".concat(constants/* Constants */.Y.ZWSP, "<wbr></p>"));
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
         }
         else {
             range.selectNodeContents(previousElement);
             range.collapse(false);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
         }
         event.preventDefault();
         return true;
@@ -10043,10 +11241,10 @@ var insertBeforeBlock = function (vditor, event, range, element, blockElement) {
 };
 var listToggle = function (vditor, range, type, cancel) {
     if (cancel === void 0) { cancel = true; }
-    var itemElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "LI");
+    var itemElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "LI");
     var selectedBlockElements = [];
-    var startBlockElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-block", "0");
-    var endBlockElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.endContainer, "data-block", "0");
+    var startBlockElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-block", "0");
+    var endBlockElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.endContainer, "data-block", "0");
     if (startBlockElement && endBlockElement &&
         startBlockElement.parentElement.isSameNode(endBlockElement.parentElement)) {
         var blockElement = startBlockElement;
@@ -10160,7 +11358,7 @@ var listToggle = function (vditor, range, type, cancel) {
             range.setEndBefore(endElement);
             startElement.remove();
             endElement.remove();
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
         }
     }
 };
@@ -10198,8 +11396,8 @@ var listIndent = function (vditor, liElement, range) {
         else {
             liParentElement.outerHTML = vditor.lute.SpinVditorIRDOM(liParentElement.outerHTML);
         }
-        (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
-        var tempTopListElement = (0,hasClosest/* getTopList */.O9)(range.startContainer);
+        (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
+        var tempTopListElement = (0,hasClosest/* getTopList */.KR)(range.startContainer);
         if (tempTopListElement) {
             tempTopListElement.querySelectorAll(".vditor-".concat(vditor.currentMode, "__preview[data-render='2']"))
                 .forEach(function (item) {
@@ -10217,7 +11415,7 @@ var listIndent = function (vditor, liElement, range) {
     }
 };
 var listOutdent = function (vditor, liElement, range, topListElement) {
-    var liParentLiElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(liElement.parentElement, "LI");
+    var liParentLiElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(liElement.parentElement, "LI");
     if (liParentLiElement) {
         vditor[vditor.currentMode].element.querySelectorAll("wbr").forEach(function (wbr) {
             wbr.remove();
@@ -10264,8 +11462,8 @@ var listOutdent = function (vditor, liElement, range, topListElement) {
         else {
             topListElement.outerHTML = vditor.lute.SpinVditorIRDOM(topListElement.outerHTML);
         }
-        (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
-        var tempTopListElement = (0,hasClosest/* getTopList */.O9)(range.startContainer);
+        (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
+        var tempTopListElement = (0,hasClosest/* getTopList */.KR)(range.startContainer);
         if (tempTopListElement) {
             tempTopListElement.querySelectorAll(".vditor-".concat(vditor.currentMode, "__preview[data-render='2']"))
                 .forEach(function (item) {
@@ -10358,7 +11556,7 @@ var execAfterRender = function (vditor, options) {
     }
 };
 var isEmptyListItem = function (liElement) {
-    if (liElement.textContent.split(constants/* Constants.ZWSP */.g.ZWSP).join("").trim() !== "") {
+    if (liElement.textContent.split(constants/* Constants */.Y.ZWSP).join("").trim() !== "") {
         return false;
     }
     return !liElement.querySelector([
@@ -10389,11 +11587,75 @@ var exitEmptyListItem = function (liElement) {
     }
     return paragraphElement;
 };
+var isEmptyParagraph = function (element) {
+    if (element.getAttribute("contenteditable") === "false" || element.hasAttribute("data-type") ||
+        element.textContent.split(constants/* Constants */.Y.ZWSP).join("").replace(/\r\n|\r|\n/g, "") !== "") {
+        return false;
+    }
+    // 多个换行仍占据可见空行，不能将整段作为单个占位符删除。
+    if ((element.textContent.match(/\r\n|\r|\n/g) || []).length + element.querySelectorAll("br").length > 1) {
+        return false;
+    }
+    // 仅忽略空的行内格式与占位符，保留没有文本的媒体、控件和自定义节点。
+    return Array.from(element.querySelectorAll("*")).every(function (child) {
+        return /^(BR|WBR|SPAN|B|STRONG|EM|I|S|STRIKE|U|A|SMALL|SUB|SUP|CODE)$/.test(child.tagName) &&
+            !child.hasAttribute("data-type") && child.getAttribute("contenteditable") !== "false";
+    });
+};
+var setListStart = function (element, range) {
+    for (var i = 0; i < element.childNodes.length; i++) {
+        var node = element.childNodes[i];
+        if (node.nodeType === 3) {
+            // 任务框后的一个空格属于列表标记，光标应落在正文前。
+            var offset = node.previousSibling && node.previousSibling.nodeName === "INPUT" &&
+                node.textContent.startsWith(" ") ? 1 : 0;
+            if (node.textContent.length > offset) {
+                range.setStart(node, offset);
+                return;
+            }
+        }
+        else if (node.nodeType === 1) {
+            var child = node;
+            if ((child.tagName === "INPUT" && child.getAttribute("type") === "checkbox") ||
+                child.classList.contains("vditor-ir__marker")) {
+                continue;
+            }
+            if (child.childNodes.length > 0 && child.tagName !== "UL" && child.tagName !== "OL" &&
+                child.getAttribute("contenteditable") !== "false" &&
+                (!child.hasAttribute("data-type") || /^(strong|em|s|a|code|mark)$/.test(child.getAttribute("data-type"))) &&
+                !child.classList.contains("vditor-ir__preview") &&
+                !child.classList.contains("vditor-wysiwyg__preview")) {
+                setListStart(child, range);
+            }
+            else {
+                range.setStartBefore(child);
+            }
+            return;
+        }
+    }
+    range.selectNodeContents(element);
+    range.collapse(false);
+};
 var fixList = function (range, vditor, pElement, event) {
     var startContainer = range.startContainer;
-    var liElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "LI");
+    var liElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "LI");
+    if (event.key === "Delete" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
+        range.collapsed && !liElement && pElement && pElement.tagName === "P" && pElement.contains(startContainer) &&
+        isEmptyParagraph(pElement)) {
+        var listElement = pElement.nextSibling;
+        if (listElement && (listElement.nodeName === "UL" || listElement.nodeName === "OL") &&
+            listElement.firstElementChild && listElement.firstElementChild.tagName === "LI") {
+            setListStart(listElement.firstElementChild, range);
+            range.collapse(true);
+            pElement.remove();
+            (0,selection/* setSelectionFocus */.jl)(range);
+            execAfterRender(vditor);
+            event.preventDefault();
+            return true;
+        }
+    }
     if (liElement) {
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && event.key === "Enter" &&
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && event.key === "Enter" &&
             // fix li 中有多个 P 时，在第一个 P 中换行会在下方生成新的 li
             (!event.shiftKey && pElement && liElement.contains(pElement) && pElement.nextElementSibling)) {
             if (liElement && !liElement.textContent.endsWith("\n")) {
@@ -10408,27 +11670,27 @@ var fixList = function (range, vditor, pElement, event) {
         }
         // 嵌套列表末尾的空列表项回车后转为父列表项中的段落
         // https://github.com/Vanessa219/vditor/issues/939
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && event.key === "Enter" && range.collapsed &&
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && event.key === "Enter" && range.collapsed &&
             !liElement.nextElementSibling && liElement.parentElement.parentElement.tagName === "LI" &&
             isEmptyListItem(liElement)) {
             var paragraphElement = exitEmptyListItem(liElement);
-            (0,selection/* setRangeByWbr */.ib)(paragraphElement, range);
+            (0,selection/* setRangeByWbr */.ir)(paragraphElement, range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
         }
         // 空列表项删除标记后退出当前列表
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && event.key === "Backspace" &&
-            liElement.textContent.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "" && range.toString() === "") {
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && event.key === "Backspace" &&
+            liElement.textContent.trim().replace(constants/* Constants */.Y.ZWSP, "") === "" && range.toString() === "") {
             var paragraphElement = exitEmptyListItem(liElement);
-            (0,selection/* setRangeByWbr */.ib)(paragraphElement, range);
+            (0,selection/* setRangeByWbr */.ir)(paragraphElement, range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
         }
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && event.key === "Backspace" &&
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && event.key === "Backspace" &&
             !liElement.previousElementSibling && range.toString() === "" &&
-            (0,selection/* getSelectPosition */.im)(liElement, vditor[vditor.currentMode].element, range).start === 0) {
+            (0,selection/* getSelectPosition */.ED)(liElement, vditor[vditor.currentMode].element, range).start === 0) {
             // 光标位于点和第一个字符中间时，无法删除 li 元素
             if (liElement.nextElementSibling) {
                 liElement.parentElement.insertAdjacentHTML("beforebegin", "<p data-block=\"0\"><wbr>".concat(liElement.innerHTML, "</p>"));
@@ -10437,12 +11699,12 @@ var fixList = function (range, vditor, pElement, event) {
             else {
                 liElement.parentElement.outerHTML = "<p data-block=\"0\"><wbr>".concat(liElement.innerHTML, "</p>");
             }
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
         }
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && event.key === "Tab") {
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && event.key === "Tab") {
             // 光标位于第一/零字符时，tab 用于列表的缩进
             var isFirst = false;
             if (range.startOffset === 0
@@ -10488,7 +11750,7 @@ var fixTab = function (vditor, range, event) {
                 range.collapse(false);
             }
         }
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
         execAfterRender(vditor);
         event.preventDefault();
         return true;
@@ -10498,7 +11760,7 @@ var fixMarkdown = function (event, vditor, pElement, range) {
     if (!pElement) {
         return;
     }
-    if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && event.key === "Enter") {
+    if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && event.key === "Enter") {
         var pText = String.raw(templateObject_1 || (templateObject_1 = __makeTemplateObject(["", ""], ["", ""])), pElement.textContent).replace(/\\\|/g, "").trim();
         var pTextList = pText.split("|");
         if (pText.startsWith("|") && pText.endsWith("|") && pTextList.length > 3) {
@@ -10507,7 +11769,7 @@ var fixMarkdown = function (event, vditor, pElement, range) {
             tableHeaderMD =
                 pElement.textContent + "\n" + tableHeaderMD.substring(3, tableHeaderMD.length - 3) + "\n|<wbr>";
             pElement.outerHTML = vditor.lute.SpinVditorDOM(tableHeaderMD);
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             scrollCenter(vditor);
             event.preventDefault();
@@ -10524,7 +11786,7 @@ var fixMarkdown = function (event, vditor, pElement, range) {
             }
             pElement.insertAdjacentHTML("afterend", "".concat(pInnerHTML, "<hr data-block=\"0\"><p data-block=\"0\"><wbr>\n</p>"));
             pElement.remove();
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             scrollCenter(vditor);
             event.preventDefault();
@@ -10538,7 +11800,7 @@ var fixMarkdown = function (event, vditor, pElement, range) {
             else {
                 pElement.outerHTML = vditor.lute.SpinVditorIRDOM(pElement.innerHTML + '<p data-block="0"><wbr>\n</p>');
             }
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             scrollCenter(vditor);
             event.preventDefault();
@@ -10547,16 +11809,16 @@ var fixMarkdown = function (event, vditor, pElement, range) {
     }
     // 软换行会被切割 https://github.com/Vanessa219/vditor/issues/220
     if (range.collapsed && pElement.previousElementSibling && event.key === "Backspace" &&
-        !(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && !event.shiftKey &&
+        !(0,compatibility/* isCtrl */._0)(event) && !event.altKey && !event.shiftKey &&
         pElement.textContent.trimRight().split("\n").length > 1 &&
-        (0,selection/* getSelectPosition */.im)(pElement, vditor[vditor.currentMode].element, range).start === 0) {
-        var lastElement = (0,hasClosest/* getLastNode */.DX)(pElement.previousElementSibling);
+        (0,selection/* getSelectPosition */.ED)(pElement, vditor[vditor.currentMode].element, range).start === 0) {
+        var lastElement = (0,hasClosest/* getLastNode */.Rp)(pElement.previousElementSibling);
         if (!lastElement.textContent.endsWith("\n")) {
             lastElement.textContent = lastElement.textContent + "\n";
         }
         lastElement.parentElement.insertAdjacentHTML("beforeend", "<wbr>".concat(pElement.innerHTML));
         pElement.remove();
-        (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+        (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
         return false;
     }
     return false;
@@ -10590,7 +11852,7 @@ var insertRowAbove = function (vditor, range, cellElement) {
         var theadHTML = cellElement.parentElement.innerHTML.replace(/<th>/g, "<td>").replace(/<\/th>/g, "</td>");
         cellElement.parentElement.parentElement.nextElementSibling.insertAdjacentHTML("afterbegin", theadHTML);
         cellElement.parentElement.parentElement.remove();
-        (0,selection/* setRangeByWbr */.ib)(vditor.ir.element, range);
+        (0,selection/* setRangeByWbr */.ir)(vditor.ir.element, range);
     }
     else {
         cellElement.parentElement.insertAdjacentHTML("beforebegin", "<tr>".concat(rowHTML, "</tr>"));
@@ -10631,7 +11893,7 @@ var deleteRow = function (vditor, range, cellElement) {
             cellElement.parentElement.remove();
         }
         range.collapse(false);
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
         execAfterRender(vditor);
     }
 };
@@ -10655,16 +11917,16 @@ var deleteColumn = function (vditor, range, tableElement, cellElement) {
         }
         cells[index].remove();
     }
-    (0,selection/* setSelectionFocus */.Hc)(range);
+    (0,selection/* setSelectionFocus */.jl)(range);
     execAfterRender(vditor);
 };
 var fixTable = function (vditor, event, range) {
     var startContainer = range.startContainer;
-    var cellElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TD") ||
-        (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "TH");
+    var cellElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TD") ||
+        (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "TH");
     if (cellElement) {
         // 换行或软换行：在 cell 中添加 br
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && event.key === "Enter") {
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && event.key === "Enter") {
             if (!cellElement.lastElementChild ||
                 (cellElement.lastElementChild && (!cellElement.lastElementChild.isSameNode(cellElement.lastChild) ||
                     cellElement.lastElementChild.tagName !== "BR"))) {
@@ -10702,7 +11964,7 @@ var fixTable = function (vditor, event, range) {
             }
             if (nextElement) {
                 range.selectNodeContents(nextElement);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
             event.preventDefault();
             return true;
@@ -10714,7 +11976,7 @@ var fixTable = function (vditor, event, range) {
                 if (tableElement.previousElementSibling) {
                     range.selectNodeContents(tableElement.previousElementSibling);
                     range.collapse(false);
-                    (0,selection/* setSelectionFocus */.Hc)(range);
+                    (0,selection/* setSelectionFocus */.jl)(range);
                 }
                 else {
                     insertEmptyBlock(vditor, "beforebegin");
@@ -10734,7 +11996,7 @@ var fixTable = function (vditor, event, range) {
             }
             range.selectNodeContents(previousElement.cells[m]);
             range.collapse(false);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             return true;
         }
         if (event.key === "ArrowDown") {
@@ -10744,7 +12006,7 @@ var fixTable = function (vditor, event, range) {
                 if (tableElement.nextElementSibling) {
                     range.selectNodeContents(tableElement.nextElementSibling);
                     range.collapse(true);
-                    (0,selection/* setSelectionFocus */.Hc)(range);
+                    (0,selection/* setSelectionFocus */.jl)(range);
                 }
                 else {
                     insertEmptyBlock(vditor, "afterend");
@@ -10763,12 +12025,12 @@ var fixTable = function (vditor, event, range) {
             }
             range.selectNodeContents(nextElement.cells[m]);
             range.collapse(true);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             return true;
         }
         // focus row input, only wysiwyg
         if (vditor.currentMode === "wysiwyg" &&
-            !(0,compatibility/* isCtrl */.yl)(event) && event.key === "Enter" && !event.shiftKey && event.altKey) {
+            !(0,compatibility/* isCtrl */._0)(event) && event.key === "Enter" && !event.shiftKey && event.altKey) {
             var inputElement = vditor.wysiwyg.popover.querySelector(".vditor-input");
             inputElement.focus();
             inputElement.select();
@@ -10776,13 +12038,13 @@ var fixTable = function (vditor, event, range) {
             return true;
         }
         // Backspace：光标移动到前一个 cell
-        if (!(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && event.key === "Backspace"
+        if (!(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && event.key === "Backspace"
             && range.startOffset === 0 && range.toString() === "") {
             var previousCellElement = goPreviousCell(cellElement, range, false);
             if (!previousCellElement && tableElement) {
                 if (tableElement.textContent.trim() === "") {
                     tableElement.outerHTML = "<p data-block=\"0\"><wbr>\n</p>";
-                    (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+                    (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
                 }
                 else {
                     range.setStartBefore(tableElement);
@@ -10900,29 +12162,29 @@ var fixCodeBlock = function (vditor, event, codeRenderElement, range) {
         return true;
     }
     // Backspace: 光标位于第零个字符，仅删除代码块标签
-    if (event.key === "Backspace" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey) {
-        var codePosition = (0,selection/* getSelectPosition */.im)(codeRenderElement, vditor[vditor.currentMode].element, range);
+    if (event.key === "Backspace" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey) {
+        var codePosition = (0,selection/* getSelectPosition */.ED)(codeRenderElement, vditor[vditor.currentMode].element, range);
         if ((codePosition.start === 0 ||
             (codePosition.start === 1 && codeRenderElement.innerText === "\n")) // 空代码块，光标在 \n 后
             && range.toString() === "") {
             codeRenderElement.parentElement.outerHTML =
                 "<p data-block=\"0\"><wbr>".concat(codeRenderElement.firstElementChild.innerHTML, "</p>");
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
         }
     }
     // 换行
-    if (!(0,compatibility/* isCtrl */.yl)(event) && !event.altKey && event.key === "Enter") {
+    if (!(0,compatibility/* isCtrl */._0)(event) && !event.altKey && event.key === "Enter") {
         if (!codeRenderElement.firstElementChild.textContent.endsWith("\n")) {
             codeRenderElement.firstElementChild.insertAdjacentText("beforeend", "\n");
         }
         range.extractContents();
         range.insertNode(document.createTextNode("\n"));
         range.collapse(false);
-        (0,selection/* setSelectionFocus */.Hc)(range);
-        if (!(0,compatibility/* isFirefox */.vU)()) {
+        (0,selection/* setSelectionFocus */.jl)(range);
+        if (!(0,compatibility/* isFirefox */.gm)()) {
             if (vditor.currentMode === "wysiwyg") {
                 input_input(vditor, range);
             }
@@ -10939,14 +12201,14 @@ var fixCodeBlock = function (vditor, event, codeRenderElement, range) {
 var fixBlockquote = function (vditor, range, event, pElement) {
     var _a;
     var startContainer = range.startContainer;
-    var blockquoteElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "BLOCKQUOTE");
+    var blockquoteElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "BLOCKQUOTE");
     if (blockquoteElement && range.toString() === "") {
-        if (pElement && event.key === "Enter" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey &&
+        if (pElement && event.key === "Enter" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey &&
             pElement.parentElement.isSameNode(blockquoteElement) &&
-            (0,hasClosest/* hasClosestByMatchTag */.lG)(blockquoteElement.parentElement, "LI") &&
+            (0,hasClosest/* hasClosestByMatchTag */._Y)(blockquoteElement.parentElement, "LI") &&
             (range.collapsed || !range.cloneContents().firstElementChild) &&
-            pElement.innerHTML.replace(constants/* Constants.ZWSP */.g.ZWSP, "") !== "\n" &&
-            pElement.innerHTML.replace(constants/* Constants.ZWSP */.g.ZWSP, "") !== "") {
+            pElement.innerHTML.replace(constants/* Constants */.Y.ZWSP, "") !== "\n" &&
+            pElement.innerHTML.replace(constants/* Constants */.Y.ZWSP, "") !== "") {
             // 列表内的引用由浏览器处理回车时会新建列表项 https://github.com/Vanessa219/vditor/issues/1925
             var trailingRange = range.cloneRange();
             trailingRange.setEnd(pElement, pElement.childNodes.length);
@@ -10956,33 +12218,33 @@ var fixBlockquote = function (vditor, range, event, pElement) {
             pElement.insertAdjacentElement("afterend", paragraphElement);
             range.setStart(paragraphElement, 0);
             range.collapse(true);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
         }
-        if (event.key === "Backspace" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey &&
-            (0,selection/* getSelectPosition */.im)(blockquoteElement, vditor[vditor.currentMode].element, range).start === 0) {
+        if (event.key === "Backspace" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey &&
+            (0,selection/* getSelectPosition */.ED)(blockquoteElement, vditor[vditor.currentMode].element, range).start === 0) {
             // Backspace: 光标位于引用中的第零个字符，仅删除引用标签
             range.insertNode(document.createElement("wbr"));
             blockquoteElement.outerHTML = blockquoteElement.innerHTML;
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
         }
-        if (pElement && event.key === "Enter" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey
+        if (pElement && event.key === "Enter" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey
             && pElement.parentElement.tagName === "BLOCKQUOTE") {
             // Enter: 空行回车应逐层跳出
             var isEmpty = false;
-            if (pElement.innerHTML.replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "\n" ||
-                pElement.innerHTML.replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "") {
+            if (pElement.innerHTML.replace(constants/* Constants */.Y.ZWSP, "") === "\n" ||
+                pElement.innerHTML.replace(constants/* Constants */.Y.ZWSP, "") === "") {
                 // 空 P
                 isEmpty = true;
                 pElement.remove();
             }
             else if (pElement.innerHTML.endsWith("\n\n") &&
-                (0,selection/* getSelectPosition */.im)(pElement, vditor[vditor.currentMode].element, range).start ===
+                (0,selection/* getSelectPosition */.ED)(pElement, vditor[vditor.currentMode].element, range).start ===
                     pElement.textContent.length - 1) {
                 // 软换行
                 pElement.innerHTML = pElement.innerHTML.substr(0, pElement.innerHTML.length - 2);
@@ -10990,19 +12252,19 @@ var fixBlockquote = function (vditor, range, event, pElement) {
             }
             if (isEmpty) {
                 // 需添加零宽字符，否则的话无法记录 undo
-                blockquoteElement.insertAdjacentHTML("afterend", "<p data-block=\"0\">".concat(constants/* Constants.ZWSP */.g.ZWSP, "<wbr>\n</p>"));
-                (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+                blockquoteElement.insertAdjacentHTML("afterend", "<p data-block=\"0\">".concat(constants/* Constants */.Y.ZWSP, "<wbr>\n</p>"));
+                (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
                 execAfterRender(vditor);
                 event.preventDefault();
                 return true;
             }
         }
-        var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(startContainer);
+        var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(startContainer);
         if (vditor.currentMode === "wysiwyg" && blockElement && matchHotKey("⇧⌘;", event)) {
             // 插入 blockquote
             range.insertNode(document.createElement("wbr"));
             blockElement.outerHTML = "<blockquote data-block=\"0\">".concat(blockElement.outerHTML, "</blockquote>");
-            (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
             afterRenderEvent(vditor);
             event.preventDefault();
             return true;
@@ -11024,7 +12286,7 @@ var fixBlockquote = function (vditor, range, event, pElement) {
 };
 var fixTask = function (vditor, range, event) {
     var startContainer = range.startContainer;
-    var taskItemElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(startContainer, "LI");
+    var taskItemElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(startContainer, "LI");
     if (taskItemElement && taskItemElement.classList.contains("vditor-task")) {
         if (matchHotKey("⇧⌘J", event)) {
             // ctrl + shift: toggle checked
@@ -11040,7 +12302,7 @@ var fixTask = function (vditor, range, event) {
             return true;
         }
         // Backspace: 在选择框前进行删除
-        if (event.key === "Backspace" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && range.toString() === ""
+        if (event.key === "Backspace" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && range.toString() === ""
             && range.startOffset === 1
             && ((startContainer.nodeType === 3 && startContainer.previousSibling &&
                 startContainer.previousSibling.tagName === "INPUT")
@@ -11048,7 +12310,7 @@ var fixTask = function (vditor, range, event) {
             var previousElement = taskItemElement.previousElementSibling;
             taskItemElement.querySelector("input").remove();
             if (previousElement) {
-                var lastNode = (0,hasClosest/* getLastNode */.DX)(previousElement);
+                var lastNode = (0,hasClosest/* getLastNode */.Rp)(previousElement);
                 lastNode.parentElement.insertAdjacentHTML("beforeend", "<wbr>" + taskItemElement.innerHTML.trim());
                 taskItemElement.remove();
             }
@@ -11061,17 +12323,17 @@ var fixTask = function (vditor, range, event) {
                     taskItemElement.parentElement.remove();
                 }
             }
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
         }
-        if (event.key === "Enter" && !(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey) {
+        if (event.key === "Enter" && !(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey) {
             if (taskItemElement.textContent.trim() === "") {
                 // 当前任务列表无文字
-                if ((0,hasClosest/* hasClosestByClassName */.fb)(taskItemElement.parentElement, "vditor-task")) {
+                if ((0,hasClosest/* hasClosestByClassName */.KJ)(taskItemElement.parentElement, "vditor-task")) {
                     // 为子元素时，需进行反向缩进
-                    var topListElement = (0,hasClosest/* getTopList */.O9)(startContainer);
+                    var topListElement = (0,hasClosest/* getTopList */.KR)(startContainer);
                     if (topListElement) {
                         listOutdent(vditor, taskItemElement, range, topListElement);
                     }
@@ -11132,7 +12394,7 @@ var fixTask = function (vditor, range, event) {
                 taskItemElement.insertAdjacentHTML("afterend", "<li class=\"vditor-task\" data-marker=\"".concat(taskItemElement.getAttribute("data-marker"), "\"><input type=\"checkbox\"> <wbr></li>"));
                 document.querySelector("wbr").after(range.extractContents());
             }
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             scrollCenter(vditor);
             event.preventDefault();
@@ -11154,8 +12416,8 @@ var fixDelete = function (vditor, range, event, pElement) {
     }
     if (pElement) {
         var previousElement = pElement.previousElementSibling;
-        if (previousElement && (0,selection/* getSelectPosition */.im)(pElement, vditor[vditor.currentMode].element, range).start === 0 &&
-            (((0,compatibility/* isFirefox */.vU)() && previousElement.tagName === "HR") || previousElement.tagName === "TABLE")) {
+        if (previousElement && (0,selection/* getSelectPosition */.ED)(pElement, vditor[vditor.currentMode].element, range).start === 0 &&
+            (((0,compatibility/* isFirefox */.gm)() && previousElement.tagName === "HR") || previousElement.tagName === "TABLE")) {
             if (previousElement.tagName === "TABLE") {
                 // table 后删除 https://github.com/Vanessa219/vditor/issues/243
                 var lastCellElement = previousElement.lastElementChild.lastElementChild.lastElementChild;
@@ -11167,7 +12429,7 @@ var fixDelete = function (vditor, range, event, pElement) {
                 // 光标位于 hr 后进行删除
                 previousElement.remove();
             }
-            (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
             execAfterRender(vditor);
             event.preventDefault();
             return true;
@@ -11176,7 +12438,7 @@ var fixDelete = function (vditor, range, event, pElement) {
     return false;
 };
 var fixHR = function (range) {
-    if ((0,compatibility/* isFirefox */.vU)() && range.startContainer.nodeType !== 3 &&
+    if ((0,compatibility/* isFirefox */.gm)() && range.startContainer.nodeType !== 3 &&
         range.startContainer.tagName === "HR") {
         range.setStartBefore(range.startContainer);
     }
@@ -11184,7 +12446,7 @@ var fixHR = function (range) {
 // firefox https://github.com/Vanessa219/vditor/issues/407
 var fixFirefoxArrowUpTable = function (event, blockElement, range) {
     var _a, _b;
-    if (!(0,compatibility/* isFirefox */.vU)()) {
+    if (!(0,compatibility/* isFirefox */.gm)()) {
         return false;
     }
     if (event.key === "ArrowUp" && blockElement && ((_a = blockElement.previousElementSibling) === null || _a === void 0 ? void 0 : _a.tagName) === "TABLE") {
@@ -11203,7 +12465,7 @@ var fixFirefoxArrowUpTable = function (event, blockElement, range) {
     return false;
 };
 var paste = function (vditor, event, callback) { return fixBrowserBehavior_awaiter(void 0, void 0, void 0, function () {
-    var textHTML, textPlain, files, renderers, renderLinkDest, doc, height, code, codeElement, cellElement, position, tempElement, fileReader_1, file_1, selectedText, blockElement, range;
+    var textHTML, textPlain, files, renderers, renderLinkDest, doc, transfer, height, code, codeElement, cellElement, position, tempElement, fileReader_1, file_1, blockElement, range;
     var _a;
     return fixBrowserBehavior_generator(this, function (_b) {
         switch (_b.label) {
@@ -11241,65 +12503,17 @@ var paste = function (vditor, event, callback) { return fixBrowserBehavior_await
                     }
                     var src = node.TokensStr();
                     if (node.__internal_object__.Parent.Type === 34 && src && src.indexOf("file://") === -1 &&
-                        vditor.options.upload.linkToImgUrl) {
-                        var xhr_1 = new XMLHttpRequest();
-                        xhr_1.open("POST", vditor.options.upload.linkToImgUrl);
-                        if (vditor.options.upload.token) {
-                            xhr_1.setRequestHeader("X-Upload-Token", vditor.options.upload.token);
-                        }
-                        if (vditor.options.upload.withCredentials) {
-                            xhr_1.withCredentials = true;
-                        }
-                        setHeaders(vditor, xhr_1);
-                        xhr_1.setRequestHeader("Content-Type", "application/json; charset=utf-8");
-                        xhr_1.onreadystatechange = function () {
-                            if (xhr_1.readyState === XMLHttpRequest.DONE) {
-                                if (xhr_1.status === 200) {
-                                    var responseText = xhr_1.responseText;
-                                    if (vditor.options.upload.linkToImgFormat) {
-                                        responseText = vditor.options.upload.linkToImgFormat(xhr_1.responseText);
-                                    }
-                                    var responseJSON = JSON.parse(responseText);
-                                    if (responseJSON.code !== 0) {
-                                        vditor.tip.show(responseJSON.msg);
-                                        return;
-                                    }
-                                    var original = responseJSON.data.originalURL;
-                                    if (vditor.currentMode === "sv") {
-                                        var selectionStart = vditor.sv.element.selectionStart;
-                                        var selectionEnd = vditor.sv.element.selectionEnd;
-                                        vditor.sv.element.value = vditor.sv.element.value.split(original)
-                                            .join(responseJSON.data.url);
-                                        vditor.sv.element.setSelectionRange(selectionStart, selectionEnd);
-                                    }
-                                    else {
-                                        var imgElement = vditor[vditor.currentMode].element.querySelector("img[src=\"".concat(original, "\"]"));
-                                        imgElement.src = responseJSON.data.url;
-                                        if (vditor.currentMode === "ir") {
-                                            imgElement.previousElementSibling.previousElementSibling.innerHTML =
-                                                responseJSON.data.url;
-                                        }
-                                    }
-                                    execAfterRender(vditor);
-                                }
-                                else {
-                                    vditor.tip.show(xhr_1.responseText);
-                                }
-                                if (vditor.options.upload.linkToImgCallback) {
-                                    vditor.options.upload.linkToImgCallback(xhr_1.responseText);
-                                }
-                            }
-                        };
-                        xhr_1.send(JSON.stringify({ url: src }));
+                        (vditor.options.upload.linkToImgUrl || vditor.options.upload.linkToImgHandler)) {
+                        uploadLinkToImg(vditor, src, function () { return execAfterRender(vditor); });
                     }
                     if (vditor.currentMode === "ir") {
-                        return ["<span class=\"vditor-ir__marker vditor-ir__marker--link\">".concat(Lute.EscapeHTMLStr(src), "</span>"), Lute.WalkContinue];
+                        return ["<span class=\"vditor-ir__marker vditor-ir__marker--link\">".concat(Lute.EscapeHTMLStr(src.replace(/ /g, "%20")), "</span>"), Lute.WalkContinue];
                     }
                     else if (vditor.currentMode === "wysiwyg") {
                         return ["", Lute.WalkContinue];
                     }
                     else {
-                        return ["", Lute.WalkContinue];
+                        return [src, Lute.WalkContinue];
                     }
                 };
                 // 浏览器地址栏拷贝处理
@@ -11314,18 +12528,22 @@ var paste = function (vditor, event, callback) { return fixBrowserBehavior_await
                     textHTML = doc.body.innerHTML;
                 }
                 textHTML = Lute.Sanitize(textHTML);
+                transfer = "clipboardData" in event ? event.clipboardData : event.dataTransfer;
+                if (textPlain && isPlainTextPaste(textHTML, transfer.getData("vscode-editor-data"))) {
+                    textHTML = "";
+                }
                 vditor.wysiwyg.getComments(vditor);
                 height = vditor[vditor.currentMode].element.scrollHeight;
                 code = processPasteCode(textHTML, textPlain, vditor.currentMode);
                 codeElement = vditor.currentMode === "sv" ?
-                    (0,hasClosest/* hasClosestByAttribute */.a1)(event.target, "data-type", "code-block") :
-                    (0,hasClosest/* hasClosestByMatchTag */.lG)(event.target, "CODE");
+                    (0,hasClosest/* hasClosestByAttribute */.Th)(event.target, "data-type", "code-block") :
+                    (0,hasClosest/* hasClosestByMatchTag */._Y)(event.target, "CODE");
                 cellElement = vditor.currentMode === "wysiwyg" &&
-                    ((0,hasClosest/* hasClosestByMatchTag */.lG)((0,selection/* getEditorRange */.zh)(vditor).startContainer, "TD") ||
-                        (0,hasClosest/* hasClosestByMatchTag */.lG)((0,selection/* getEditorRange */.zh)(vditor).startContainer, "TH"));
-                if (!(cellElement && /[\r\n]/.test(textPlain))) return [3 /*break*/, 1];
+                    ((0,hasClosest/* hasClosestByMatchTag */._Y)((0,selection/* getEditorRange */.RN)(vditor).startContainer, "TD") ||
+                        (0,hasClosest/* hasClosestByMatchTag */._Y)((0,selection/* getEditorRange */.RN)(vditor).startContainer, "TH"));
+                if (!(cellElement && !textHTML && /[\r\n]/.test(textPlain) && !parseMarkdownTableRows(textPlain))) return [3 /*break*/, 1];
                 // 表格单元格内的换行使用 br 表示，避免自旋时解析为新的表格行
-                (0,selection/* insertHTML */.oC)(Lute.EscapeHTMLStr(textPlain).replace(/\r\n|\r|\n/g, "<br>"), vditor);
+                (0,selection/* insertHTML */.Z2)(Lute.EscapeHTMLStr(textPlain).replace(/\r\n|\r|\n/g, "<br>"), vditor);
                 return [3 /*break*/, 11];
             case 1:
                 if (!codeElement) return [3 /*break*/, 2];
@@ -11334,14 +12552,14 @@ var paste = function (vditor, event, callback) { return fixBrowserBehavior_await
                     document.execCommand("insertHTML", false, textPlain.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
                 }
                 else {
-                    position = (0,selection/* getSelectPosition */.im)(event.target, vditor[vditor.currentMode].element);
+                    position = (0,selection/* getSelectPosition */.ED)(event.target, vditor[vditor.currentMode].element);
                     if (codeElement.parentElement.tagName !== "PRE") {
                         // https://github.com/Vanessa219/vditor/issues/463
-                        textPlain += constants/* Constants.ZWSP */.g.ZWSP;
+                        textPlain += constants/* Constants */.Y.ZWSP;
                     }
                     codeElement.textContent = codeElement.textContent.substring(0, position.start)
                         + textPlain + codeElement.textContent.substring(position.end);
-                    (0,selection/* setSelectionByPosition */.$j)(position.start + textPlain.length, position.start + textPlain.length, codeElement.parentElement);
+                    (0,selection/* setSelectionByPosition */.Fm)(position.start + textPlain.length, position.start + textPlain.length, codeElement.parentElement);
                     if ((_a = codeElement.parentElement) === null || _a === void 0 ? void 0 : _a.nextElementSibling.classList.contains("vditor-".concat(vditor.currentMode, "__preview"))) {
                         codeElement.parentElement.nextElementSibling.innerHTML = codeElement.outerHTML;
                         processCodeRender(codeElement.parentElement.nextElementSibling, vditor);
@@ -11370,17 +12588,22 @@ var paste = function (vditor, event, callback) { return fixBrowserBehavior_await
                 tempElement.querySelectorAll(".vditor-copy").forEach(function (e) {
                     e.remove();
                 });
-                if (vditor.currentMode === "ir") {
+                if (pasteIntoTable(vditor, tempElement.innerHTML)) {
+                    // 单元格填充与普通粘贴共用后续规范化和撤销记录。
+                }
+                else if (vditor.currentMode === "ir") {
                     renderers.HTML2VditorIRDOM = { renderLinkDest: renderLinkDest };
                     vditor.lute.SetJSRenderers({ renderers: renderers });
-                    (0,selection/* insertHTML */.oC)(vditor.lute.HTML2VditorIRDOM(tempElement.innerHTML), vditor);
+                    (0,selection/* insertHTML */.Z2)(vditor.lute.HTML2VditorIRDOM(tempElement.innerHTML), vditor);
                 }
                 else if (vditor.currentMode === "wysiwyg") {
                     renderers.HTML2VditorDOM = { renderLinkDest: renderLinkDest };
                     vditor.lute.SetJSRenderers({ renderers: renderers });
-                    (0,selection/* insertHTML */.oC)(vditor.lute.HTML2VditorDOM(tempElement.innerHTML), vditor);
+                    (0,selection/* insertHTML */.Z2)(vditor.lute.HTML2VditorDOM(tempElement.innerHTML), vditor);
                 }
                 else {
+                    renderers.HTML2Md = { renderLinkDest: renderLinkDest };
+                    vditor.lute.SetJSRenderers({ renderers: renderers });
                     processPaste(vditor, vditor.lute.HTML2Md(tempElement.innerHTML).trimRight());
                 }
                 vditor.outline.render(vditor);
@@ -11425,21 +12648,33 @@ var paste = function (vditor, event, callback) { return fixBrowserBehavior_await
             case 9: return [3 /*break*/, 11];
             case 10:
                 if (textPlain.trim() !== "" && files.length === 0) {
-                    selectedText = vditor.currentMode === "sv" ? vditor.sv.element.value.substring(vditor.sv.element.selectionStart, vditor.sv.element.selectionEnd) : (0,selection/* getEditorRange */.zh)(vditor).toString();
-                    if (selectedText !== "" && vditor.lute.IsValidLinkDest(textPlain)) {
-                        textPlain = "[".concat(selectedText, "](").concat(textPlain, ")");
+                    if (pasteUnfinishedIRLinkDestination(vditor, textPlain)) {
+                        // 结束括号输入后由即时渲染重新解析整条链接。
+                        vditor.wysiwyg.triggerRemoveComment(vditor);
+                        execAfterRender(vditor);
+                        return [2 /*return*/];
                     }
-                    if (vditor.currentMode === "ir") {
+                    textPlain = getPastedLink(vditor, textPlain);
+                    if (pasteIntoTable(vditor, "", textPlain)) {
+                        // 单元格填充与普通粘贴共用后续规范化和撤销记录。
+                    }
+                    else if (vditor.currentMode === "ir") {
                         renderers.Md2VditorIRDOM = { renderLinkDest: renderLinkDest };
                         vditor.lute.SetJSRenderers({ renderers: renderers });
-                        (0,selection/* insertHTML */.oC)(Lute.Sanitize(vditor.lute.Md2VditorIRDOM(textPlain)), vditor);
+                        (0,selection/* insertHTML */.Z2)(Lute.Sanitize(vditor.lute.Md2VditorIRDOM(textPlain)), vditor);
                     }
                     else if (vditor.currentMode === "wysiwyg") {
                         renderers.Md2VditorDOM = { renderLinkDest: renderLinkDest };
                         vditor.lute.SetJSRenderers({ renderers: renderers });
-                        (0,selection/* insertHTML */.oC)(Lute.Sanitize(vditor.lute.Md2VditorDOM(textPlain)), vditor);
+                        (0,selection/* insertHTML */.Z2)(Lute.Sanitize(vditor.lute.Md2VditorDOM(textPlain)), vditor);
                     }
                     else {
+                        if (vditor.options.upload.linkToImgUrl || vditor.options.upload.linkToImgHandler ||
+                            vditor.options.upload.renderLinkDest) {
+                            renderers.Md2VditorDOM = { renderLinkDest: renderLinkDest };
+                            vditor.lute.SetJSRenderers({ renderers: renderers });
+                            vditor.lute.Md2VditorDOM(textPlain);
+                        }
                         processPaste(vditor, textPlain);
                     }
                     vditor.outline.render(vditor);
@@ -11447,9 +12682,9 @@ var paste = function (vditor, event, callback) { return fixBrowserBehavior_await
                 _b.label = 11;
             case 11:
                 if (vditor.currentMode !== "sv") {
-                    blockElement = (0,hasClosest/* hasClosestBlock */.F9)((0,selection/* getEditorRange */.zh)(vditor).startContainer);
+                    blockElement = (0,hasClosest/* hasClosestBlock */.pt)((0,selection/* getEditorRange */.RN)(vditor).startContainer);
                     if (blockElement) {
-                        range = (0,selection/* getEditorRange */.zh)(vditor);
+                        range = (0,selection/* getEditorRange */.RN)(vditor);
                         vditor[vditor.currentMode].element.querySelectorAll("wbr").forEach(function (wbr) {
                             wbr.remove();
                         });
@@ -11460,7 +12695,7 @@ var paste = function (vditor, event, callback) { return fixBrowserBehavior_await
                         else {
                             blockElement.outerHTML = vditor.lute.SpinVditorIRDOM(blockElement.outerHTML);
                         }
-                        (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, range);
+                        (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, range);
                     }
                     vditor[vditor.currentMode].element.querySelectorAll(".vditor-".concat(vditor.currentMode, "__preview[data-render='2']"))
                         .forEach(function (item) {
@@ -11554,7 +12789,7 @@ var walk = function (el, fn) {
 };
 var templateObject_1;
 
-;// CONCATENATED MODULE: ./src/ts/ir/process.ts
+;// ./src/ts/ir/process.ts
 
 
 
@@ -11568,20 +12803,20 @@ var templateObject_1;
 var processHint = function (vditor) {
     var _a, _b;
     vditor.hint.render(vditor);
-    var startContainer = (0,selection/* getEditorRange */.zh)(vditor).startContainer;
+    var startContainer = (0,selection/* getEditorRange */.RN)(vditor).startContainer;
     // 代码块语言提示
-    var preBeforeElement = (0,hasClosest/* hasClosestByAttribute */.a1)(startContainer, "data-type", "code-block-info");
+    var preBeforeElement = (0,hasClosest/* hasClosestByAttribute */.Th)(startContainer, "data-type", "code-block-info");
     if (preBeforeElement) {
-        if (preBeforeElement.textContent.replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "" && vditor.hint.recentLanguage) {
-            preBeforeElement.textContent = constants/* Constants.ZWSP */.g.ZWSP + vditor.hint.recentLanguage;
-            var range = (0,selection/* getEditorRange */.zh)(vditor);
+        if (preBeforeElement.textContent.replace(constants/* Constants */.Y.ZWSP, "") === "" && vditor.hint.recentLanguage) {
+            preBeforeElement.textContent = constants/* Constants */.Y.ZWSP + vditor.hint.recentLanguage;
+            var range = (0,selection/* getEditorRange */.RN)(vditor);
             range.selectNodeContents(preBeforeElement);
         }
         else {
             var matchLangData_1 = [];
-            var key_1 = preBeforeElement.textContent.substring(0, (0,selection/* getSelectPosition */.im)(preBeforeElement, vditor.ir.element).start)
-                .replace(constants/* Constants.ZWSP */.g.ZWSP, "");
-            (vditor.options.preview.hljs.langs || constants/* Constants.ALIAS_CODE_LANGUAGES.concat */.g.ALIAS_CODE_LANGUAGES.concat(((_b = (_a = window.hljs) === null || _a === void 0 ? void 0 : _a.listLanguages()) !== null && _b !== void 0 ? _b : []).sort())).forEach(function (keyName) {
+            var key_1 = preBeforeElement.textContent.substring(0, (0,selection/* getSelectPosition */.ED)(preBeforeElement, vditor.ir.element).start)
+                .replace(constants/* Constants */.Y.ZWSP, "");
+            (vditor.options.preview.hljs.langs || constants/* Constants */.Y.ALIAS_CODE_LANGUAGES.concat(((_b = (_a = window.hljs) === null || _a === void 0 ? void 0 : _a.listLanguages()) !== null && _b !== void 0 ? _b : []).sort())).forEach(function (keyName) {
                 if (keyName.indexOf(key_1.toLowerCase()) > -1) {
                     matchLangData_1.push({
                         html: keyName,
@@ -11599,12 +12834,18 @@ var process_processAfterRender = function (vditor, options) {
         enableHint: false,
         enableInput: true,
     }; }
-    (0,imageCaptionRender/* renderImageCaptions */.W)(vditor.ir.element, "ir", vditor.options.preview.markdown.imageCaption);
+    vditor.ir.pendingUndoStack = options.enableAddUndoStack && vditor.options.undoDelay !== 0;
+    (0,imageCaptionRender/* renderImageCaptions */.F)(vditor.ir.element, "ir", vditor.options.preview.markdown.imageCaption);
+    if (options.enableAddUndoStack && vditor.options.undoDelay === 0) {
+        vditor.undo.addToUndoStack(vditor);
+    }
     if (options.enableHint) {
         processHint(vditor);
     }
     clearTimeout(vditor.ir.processTimeoutId);
     vditor.ir.processTimeoutId = window.setTimeout(function () {
+        vditor.ir.processTimeoutId = 0;
+        vditor.ir.pendingUndoStack = false;
         if (vditor.ir.composingLock) {
             return;
         }
@@ -11615,7 +12856,7 @@ var process_processAfterRender = function (vditor, options) {
         if (vditor.options.counter.enable) {
             vditor.counter.render(vditor, text);
         }
-        if (vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.pK)()) {
+        if (vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.D)()) {
             localStorage.setItem(vditor.options.cache.id, text);
             if (vditor.options.cache.after) {
                 vditor.options.cache.after(text);
@@ -11624,14 +12865,14 @@ var process_processAfterRender = function (vditor, options) {
         if (vditor.devtools) {
             vditor.devtools.renderEchart(vditor);
         }
-        if (options.enableAddUndoStack) {
+        if (options.enableAddUndoStack && vditor.options.undoDelay !== 0) {
             vditor.undo.addToUndoStack(vditor);
         }
     }, vditor.options.undoDelay);
 };
 var process_processHeading = function (vditor, value) {
-    var range = (0,selection/* getEditorRange */.zh)(vditor);
-    var headingElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer) || range.startContainer;
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
+    var headingElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer) || range.startContainer;
     if (headingElement) {
         var headingMarkerElement = headingElement.querySelector(".vditor-ir__marker--heading");
         if (headingMarkerElement) {
@@ -11647,7 +12888,7 @@ var process_processHeading = function (vditor, value) {
     }
 };
 var removeInline = function (range, vditor, type) {
-    var inlineElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", type);
+    var inlineElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", type);
     if (inlineElement) {
         var keepSelection = !range.collapsed;
         inlineElement.firstElementChild.remove();
@@ -11662,16 +12903,16 @@ var removeInline = function (range, vditor, type) {
         tempElement.innerHTML = vditor.lute.SpinVditorIRDOM(inlineElement.outerHTML);
         inlineElement.outerHTML = tempElement.firstElementChild.innerHTML.trim();
         if (keepSelection) {
-            (0,selection/* setRangeByWbr */.ib)(vditor.ir.element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor.ir.element, range);
             var endWbrElement = vditor.ir.element.querySelector("wbr");
             range.setEndBefore(endWbrElement);
             endWbrElement.remove();
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
         }
     }
 };
 var process_processToolbar = function (vditor, actionBtn, prefix, suffix) {
-    var range = (0,selection/* getEditorRange */.zh)(vditor);
+    var range = (0,selection/* getEditorRange */.RN)(vditor);
     var commandName = actionBtn.getAttribute("data-type");
     var typeElement = range.startContainer;
     if (typeElement.nodeType === 3) {
@@ -11681,7 +12922,7 @@ var process_processToolbar = function (vditor, actionBtn, prefix, suffix) {
     // 移除
     if (actionBtn.classList.contains("vditor-menu--current")) {
         if (commandName === "quote") {
-            var quoteElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(typeElement, "BLOCKQUOTE");
+            var quoteElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(typeElement, "BLOCKQUOTE");
             if (quoteElement) {
                 range.insertNode(document.createElement("wbr"));
                 quoteElement.outerHTML = quoteElement.innerHTML.trim() === "" ?
@@ -11689,9 +12930,9 @@ var process_processToolbar = function (vditor, actionBtn, prefix, suffix) {
             }
         }
         else if (commandName === "link") {
-            var aElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", "a");
+            var aElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "a");
             if (aElement) {
-                var aTextElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-ir__link");
+                var aTextElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-ir__link");
                 if (aTextElement) {
                     range.insertNode(document.createElement("wbr"));
                     aElement.outerHTML = aTextElement.innerHTML;
@@ -11723,9 +12964,9 @@ var process_processToolbar = function (vditor, actionBtn, prefix, suffix) {
         // 添加
         if (vditor.ir.element.childNodes.length === 0) {
             vditor.ir.element.innerHTML = '<p data-block="0"><wbr></p>';
-            (0,selection/* setRangeByWbr */.ib)(vditor.ir.element, range);
+            (0,selection/* setRangeByWbr */.ir)(vditor.ir.element, range);
         }
-        var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+        var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
         if (commandName === "line") {
             if (blockElement) {
                 var hrHTML = '<hr data-block="0"><p data-block="0"><wbr>\n</p>';
@@ -11761,18 +13002,23 @@ var process_processToolbar = function (vditor, actionBtn, prefix, suffix) {
             || commandName === "inline-code" || commandName === "code" || commandName === "table") {
             var html = void 0;
             var keepSelection = false;
-            if (range.toString() === "") {
+            var selected = range.toString();
+            // 选区首尾有空白时星号可能仍是普通文本，选区标记要留在星号内侧。
+            var wrapBold = commandName === "bold" && selected.trim() === selected;
+            if (selected === "") {
                 html = "".concat(prefix, "<wbr>").concat(suffix);
             }
             else {
                 if (commandName === "code") {
-                    html = "".concat(prefix, "\n").concat(range.toString(), "<wbr>").concat(suffix);
+                    html = "".concat(prefix, "\n").concat(selected, "<wbr>").concat(suffix);
                 }
                 else if (commandName === "table") {
-                    html = "".concat(prefix).concat(range.toString(), "<wbr>").concat(suffix);
+                    html = "".concat(prefix).concat(selected, "<wbr>").concat(suffix);
                 }
                 else {
-                    html = "".concat(prefix, "<wbr>").concat(range.toString(), "<wbr>").concat(suffix);
+                    // 选区位于单词内部时，紧贴星号的光标标记会让 Lute 把加粗语法解析成普通文本。
+                    html = wrapBold ? "<wbr>".concat(prefix).concat(selected).concat(suffix, "<wbr>") :
+                        "".concat(prefix, "<wbr>").concat(selected, "<wbr>").concat(suffix);
                     keepSelection = true;
                 }
                 range.deleteContents();
@@ -11786,13 +13032,21 @@ var process_processToolbar = function (vditor, actionBtn, prefix, suffix) {
             input(vditor, range);
             if (keepSelection) {
                 var endWbrElement = vditor.ir.element.querySelector("wbr");
-                range.setEndBefore(endWbrElement);
+                var previous = endWbrElement.previousSibling;
+                var strong = wrapBold && previous instanceof HTMLElement ?
+                    previous.querySelector(":scope > strong") : null;
+                if (strong) {
+                    range.selectNodeContents(strong);
+                }
+                else {
+                    range.setEndBefore(endWbrElement);
+                }
                 endWbrElement.remove();
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
             if (commandName === "table") {
                 range.selectNodeContents(getSelection().getRangeAt(0).startContainer.parentElement);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
         }
         else if (commandName === "check" || commandName === "list" || commandName === "ordered-list") {
@@ -11802,14 +13056,14 @@ var process_processToolbar = function (vditor, actionBtn, prefix, suffix) {
             actionBtn.classList.add("vditor-menu--current");
         }
     }
-    (0,selection/* setRangeByWbr */.ib)(vditor.ir.element, range);
+    (0,selection/* setRangeByWbr */.ir)(vditor.ir.element, range);
     process_processAfterRender(vditor);
     if (useHighlight) {
         highlightToolbarIR(vditor);
     }
 };
 
-;// CONCATENATED MODULE: ./src/ts/hint/index.ts
+;// ./src/ts/hint/index.ts
 var hint_awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -11859,8 +13113,14 @@ var Hint = /** @class */ (function () {
         var _this = this;
         this.splitChar = "";
         this.lastIndex = -1;
+        this.requestId = 0;
+        this.dismiss = function (event) {
+            if (!_this.element.contains(event.target)) {
+                _this.hide();
+            }
+        };
         this.fillEmoji = function (element, vditor) {
-            _this.element.style.display = "none";
+            _this.hide();
             if (vditor.currentMode === "sv") {
                 return;
             }
@@ -11868,9 +13128,9 @@ var Hint = /** @class */ (function () {
             var range = window.getSelection().getRangeAt(0);
             // 代码提示
             if (vditor.currentMode === "ir") {
-                var preBeforeElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-type", "code-block-info");
+                var preBeforeElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-type", "code-block-info");
                 if (preBeforeElement) {
-                    preBeforeElement.textContent = constants/* Constants.ZWSP */.g.ZWSP + value.trimRight();
+                    preBeforeElement.textContent = constants/* Constants */.Y.ZWSP + value.trimRight();
                     range.selectNodeContents(preBeforeElement);
                     range.collapse(false);
                     process_processAfterRender(vditor);
@@ -11906,29 +13166,29 @@ var Hint = /** @class */ (function () {
             range.deleteContents();
             if (vditor.options.hint.parse) {
                 if (vditor.currentMode === "wysiwyg") {
-                    (0,selection/* insertHTML */.oC)(vditor.lute.SpinVditorDOM(value), vditor);
+                    (0,selection/* insertHTML */.Z2)(vditor.lute.SpinVditorDOM(value), vditor);
                 }
                 else {
-                    (0,selection/* insertHTML */.oC)(vditor.lute.SpinVditorIRDOM(value), vditor);
+                    (0,selection/* insertHTML */.Z2)(vditor.lute.SpinVditorIRDOM(value), vditor);
                 }
             }
             else {
-                (0,selection/* insertHTML */.oC)(value, vditor);
+                (0,selection/* insertHTML */.Z2)(value, vditor);
             }
             if (_this.splitChar === ":" && value.indexOf(":") > -1) {
                 range.insertNode(document.createTextNode(" "));
             }
             range.collapse(false);
-            (0,selection/* setSelectionFocus */.Hc)(range);
+            (0,selection/* setSelectionFocus */.jl)(range);
             if (vditor.currentMode === "wysiwyg") {
-                var preElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-wysiwyg__block");
+                var preElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-wysiwyg__block");
                 if (preElement && preElement.lastElementChild.classList.contains("vditor-wysiwyg__preview")) {
                     preElement.lastElementChild.innerHTML = preElement.firstElementChild.innerHTML;
                     processCodeRender(preElement.lastElementChild, vditor);
                 }
             }
             else if (vditor.currentMode === "ir") {
-                var preElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-ir__marker--pre");
+                var preElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-ir__marker--pre");
                 if (preElement && preElement.nextElementSibling.classList.contains("vditor-ir__preview")) {
                     preElement.nextElementSibling.innerHTML = preElement.innerHTML;
                     processCodeRender(preElement.nextElementSibling, vditor);
@@ -11941,23 +13201,34 @@ var Hint = /** @class */ (function () {
         this.element.className = "vditor-hint";
         this.recentLanguage = "";
         hintExtends.push({ key: ":" });
+        document.addEventListener("pointerdown", this.dismiss, true);
+        document.addEventListener("focusin", this.dismiss, true);
+        this.element.addEventListener("pointerdown", function (event) { return event.preventDefault(); });
     }
+    Hint.prototype.hide = function () {
+        this.requestId++;
+        clearTimeout(this.timeId);
+        this.element.style.display = "none";
+    };
+    Hint.prototype.destroy = function () {
+        this.hide();
+        document.removeEventListener("pointerdown", this.dismiss, true);
+        document.removeEventListener("focusin", this.dismiss, true);
+    };
     Hint.prototype.render = function (vditor) {
         var _this = this;
+        this.hide();
         if (vditor.currentMode === "sv") {
-            this.element.style.display = "none";
             return;
         }
         if (!window.getSelection().focusNode) {
             return;
         }
-        var currentLineValue;
         var range = getSelection().getRangeAt(0);
-        currentLineValue = range.startContainer.textContent.substring(0, range.startOffset) || "";
+        var currentLineValue = range.startContainer.textContent.substring(0, range.startOffset) || "";
         var key = this.getKey(currentLineValue, vditor.options.hint.extend);
         if (typeof key === "undefined") {
-            this.element.style.display = "none";
-            clearTimeout(this.timeId);
+            return;
         }
         else {
             if (this.splitChar === ":") {
@@ -11985,15 +13256,17 @@ var Hint = /** @class */ (function () {
                 vditor.options.hint.extend.forEach(function (item) {
                     if (item.key === _this.splitChar) {
                         clearTimeout(_this.timeId);
+                        var requestId_1 = _this.requestId;
                         _this.timeId = window.setTimeout(function () { return hint_awaiter(_this, void 0, void 0, function () {
-                            var _a;
-                            return hint_generator(this, function (_b) {
-                                switch (_b.label) {
-                                    case 0:
-                                        _a = this.genHTML;
-                                        return [4 /*yield*/, item.hint(key)];
+                            var data;
+                            return hint_generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0: return [4 /*yield*/, item.hint(key)];
                                     case 1:
-                                        _a.apply(this, [_b.sent(), key, vditor]);
+                                        data = _a.sent();
+                                        if (requestId_1 === this.requestId) {
+                                            this.genHTML(data, key, vditor);
+                                        }
                                         return [2 /*return*/];
                                 }
                             });
@@ -12006,11 +13279,11 @@ var Hint = /** @class */ (function () {
     Hint.prototype.genHTML = function (data, key, vditor) {
         var _this = this;
         if (data.length === 0) {
-            this.element.style.display = "none";
+            this.hide();
             return;
         }
         var editorElement = vditor[vditor.currentMode].element;
-        var textareaPosition = (0,selection/* getCursorPosition */.Ny)(editorElement);
+        var textareaPosition = (0,selection/* getCursorPosition */.Ey)(editorElement);
         var x = textareaPosition.left +
             (vditor.options.outline.position === "left" ? vditor.outline.element.offsetWidth : 0);
         var y = textareaPosition.top;
@@ -12087,7 +13360,7 @@ var Hint = /** @class */ (function () {
             }
             return true;
         }
-        else if (!(0,compatibility/* isCtrl */.yl)(event) && !event.shiftKey && !event.altKey && event.key === "Enter" && !event.isComposing) {
+        else if (!(0,compatibility/* isCtrl */._0)(event) && !event.shiftKey && !event.altKey && event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
             event.stopPropagation();
             this.fillEmoji(currentHintElement, vditor);
@@ -12119,7 +13392,7 @@ var Hint = /** @class */ (function () {
             }
             else {
                 var preChar = lineArray[lineArray.length - 2].slice(-1);
-                if ((0,code160to32/* code160to32 */.X)(preChar) === " " && lastItem.length < maxLength) {
+                if ((0,code160to32/* code160to32 */.p)(preChar) === " " && lastItem.length < maxLength) {
                     key = lastItem;
                 }
             }
@@ -12130,7 +13403,8 @@ var Hint = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/ir/index.ts
+;// ./src/ts/ir/index.ts
+
 
 
 
@@ -12166,6 +13440,7 @@ var restoreHeadingMarker = function (sourceHeading, copiedHeading) {
 };
 var IR = /** @class */ (function () {
     function IR(vditor) {
+        this.pendingUndoStack = false;
         this.composingLock = false;
         var divElement = document.createElement("div");
         divElement.className = "vditor-ir";
@@ -12188,11 +13463,17 @@ var IR = /** @class */ (function () {
         }
         event.stopPropagation();
         event.preventDefault();
+        var tableClip = buildTableSelectionClipboard(vditor, range);
+        if (tableClip) {
+            event.clipboardData.setData("text/html", tableClip.html);
+            event.clipboardData.setData("text/plain", tableClip.plain);
+            return;
+        }
         var tempElement = document.createElement("div");
         tempElement.appendChild(range.cloneContents());
         var copiedHeadings = tempElement.querySelectorAll("h1, h2, h3, h4, h5, h6");
-        restoreHeadingMarker((0,hasClosestByHeadings/* hasClosestByHeadings */.W)(range.startContainer), copiedHeadings.item(0));
-        restoreHeadingMarker((0,hasClosestByHeadings/* hasClosestByHeadings */.W)(range.endContainer), copiedHeadings.item(copiedHeadings.length - 1));
+        restoreHeadingMarker((0,hasClosestByHeadings/* hasClosestByHeadings */.c)(range.startContainer), copiedHeadings.item(0));
+        restoreHeadingMarker((0,hasClosestByHeadings/* hasClosestByHeadings */.c)(range.endContainer), copiedHeadings.item(copiedHeadings.length - 1));
         event.clipboardData.setData("text/plain", vditor.lute.VditorIRDOM2Md(tempElement.innerHTML).trim());
         event.clipboardData.setData("text/html", "");
     };
@@ -12208,14 +13489,17 @@ var IR = /** @class */ (function () {
         this.element.addEventListener("scroll", function () {
             hidePanel(vditor, ["hint"]);
         });
-        this.element.addEventListener("compositionstart", function (event) {
+        this.element.addEventListener("compositionstart", function () {
             _this.composingLock = true;
         });
-        this.element.addEventListener("compositionend", function (event) {
-            if (!(0,compatibility/* isFirefox */.vU)()) {
+        this.element.addEventListener("compositionend", function () {
+            if (!(0,compatibility/* isFirefox */.gm)()) {
                 input(vditor, getSelection().getRangeAt(0).cloneRange());
             }
             _this.composingLock = false;
+            if (vditor.options.undoDelay === 0 && !(0,compatibility/* isFirefox */.gm)()) {
+                vditor.undo.addToUndoStack(vditor);
+            }
         });
         this.element.addEventListener("input", function (event) {
             if (event.inputType === "deleteByDrag" || event.inputType === "insertFromDrop") {
@@ -12234,7 +13518,21 @@ var IR = /** @class */ (function () {
             if (_this.composingLock || event.data === "‘" || event.data === "“" || event.data === "《") {
                 return;
             }
-            input(vditor, getSelection().getRangeAt(0).cloneRange(), false, event);
+            var range = getSelection().getRangeAt(0).cloneRange();
+            var node = range.startContainer;
+            // 空编辑器的首个空格直接落在根节点下，先建立段落，让行首空格处理保留缩进。
+            if (event.inputType === "insertText" && range.collapsed && node.nodeType === Node.TEXT_NODE &&
+                node.parentNode === _this.element && _this.element.childNodes.length === 1 && /^ +$/.test(node.textContent)) {
+                var offset = range.startOffset;
+                var paragraph = document.createElement("p");
+                paragraph.setAttribute("data-block", "0");
+                paragraph.appendChild(node);
+                _this.element.appendChild(paragraph);
+                range.setStart(node, offset);
+                range.collapse(true);
+                (0,selection/* setSelectionFocus */.jl)(range);
+            }
+            input(vditor, range, false, event);
         });
         this.element.addEventListener("click", function (event) {
             if (event.target.tagName === "INPUT") {
@@ -12248,11 +13546,11 @@ var IR = /** @class */ (function () {
                 process_processAfterRender(vditor);
                 return;
             }
-            var range = (0,selection/* getEditorRange */.zh)(vditor);
+            var range = (0,selection/* getEditorRange */.RN)(vditor);
             // 点击后光标落于预览区
-            var previewElement = (0,hasClosest/* hasClosestByClassName */.fb)(event.target, "vditor-ir__preview");
+            var previewElement = (0,hasClosest/* hasClosestByClassName */.KJ)(event.target, "vditor-ir__preview");
             if (!previewElement) {
-                previewElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-ir__preview");
+                previewElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-ir__preview");
             }
             if (previewElement) {
                 if (previewElement.previousElementSibling.firstElementChild) {
@@ -12263,7 +13561,7 @@ var IR = /** @class */ (function () {
                     range.selectNodeContents(previewElement.previousElementSibling);
                 }
                 range.collapse(true);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
                 scrollCenter(vditor);
             }
             // 点击图片光标选中图片地址
@@ -12271,12 +13569,13 @@ var IR = /** @class */ (function () {
                 var linkElement = event.target.parentElement.querySelector(".vditor-ir__marker--link");
                 if (linkElement) {
                     range.selectNode(linkElement);
-                    (0,selection/* setSelectionFocus */.Hc)(range);
+                    (0,selection/* setSelectionFocus */.jl)(range);
                 }
             }
             // 打开链接
-            var aElement = (0,hasClosest/* hasClosestByAttribute */.a1)(event.target, "data-type", "a");
-            if (aElement && (!aElement.classList.contains("vditor-ir__node--expand"))) {
+            var aElement = (0,hasClosest/* hasClosestByAttribute */.Th)(event.target, "data-type", "a");
+            if (aElement && (vditor.options.link.ctrlClick ? (0,compatibility/* isCtrl */._0)(event) :
+                !aElement.classList.contains("vditor-ir__node--expand"))) {
                 if (vditor.options.link.click) {
                     vditor.options.link.click(aElement.querySelector(":scope > .vditor-ir__marker--link"));
                 }
@@ -12289,13 +13588,13 @@ var IR = /** @class */ (function () {
                 var lastRect = _this.element.lastElementChild.getBoundingClientRect();
                 if (event.y > lastRect.top + lastRect.height) {
                     if (_this.element.lastElementChild.tagName === "P" &&
-                        _this.element.lastElementChild.textContent.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "") {
+                        _this.element.lastElementChild.textContent.trim().replace(constants/* Constants */.Y.ZWSP, "") === "") {
                         range.selectNodeContents(_this.element.lastElementChild);
                         range.collapse(false);
                     }
                     else {
-                        _this.element.insertAdjacentHTML("beforeend", "<p data-block=\"0\">".concat(constants/* Constants.ZWSP */.g.ZWSP, "<wbr></p>"));
-                        (0,selection/* setRangeByWbr */.ib)(_this.element, range);
+                        _this.element.insertAdjacentHTML("beforeend", "<p data-block=\"0\">".concat(constants/* Constants */.Y.ZWSP, "<wbr></p>"));
+                        (0,selection/* setRangeByWbr */.ir)(_this.element, range);
                     }
                 }
             }
@@ -12305,14 +13604,14 @@ var IR = /** @class */ (function () {
             else {
                 // https://github.com/Vanessa219/vditor/pull/681 当点击选中区域时 eventTarget 与 range 不一致，需延迟等待 range 发生变化
                 setTimeout(function () {
-                    expandMarker((0,selection/* getEditorRange */.zh)(vditor), vditor);
+                    expandMarker((0,selection/* getEditorRange */.RN)(vditor), vditor);
                 });
             }
             clickToc(event, vditor);
             highlightToolbarIR(vditor);
         });
         this.element.addEventListener("keyup", function (event) {
-            if (event.isComposing || (0,compatibility/* isCtrl */.yl)(event)) {
+            if (event.isComposing || (0,compatibility/* isCtrl */._0)(event)) {
                 return;
             }
             if (event.key === "Enter") {
@@ -12328,10 +13627,10 @@ var IR = /** @class */ (function () {
                 vditor.ir.element.innerHTML = "";
                 return;
             }
-            var range = (0,selection/* getEditorRange */.zh)(vditor);
+            var range = (0,selection/* getEditorRange */.RN)(vditor);
             if (event.key === "Backspace") {
                 // firefox headings https://github.com/Vanessa219/vditor/issues/211
-                if ((0,compatibility/* isFirefox */.vU)() && range.startContainer.textContent === "\n" && range.startOffset === 1) {
+                if ((0,compatibility/* isFirefox */.gm)() && range.startContainer.textContent === "\n" && range.startOffset === 1) {
                     range.startContainer.textContent = "";
                     expandMarker(range, vditor);
                 }
@@ -12353,7 +13652,7 @@ var IR = /** @class */ (function () {
                 // https://github.com/Vanessa219/vditor/issues/508 IR 删除到节点需展开
                 expandMarker(range, vditor);
             }
-            var previewRenderElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-ir__preview");
+            var previewRenderElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-ir__preview");
             if (previewRenderElement) {
                 if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
                     if (previewRenderElement.previousElementSibling.firstElementChild) {
@@ -12371,7 +13670,7 @@ var IR = /** @class */ (function () {
                     (event.key === "ArrowDown" || event.key === "ArrowRight")) {
                     if (previewRenderElement.parentElement.getAttribute("data-type") === "html-entity") {
                         // html entity
-                        previewRenderElement.parentElement.insertAdjacentText("afterend", constants/* Constants.ZWSP */.g.ZWSP);
+                        previewRenderElement.parentElement.insertAdjacentText("afterend", constants/* Constants */.Y.ZWSP);
                         range.setStart(previewRenderElement.parentElement.nextSibling, 1);
                     }
                     else {
@@ -12388,7 +13687,7 @@ var IR = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/markdown/getHTML.ts
+;// ./src/ts/markdown/getHTML.ts
 
 
 var getHTML = function (vditor) {
@@ -12402,14 +13701,13 @@ var getHTML = function (vditor) {
     else if (vditor.currentMode === "ir") {
         html = vditor.lute.VditorIRDOM2HTML(vditor.ir.element.innerHTML);
     }
-    return (0,imageCaptionRender/* renderImageCaptionHTML */.V)(html, vditor.options.preview.markdown.imageCaption);
+    return (0,imageCaptionRender/* renderImageCaptionHTML */.T)(html, vditor.options.preview.markdown.imageCaption);
 };
 
 // EXTERNAL MODULE: ./src/ts/markdown/setLute.ts
-var setLute = __webpack_require__(214);
-// EXTERNAL MODULE: ./src/ts/markdown/outlineRender.ts
-var outlineRender = __webpack_require__(436);
-;// CONCATENATED MODULE: ./src/ts/outline/index.ts
+var setLute = __webpack_require__(665);
+;// ./src/ts/outline/index.ts
+
 
 
 
@@ -12419,14 +13717,81 @@ var Outline = /** @class */ (function () {
         this.element = document.createElement("div");
         this.element.className = "vditor-outline";
         this.element.innerHTML = "<div class=\"vditor-outline__title\">".concat(outlineLabel, "</div>\n<div class=\"vditor-outline__content\"></div>");
+        this.resizeElement = document.createElement("div");
+        this.resizeElement.className = "vditor-outline__resize";
+        this.resizeElement.setAttribute("role", "separator");
+        this.resizeElement.setAttribute("aria-orientation", "vertical");
+        this.resizeElement.setAttribute("aria-label", outlineLabel);
+        this.resizeElement.tabIndex = 0;
     }
+    Outline.prototype.bindResize = function (vditor) {
+        var _this = this;
+        var pointerId;
+        var startX;
+        var startWidth;
+        var direction = vditor.options.outline.position === "left" ? 1 : -1;
+        var bounds = function () {
+            var max = Math.max(0, vditor.element.clientWidth - 140);
+            return { min: Math.min(120, max), max: max };
+        };
+        var resize = function (width) {
+            var _a = bounds(), min = _a.min, max = _a.max;
+            width = Math.round(Math.max(min, Math.min(max, width)));
+            _this.element.style.width = "".concat(width, "px");
+            vditor.options.outline.width = width;
+            _this.resizeElement.setAttribute("aria-valuemin", String(min));
+            _this.resizeElement.setAttribute("aria-valuemax", String(max));
+            _this.resizeElement.setAttribute("aria-valuenow", String(width));
+            setPadding(vditor);
+        };
+        this.resizeElement.addEventListener("pointerdown", function (event) {
+            if (event.button !== 0) {
+                return;
+            }
+            event.preventDefault();
+            pointerId = event.pointerId;
+            startX = event.clientX;
+            startWidth = _this.element.clientWidth;
+            _this.resizeElement.setPointerCapture(pointerId);
+        });
+        this.resizeElement.addEventListener("pointermove", function (event) {
+            if (event.pointerId === pointerId) {
+                resize(startWidth + direction * (event.clientX - startX));
+            }
+        });
+        var finish = function (event) {
+            if (event.pointerId !== pointerId) {
+                return;
+            }
+            pointerId = undefined;
+            if (_this.element.isConnected && _this.element.clientWidth !== startWidth) {
+                notifyConfigChange(vditor);
+            }
+        };
+        this.resizeElement.addEventListener("pointerup", finish);
+        this.resizeElement.addEventListener("pointercancel", finish);
+        this.resizeElement.addEventListener("lostpointercapture", finish);
+        this.resizeElement.addEventListener("keydown", function (event) {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+                return;
+            }
+            event.preventDefault();
+            var _a = bounds(), min = _a.min, max = _a.max;
+            var step = (event.shiftKey ? 50 : 10) * direction * (event.key === "ArrowLeft" ? -1 : 1);
+            resize(event.key === "Home" ? min : event.key === "End" ? max : _this.element.clientWidth + step);
+            notifyConfigChange(vditor);
+        });
+        if (Number.isFinite(vditor.options.outline.width)) {
+            resize(vditor.options.outline.width);
+        }
+    };
     Outline.prototype.render = function (vditor) {
         var html = "";
         if (vditor.preview.element.style.display === "block") {
-            html = (0,outlineRender/* outlineRender */.k)(vditor.preview.previewElement, this.element.lastElementChild, vditor);
+            html = (0,outlineRender/* outlineRender */.N)(vditor.preview.previewElement, this.element.lastElementChild, vditor);
         }
         else {
-            html = (0,outlineRender/* outlineRender */.k)(vditor[vditor.currentMode].element, this.element.lastElementChild, vditor);
+            html = (0,outlineRender/* outlineRender */.N)(vditor[vditor.currentMode].element, this.element.lastElementChild, vditor);
         }
         return html;
     };
@@ -12435,19 +13800,22 @@ var Outline = /** @class */ (function () {
         if (show === void 0) { show = true; }
         if (focus === void 0) { focus = true; }
         var btnElement = (_a = vditor.toolbar.elements.outline) === null || _a === void 0 ? void 0 : _a.firstElementChild;
-        if (show && window.innerWidth >= constants/* Constants.MOBILE_WIDTH */.g.MOBILE_WIDTH) {
+        if (show && window.innerWidth >= constants/* Constants */.Y.MOBILE_WIDTH) {
             this.element.style.display = "block";
+            this.resizeElement.style.display = "block";
+            this.resizeElement.setAttribute("aria-valuenow", String(this.element.clientWidth));
             this.render(vditor);
             btnElement === null || btnElement === void 0 ? void 0 : btnElement.classList.add("vditor-menu--current");
         }
         else {
             this.element.style.display = "none";
+            this.resizeElement.style.display = "none";
             btnElement === null || btnElement === void 0 ? void 0 : btnElement.classList.remove("vditor-menu--current");
         }
         if (focus && getSelection().rangeCount > 0) {
             var range = getSelection().getRangeAt(0);
             if (vditor[vditor.currentMode].element.contains(range.startContainer)) {
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
         }
         setPadding(vditor);
@@ -12457,8 +13825,8 @@ var Outline = /** @class */ (function () {
 
 
 // EXTERNAL MODULE: ./src/ts/markdown/mediaRender.ts
-var mediaRender = __webpack_require__(280);
-;// CONCATENATED MODULE: ./src/ts/preview/index.ts
+var mediaRender = __webpack_require__(45);
+;// ./src/ts/preview/index.ts
 
 
 
@@ -12503,8 +13871,8 @@ var Preview = /** @class */ (function () {
             event.preventDefault();
         });
         this.previewElement.addEventListener("click", function (event) {
-            var spanElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(event.target, "SPAN");
-            if (spanElement && (0,hasClosest/* hasClosestByClassName */.fb)(spanElement, "vditor-toc")) {
+            var spanElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(event.target, "SPAN");
+            if (spanElement && (0,hasClosest/* hasClosestByClassName */.KJ)(spanElement, "vditor-toc")) {
                 var headingElement = _this.previewElement.querySelector("#" + spanElement.getAttribute("data-target-id"));
                 if (headingElement) {
                     _this.element.scrollTop = headingElement.offsetTop;
@@ -12526,7 +13894,7 @@ var Preview = /** @class */ (function () {
                     vditor.options.image.preview(event.target);
                 }
                 else if (vditor.options.image.isPreview) {
-                    (0,preview_image/* previewImage */.E)(event.target, vditor.options.lang, vditor.options.theme);
+                    (0,preview_image/* previewImage */.o)(event.target, vditor.options.lang, vditor.options.theme);
                 }
             }
         });
@@ -12563,8 +13931,8 @@ var Preview = /** @class */ (function () {
             }
         }
         actionElement.innerHTML = actionHtml.join("");
-        actionElement.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
-            var btn = (0,hasClosestByHeadings/* hasClosestByTag */.S)(event.target, "BUTTON");
+        actionElement.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
+            var btn = (0,hasClosestByHeadings/* hasClosestByTag */.f)(event.target, "BUTTON");
             if (!btn) {
                 return;
             }
@@ -12609,7 +13977,7 @@ var Preview = /** @class */ (function () {
         }
         if (value) {
             this.previewElement.innerHTML = value;
-            (0,imageCaptionRender/* renderImageCaptions */.W)(this.previewElement, "preview", vditor.options.preview.markdown.imageCaption);
+            (0,imageCaptionRender/* renderImageCaptions */.F)(this.previewElement, "preview", vditor.options.preview.markdown.imageCaption);
             return;
         }
         if (getMarkdown(vditor)
@@ -12661,7 +14029,8 @@ var Preview = /** @class */ (function () {
         }, vditor.options.preview.delay);
     };
     Preview.prototype.afterRender = function (vditor, startTime) {
-        (0,imageCaptionRender/* renderImageCaptions */.W)(this.previewElement, "preview", vditor.options.preview.markdown.imageCaption);
+        var _a;
+        (0,imageCaptionRender/* renderImageCaptions */.F)(this.previewElement, "preview", vditor.options.preview.markdown.imageCaption);
         if (vditor.options.preview.parse) {
             vditor.options.preview.parse(this.element);
         }
@@ -12679,20 +14048,22 @@ var Preview = /** @class */ (function () {
         if (cmtFocusElement) {
             cmtFocusElement.classList.remove("vditor-comment--focus");
         }
-        (0,codeRender/* codeRender */.O)(vditor.preview.previewElement, vditor.options.preview.hljs);
-        (0,highlightRender/* highlightRender */.s)(vditor.options.preview.hljs, vditor.preview.previewElement, vditor.options.cdn);
-        (0,mermaidRender/* mermaidRender */.i)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
-        (0,markmapRender/* markmapRender */.K)(vditor.preview.previewElement, vditor.options.cdn);
-        (0,SMILESRender/* SMILESRender */.J)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
-        (0,flowchartRender/* flowchartRender */.P)(vditor.preview.previewElement, vditor.options.cdn);
-        (0,graphvizRender/* graphvizRender */.v)(vditor.preview.previewElement, vditor.options.cdn);
-        (0,wavedromRender/* wavedromRender */.F)(vditor.preview.previewElement, vditor.options.cdn);
-        (0,chartRender/* chartRender */.p)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
-        (0,mindmapRender/* mindmapRender */.P)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
-        (0,plantumlRender/* plantumlRender */.B)(vditor.preview.previewElement, vditor.options.cdn);
-        (0,abcRender/* abcRender */.Q)(vditor.preview.previewElement, vditor.options.cdn);
+        (0,codeRender/* codeRender */.o)(vditor.preview.previewElement, vditor.options.preview.hljs);
+        (0,highlightRender/* highlightRender */.$)(vditor.options.preview.hljs, vditor.preview.previewElement, vditor.options.cdn);
+        if (((_a = vditor.options.preview.render.diagram) === null || _a === void 0 ? void 0 : _a.enable) !== false) {
+            (0,mermaidRender/* mermaidRender */.e)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
+            (0,markmapRender/* markmapRender */.K)(vditor.preview.previewElement, vditor.options.cdn);
+            (0,SMILESRender/* SMILESRender */.Y)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
+            (0,flowchartRender/* flowchartRender */.D)(vditor.preview.previewElement, vditor.options.cdn);
+            (0,graphvizRender/* graphvizRender */.m)(vditor.preview.previewElement, vditor.options.cdn);
+            (0,wavedromRender/* wavedromRender */.I)(vditor.preview.previewElement, vditor.options.cdn);
+            (0,chartRender/* chartRender */.v)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
+            (0,mindmapRender/* mindmapRender */.l)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.theme);
+            (0,plantumlRender/* plantumlRender */.M)(vditor.preview.previewElement, vditor.options.cdn, vditor.options.plantuml);
+            (0,abcRender/* abcRender */.$)(vditor.preview.previewElement, vditor.options.cdn);
+        }
         if (vditor.options.preview.render.media.enable) {
-            (0,mediaRender/* mediaRender */.Y)(vditor.preview.previewElement);
+            (0,mediaRender/* mediaRender */.l)(vditor.preview.previewElement);
         }
         vditor.options.customRenders.forEach(function (item) {
             item.render(vditor.preview.previewElement, vditor);
@@ -12705,12 +14076,12 @@ var Preview = /** @class */ (function () {
         }
         editorElement.querySelectorAll('[data-type="toc-block"]').forEach(function (item) {
             item.innerHTML = tocHTML;
-            (0,mathRender/* mathRender */.H)(item, {
+            (0,mathRender/* mathRender */.T)(item, {
                 cdn: vditor.options.cdn,
                 math: vditor.options.preview.math,
             });
         });
-        (0,mathRender/* mathRender */.H)(vditor.preview.previewElement, {
+        (0,mathRender/* mathRender */.T)(vditor.preview.previewElement, {
             cdn: vditor.options.cdn,
             math: vditor.options.preview.math,
         });
@@ -12737,7 +14108,7 @@ var Preview = /** @class */ (function () {
         this.element.append(copyElement);
         var range = copyElement.ownerDocument.createRange();
         range.selectNode(copyElement);
-        (0,selection/* setSelectionFocus */.Hc)(range);
+        (0,selection/* setSelectionFocus */.jl)(range);
         document.execCommand("copy");
         copyElement.remove();
         vditor.tip.show(['zhihu', 'mp-wechat'].includes(type) ? "\u5DF2\u590D\u5236\uFF0C\u53EF\u5230".concat(type === "zhihu" ? "知乎" : "微信公众号平台", "\u8FDB\u884C\u7C98\u8D34") : "\u5DF2\u590D\u5236\u5230\u526A\u5207\u677F");
@@ -12746,7 +14117,7 @@ var Preview = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/resize/index.ts
+;// ./src/ts/resize/index.ts
 var Resize = /** @class */ (function () {
     function Resize(vditor) {
         this.element = document.createElement("div");
@@ -12798,7 +14169,7 @@ var Resize = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/sv/index.ts
+;// ./src/ts/sv/index.ts
 
 
 
@@ -12807,6 +14178,7 @@ var Resize = /** @class */ (function () {
 var Editor = /** @class */ (function () {
     function Editor(vditor) {
         this.composingLock = false;
+        this.pendingUndoStack = false;
         this.element = document.createElement("textarea");
         this.element.className = "vditor-sv vditor-reset";
         this.element.placeholder = vditor.options.placeholder;
@@ -12852,7 +14224,7 @@ var Editor = /** @class */ (function () {
         });
         this.element.addEventListener("compositionend", function () {
             _this.composingLock = false;
-            if (!(0,compatibility/* isFirefox */.vU)()) {
+            if (!(0,compatibility/* isFirefox */.gm)()) {
                 processAfterRender(vditor);
             }
         });
@@ -12877,15 +14249,27 @@ var Editor = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/tip/index.ts
+;// ./src/ts/tip/index.ts
 var Tip = /** @class */ (function () {
-    function Tip() {
+    function Tip(tips) {
+        this.tips = tips;
+        this.visible = false;
         this.element = document.createElement("div");
         this.element.className = "vditor-tip";
     }
     Tip.prototype.show = function (text, time) {
         var _this = this;
         if (time === void 0) { time = 6000; }
+        clearTimeout(this.timeoutId);
+        clearTimeout(this.positionTimeoutId);
+        this.visible = true;
+        if (time !== 0) {
+            this.timeoutId = window.setTimeout(function () { return _this.hide(); }, time);
+        }
+        if (this.tips) {
+            this.tips.show(text, time);
+            return;
+        }
         this.element.className = "vditor-tip vditor-tip--show";
         if (time === 0) {
             this.element.innerHTML = "<div class=\"vditor-tip__content\">".concat(text, "\n<div class=\"vditor-tip__close\">X</div></div>");
@@ -12895,13 +14279,10 @@ var Tip = /** @class */ (function () {
         }
         else {
             this.element.innerHTML = "<div class=\"vditor-tip__content\">".concat(text, "</div>");
-            setTimeout(function () {
-                _this.hide();
-            }, time);
         }
         // 需在动画结束后才能确定位置
         this.element.removeAttribute("style");
-        setTimeout(function () {
+        this.positionTimeoutId = window.setTimeout(function () {
             var rect = _this.element.getBoundingClientRect();
             if (rect.top < 46) {
                 _this.element.style.position = "fixed";
@@ -12910,14 +14291,22 @@ var Tip = /** @class */ (function () {
         }, 150);
     };
     Tip.prototype.hide = function () {
-        this.element.className = "vditor-messageElementtip";
+        var _a;
+        clearTimeout(this.timeoutId);
+        clearTimeout(this.positionTimeoutId);
+        if (this.visible) {
+            (_a = this.tips) === null || _a === void 0 ? void 0 : _a.hide();
+        }
+        this.visible = false;
+        this.element.className = "vditor-tip";
         this.element.innerHTML = "";
     };
     return Tip;
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/ui/setPreviewMode.ts
+;// ./src/ts/ui/setPreviewMode.ts
+
 
 
 var setPreviewMode = function (mode, vditor) {
@@ -12943,9 +14332,10 @@ var setPreviewMode = function (mode, vditor) {
     if (vditor.devtools) {
         vditor.devtools.renderEchart(vditor);
     }
+    notifyConfigChange(vditor);
 };
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Both.ts
+;// ./src/ts/toolbar/Both.ts
 var Both_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -12972,9 +14362,9 @@ var Both = /** @class */ (function (_super) {
         if (vditor.options.preview.mode === "both") {
             _this.element.children[0].classList.add("vditor-menu--current");
         }
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             var btnElement = _this.element.firstElementChild;
-            if (btnElement.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (btnElement.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             event.preventDefault();
@@ -12994,7 +14384,7 @@ var Both = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Br.ts
+;// ./src/ts/toolbar/Br.ts
 var Br = /** @class */ (function () {
     function Br() {
         this.element = document.createElement("div");
@@ -13005,8 +14395,8 @@ var Br = /** @class */ (function () {
 
 
 // EXTERNAL MODULE: ./src/ts/ui/setCodeTheme.ts
-var setCodeTheme = __webpack_require__(580);
-;// CONCATENATED MODULE: ./src/ts/toolbar/CodeTheme.ts
+var setCodeTheme = __webpack_require__(814);
+;// ./src/ts/toolbar/CodeTheme.ts
 var CodeTheme_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13027,6 +14417,7 @@ var CodeTheme_extends = (undefined && undefined.__extends) || (function () {
 
 
 
+
 var CodeTheme = /** @class */ (function (_super) {
     CodeTheme_extends(CodeTheme, _super);
     function CodeTheme(vditor, menuItem) {
@@ -13035,16 +14426,17 @@ var CodeTheme = /** @class */ (function (_super) {
         var panelElement = document.createElement("div");
         panelElement.className = "vditor-hint".concat(menuItem.level === 2 ? "" : " vditor-panel--arrow");
         var innerHTML = "";
-        constants/* Constants.CODE_THEME.forEach */.g.CODE_THEME.forEach(function (theme) {
+        constants/* Constants */.Y.CODE_THEME.forEach(function (theme) {
             innerHTML += "<button>".concat(theme, "</button>");
         });
         panelElement.innerHTML =
             "<div style=\"overflow: auto;max-height:".concat(window.innerHeight / 2, "px\">").concat(innerHTML, "</div>");
-        panelElement.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        panelElement.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             if (event.target.tagName === "BUTTON") {
                 hidePanel(vditor, ["subToolbar"]);
                 vditor.options.preview.hljs.style = event.target.textContent;
-                (0,setCodeTheme/* setCodeTheme */.Y)(event.target.textContent, vditor.options.cdn);
+                (0,setCodeTheme/* setCodeTheme */.h)(event.target.textContent, vditor.options.cdn);
+                notifyConfigChange(vditor);
                 event.preventDefault();
                 event.stopPropagation();
             }
@@ -13057,7 +14449,7 @@ var CodeTheme = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/ContentTheme.ts
+;// ./src/ts/toolbar/ContentTheme.ts
 var ContentTheme_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13077,6 +14469,7 @@ var ContentTheme_extends = (undefined && undefined.__extends) || (function () {
 
 
 
+
 var ContentTheme = /** @class */ (function (_super) {
     ContentTheme_extends(ContentTheme, _super);
     function ContentTheme(vditor, menuItem) {
@@ -13090,11 +14483,12 @@ var ContentTheme = /** @class */ (function (_super) {
         });
         panelElement.innerHTML =
             "<div style=\"overflow: auto;max-height:".concat(window.innerHeight / 2, "px\">").concat(innerHTML, "</div>");
-        panelElement.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        panelElement.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             if (event.target.tagName === "BUTTON") {
                 hidePanel(vditor, ["subToolbar"]);
                 vditor.options.preview.theme.current = event.target.getAttribute("data-type");
-                (0,setContentTheme/* setContentTheme */.Z)(vditor.options.preview.theme.current, vditor.options.preview.theme.path);
+                (0,setContentTheme/* setContentTheme */.H)(vditor.options.preview.theme.current, vditor.options.preview.theme.path);
+                notifyConfigChange(vditor);
                 event.preventDefault();
                 event.stopPropagation();
             }
@@ -13107,7 +14501,7 @@ var ContentTheme = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Counter.ts
+;// ./src/ts/toolbar/Counter.ts
 var Counter = /** @class */ (function () {
     function Counter(vditor) {
         this.element = document.createElement("span");
@@ -13148,7 +14542,7 @@ var Counter = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Custom.ts
+;// ./src/ts/toolbar/Custom.ts
 var Custom_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13172,9 +14566,9 @@ var Custom = /** @class */ (function (_super) {
     function Custom(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
         _this.element.children[0].innerHTML = menuItem.icon;
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (event.currentTarget.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (event.currentTarget.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             menuItem.click(event, vditor);
@@ -13185,7 +14579,7 @@ var Custom = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Devtools.ts
+;// ./src/ts/toolbar/Devtools.ts
 var Devtools_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13209,9 +14603,9 @@ var Devtools = /** @class */ (function (_super) {
     Devtools_extends(Devtools, _super);
     function Devtools(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
-        _this.element.firstElementChild.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.firstElementChild.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             var btnElement = _this.element.firstElementChild;
-            if (btnElement.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (btnElement.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             event.preventDefault();
@@ -13233,7 +14627,7 @@ var Devtools = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Divider.ts
+;// ./src/ts/toolbar/Divider.ts
 var Divider = /** @class */ (function () {
     function Divider() {
         this.element = document.createElement("div");
@@ -13243,7 +14637,7 @@ var Divider = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Emoji.ts
+;// ./src/ts/toolbar/Emoji.ts
 var Emoji_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13292,8 +14686,8 @@ var Emoji = /** @class */ (function (_super) {
     }
     Emoji.prototype.bindEvent = function (vditor) {
         var _this = this;
-        this.element.lastElementChild.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
-            var btnElement = (0,hasClosestByHeadings/* hasClosestByTag */.S)(event.target, "BUTTON");
+        this.element.lastElementChild.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
+            var btnElement = (0,hasClosestByHeadings/* hasClosestByTag */.f)(event.target, "BUTTON");
             if (btnElement) {
                 event.preventDefault();
                 var value = btnElement.getAttribute("data-value");
@@ -13303,7 +14697,7 @@ var Emoji = /** @class */ (function (_super) {
                     execAfterRender(vditor);
                     return;
                 }
-                var range = (0,selection/* getEditorRange */.zh)(vditor);
+                var range = (0,selection/* getEditorRange */.RN)(vditor);
                 var html = value;
                 if (vditor.currentMode === "wysiwyg") {
                     html = vditor.lute.SpinVditorDOM(value);
@@ -13315,23 +14709,23 @@ var Emoji = /** @class */ (function (_super) {
                     var tempElement = document.createElement("div");
                     tempElement.innerHTML = html;
                     html = tempElement.firstElementChild.firstElementChild.outerHTML + " ";
-                    (0,selection/* insertHTML */.oC)(html, vditor);
+                    (0,selection/* insertHTML */.Z2)(html, vditor);
                 }
                 else {
                     range.extractContents();
                     range.insertNode(document.createTextNode(value));
-                    if (!(0,hasClosest/* hasClosestBlock */.F9)(range.startContainer)) {
+                    if (!(0,hasClosest/* hasClosestBlock */.pt)(range.startContainer)) {
                         modifyPre(vditor, range);
                     }
                 }
                 range.collapse(false);
-                (0,selection/* setSelectionFocus */.Hc)(range);
+                (0,selection/* setSelectionFocus */.jl)(range);
                 _this.element.lastElementChild.style.display = "none";
                 execAfterRender(vditor);
             }
         });
         this.element.lastElementChild.addEventListener("mouseover", function (event) {
-            var btnElement = (0,hasClosestByHeadings/* hasClosestByTag */.S)(event.target, "BUTTON");
+            var btnElement = (0,hasClosestByHeadings/* hasClosestByTag */.f)(event.target, "BUTTON");
             if (btnElement) {
                 _this.element.querySelector(".vditor-emojis__tip").innerHTML = btnElement.getAttribute("data-key");
             }
@@ -13341,7 +14735,7 @@ var Emoji = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/export/index.ts
+;// ./src/ts/export/index.ts
 
 
 var download = function (vditor, content, filename) {
@@ -13373,12 +14767,13 @@ var exportPDF = function (vditor) {
     }, 200);
 };
 var exportHTML = function (vditor) {
+    var _a;
     var content = getHTML(vditor);
-    var html = "<html><head><link rel=\"stylesheet\" type=\"text/css\" href=\"".concat(vditor.options.cdn, "/dist/index.css\"/>\n<script src=\"").concat(vditor.options.cdn, "/dist/js/i18n/").concat(vditor.options.lang, ".js\"></script>\n<script src=\"").concat(vditor.options.cdn, "/dist/method.min.js\"></script></head>\n<body><div class=\"vditor-reset\" id=\"preview\">").concat(content, "</div>\n<script>\n    const previewElement = document.getElementById('preview')\n    Vditor.setContentTheme('").concat(vditor.options.preview.theme.current, "', '").concat(vditor.options.preview.theme.path, "');\n    Vditor.codeRender(previewElement);\n    Vditor.highlightRender(").concat(JSON.stringify(vditor.options.preview.hljs), ", previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.mathRender(previewElement, {\n        cdn: '").concat(vditor.options.cdn, "',\n        math: ").concat(JSON.stringify(vditor.options.preview.math), ",\n    });\n    Vditor.mermaidRender(previewElement, '").concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.SMILESRender(previewElement, '").concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.markmapRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.flowchartRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.graphvizRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.wavedromRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.chartRender(previewElement, '").concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.mindmapRender(previewElement, '").concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.abcRender(previewElement, '").concat(vditor.options.cdn, "');\n    ").concat(vditor.options.preview.render.media.enable ? 'Vditor.mediaRender(previewElement);' : "", "\n    Vditor.speechRender(previewElement);\n</script>\n<script src=\"").concat(vditor.options.cdn, "/dist/js/icons/").concat(vditor.options.icon, ".js\"></script></body></html>");
+    var html = "<html><head><link rel=\"stylesheet\" type=\"text/css\" href=\"".concat(vditor.options.cdn, "/dist/index.css\"/>\n<script src=\"").concat(vditor.options.cdn, "/dist/js/i18n/").concat(vditor.options.lang, ".js\"></script>\n<script src=\"").concat(vditor.options.cdn, "/dist/method.min.js\"></script></head>\n<body><div class=\"vditor-reset\" id=\"preview\">").concat(content, "</div>\n<script>\n    const previewElement = document.getElementById('preview')\n    Vditor.setContentTheme('").concat(vditor.options.preview.theme.current, "', '").concat(vditor.options.preview.theme.path, "');\n    Vditor.codeRender(previewElement);\n    Vditor.highlightRender(").concat(JSON.stringify(vditor.options.preview.hljs), ", previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.mathRender(previewElement, {\n        cdn: '").concat(vditor.options.cdn, "',\n        math: ").concat(JSON.stringify(vditor.options.preview.math), ",\n    });\n    ").concat(((_a = vditor.options.preview.render.diagram) === null || _a === void 0 ? void 0 : _a.enable) !== false ? "Vditor.mermaidRender(previewElement, '".concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.SMILESRender(previewElement, '").concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.markmapRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.flowchartRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.graphvizRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.wavedromRender(previewElement, '").concat(vditor.options.cdn, "');\n    Vditor.chartRender(previewElement, '").concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.mindmapRender(previewElement, '").concat(vditor.options.cdn, "', '").concat(vditor.options.theme, "');\n    Vditor.abcRender(previewElement, '").concat(vditor.options.cdn, "');") : "", "\n    ").concat(vditor.options.preview.render.media.enable ? 'Vditor.mediaRender(previewElement);' : "", "\n    Vditor.speechRender(previewElement);\n</script>\n<script src=\"").concat(vditor.options.cdn, "/dist/js/icons/").concat(vditor.options.icon, ".js\"></script></body></html>");
     download(vditor, html, content.substr(0, 10) + ".html");
 };
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Export.ts
+;// ./src/ts/toolbar/Export.ts
 var Export_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13406,7 +14801,7 @@ var Export = /** @class */ (function (_super) {
         var panelElement = document.createElement("div");
         panelElement.className = "vditor-hint".concat(menuItem.level === 2 ? "" : " vditor-panel--arrow");
         panelElement.innerHTML = "<button data-type=\"markdown\">Markdown</button>\n<button data-type=\"pdf\">PDF</button>\n<button data-type=\"html\">HTML</button>";
-        panelElement.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        panelElement.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             var btnElement = event.target;
             if (btnElement.tagName === "BUTTON") {
                 switch (btnElement.getAttribute("data-type")) {
@@ -13435,7 +14830,7 @@ var Export = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Fullscreen.ts
+;// ./src/ts/toolbar/Fullscreen.ts
 var Fullscreen_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13462,7 +14857,7 @@ var Fullscreen = /** @class */ (function (_super) {
         return _this;
     }
     Fullscreen.prototype._bindEvent = function (vditor, menuItem) {
-        this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
             if (vditor.element.className.includes("vditor--fullscreen")) {
                 if (!menuItem.level) {
@@ -13517,7 +14912,7 @@ var Fullscreen = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Headings.ts
+;// ./src/ts/toolbar/Headings.ts
 var Headings_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13547,20 +14942,23 @@ var Headings = /** @class */ (function (_super) {
         var _this = _super.call(this, vditor, menuItem) || this;
         var panelElement = document.createElement("div");
         panelElement.className = "vditor-hint vditor-panel--arrow";
-        panelElement.innerHTML = "<button data-tag=\"h1\" data-value=\"# \">".concat(window.VditorI18n.heading1, " ").concat((0,compatibility/* updateHotkeyTip */.ns)("&lt;⌥⌘1>"), "</button>\n<button data-tag=\"h2\" data-value=\"## \">").concat(window.VditorI18n.heading2, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘2"), "></button>\n<button data-tag=\"h3\" data-value=\"### \">").concat(window.VditorI18n.heading3, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘3"), "></button>\n<button data-tag=\"h4\" data-value=\"#### \">").concat(window.VditorI18n.heading4, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘4"), "></button>\n<button data-tag=\"h5\" data-value=\"##### \">").concat(window.VditorI18n.heading5, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘5"), "></button>\n<button data-tag=\"h6\" data-value=\"###### \">").concat(window.VditorI18n.heading6, " &lt;").concat((0,compatibility/* updateHotkeyTip */.ns)("⌥⌘6"), "></button>");
+        panelElement.innerHTML = Array.from({ length: 6 }, function (_, index) {
+            var level = index + 1;
+            return "<button data-tag=\"h".concat(level, "\" data-value=\"").concat("#".repeat(level), " \">").concat(window.VditorI18n["heading".concat(level)], "<span class=\"vditor-hint__hotkey\"> &lt;").concat((0,compatibility/* updateHotkeyTip */.fG)("\u2325\u2318".concat(level)), "></span></button>");
+        }).join("");
         _this.element.appendChild(panelElement);
         _this._bindEvent(vditor, panelElement);
         return _this;
     }
     Headings.prototype._bindEvent = function (vditor, panelElement) {
         var actionBtn = this.element.children[0];
-        actionBtn.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        actionBtn.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
             // https://github.com/Vanessa219/vditor/issues/1391
             clearTimeout(vditor.wysiwyg.afterRenderTimeoutId);
             clearTimeout(vditor.ir.processTimeoutId);
             clearTimeout(vditor.sv.processTimeoutId);
-            if (actionBtn.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (actionBtn.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             actionBtn.blur();
@@ -13580,7 +14978,7 @@ var Headings = /** @class */ (function (_super) {
             }
         });
         for (var i = 0; i < 6; i++) {
-            panelElement.children.item(i).addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+            panelElement.children.item(i).addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
                 event.preventDefault();
                 if (vditor.currentMode === "wysiwyg") {
                     setHeading(vditor, event.target.getAttribute("data-tag"));
@@ -13602,7 +15000,7 @@ var Headings = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Help.ts
+;// ./src/ts/toolbar/Help.ts
 var Help_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13624,7 +15022,7 @@ var Help = /** @class */ (function (_super) {
     Help_extends(Help, _super);
     function Help(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
             vditor.tip.show("<div style=\"margin-bottom:14px;font-size: 14px;line-height: 22px;min-width:300px;max-width: 360px;display: flex;\">\n<div style=\"margin-top: 14px;flex: 1\">\n    <div>Markdown \u4F7F\u7528\u6307\u5357</div>\n    <ul style=\"list-style: none\">\n        <li><a href=\"https://ld246.com/article/1583308420519\" target=\"_blank\">\u8BED\u6CD5\u901F\u67E5\u624B\u518C</a></li>\n        <li><a href=\"https://ld246.com/article/1583129520165\" target=\"_blank\">\u57FA\u7840\u8BED\u6CD5</a></li>\n        <li><a href=\"https://ld246.com/article/1583305480675\" target=\"_blank\">\u6269\u5C55\u8BED\u6CD5</a></li>\n        <li><a href=\"https://ld246.com/article/1582778815353\" target=\"_blank\">\u952E\u76D8\u5FEB\u6377\u952E</a></li>\n    </ul>\n</div>\n<div style=\"margin-top: 14px;flex: 1\">\n    <div>Vditor \u652F\u6301</div>\n    <ul style=\"list-style: none\">\n        <li><a href=\"https://github.com/Vanessa219/vditor/issues\" target=\"_blank\">Issues</a></li>\n        <li><a href=\"https://ld246.com/tag/vditor\" target=\"_blank\">\u5B98\u65B9\u8BA8\u8BBA\u533A</a></li>\n        <li><a href=\"https://ld246.com/article/1549638745630\" target=\"_blank\">\u5F00\u53D1\u624B\u518C</a></li>\n        <li><a href=\"https://ld246.com/guide/markdown\" target=\"_blank\">\u6F14\u793A\u5730\u5740</a></li>\n    </ul>\n</div></div>", 0);
         });
@@ -13634,7 +15032,7 @@ var Help = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Indent.ts
+;// ./src/ts/toolbar/Indent.ts
 var Indent_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13660,14 +15058,14 @@ var Indent = /** @class */ (function (_super) {
     Indent_extends(Indent, _super);
     function Indent(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED) ||
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED) ||
                 vditor.currentMode === "sv") {
                 return;
             }
-            var range = (0,selection/* getEditorRange */.zh)(vditor);
-            var liElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "LI");
+            var range = (0,selection/* getEditorRange */.RN)(vditor);
+            var liElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "LI");
             if (liElement) {
                 listIndent(vditor, liElement, range);
             }
@@ -13678,7 +15076,7 @@ var Indent = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Info.ts
+;// ./src/ts/toolbar/Info.ts
 var Info_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13701,9 +15099,9 @@ var Info = /** @class */ (function (_super) {
     Info_extends(Info, _super);
     function Info(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            vditor.tip.show("<div style=\"max-width: 520px; font-size: 14px;line-height: 22px;margin-bottom: 14px;\">\n<p style=\"text-align: center;margin: 14px 0\">\n    <em>\u4E0B\u4E00\u4EE3\u7684 Markdown \u7F16\u8F91\u5668\uFF0C\u4E3A\u672A\u6765\u800C\u6784\u5EFA</em>\n</p>\n<div style=\"display: flex;margin-bottom: 14px;flex-wrap: wrap;align-items: center\">\n    <img src=\"https://unpkg.com/vditor/dist/images/logo.png\" style=\"margin: 0 auto;height: 68px\"/>\n    <div>&nbsp;&nbsp;</div>\n    <div style=\"flex: 1;min-width: 250px\">\n        Vditor \u662F\u4E00\u6B3E\u6D4F\u89C8\u5668\u7AEF\u7684 Markdown \u7F16\u8F91\u5668\uFF0C\u652F\u6301\u6240\u89C1\u5373\u6240\u5F97\u3001\u5373\u65F6\u6E32\u67D3\uFF08\u7C7B\u4F3C Typora\uFF09\u548C\u5206\u5C4F\u9884\u89C8\u6A21\u5F0F\u3002\n        \u5B83\u4F7F\u7528 TypeScript \u5B9E\u73B0\uFF0C\u652F\u6301\u539F\u751F JavaScript \u4EE5\u53CA Vue\u3001React\u3001Angular \u548C Svelte \u7B49\u6846\u67B6\u3002\n    </div>\n</div>\n<div style=\"display: flex;flex-wrap: wrap;\">\n    <ul style=\"list-style: none;flex: 1;min-width:148px\">\n        <li>\n        \u9879\u76EE\u5730\u5740\uFF1A<a href=\"https://b3log.org/vditor\" target=\"_blank\">b3log.org/vditor</a>\n        </li>\n        <li>\n        \u5F00\u6E90\u534F\u8BAE\uFF1AMIT\n        </li>\n    </ul>\n    <ul style=\"list-style: none;margin-right: 18px\">\n        <li>\n        \u7EC4\u4EF6\u7248\u672C\uFF1AVditor v".concat(constants/* VDITOR_VERSION */.H, " / Lute v").concat(Lute.Version, "\n        </li>\n        <li>\n        \u8D5E\u52A9\u6350\u8D60\uFF1A<a href=\"https://ld246.com/sponsor\" target=\"_blank\">https://ld246.com/sponsor</a>\n        </li>\n    </ul>\n</div>\n</div>"), 0);
+            vditor.tip.show("<div style=\"max-width: 520px; font-size: 14px;line-height: 22px;margin-bottom: 14px;\">\n<p style=\"text-align: center;margin: 14px 0\">\n    <em>\u4E0B\u4E00\u4EE3\u7684 Markdown \u7F16\u8F91\u5668\uFF0C\u4E3A\u672A\u6765\u800C\u6784\u5EFA</em>\n</p>\n<div style=\"display: flex;margin-bottom: 14px;flex-wrap: wrap;align-items: center\">\n    <img src=\"https://unpkg.com/vditor/dist/images/logo.png\" style=\"margin: 0 auto;height: 68px\"/>\n    <div>&nbsp;&nbsp;</div>\n    <div style=\"flex: 1;min-width: 250px\">\n        Vditor \u662F\u4E00\u6B3E\u6D4F\u89C8\u5668\u7AEF\u7684 Markdown \u7F16\u8F91\u5668\uFF0C\u652F\u6301\u6240\u89C1\u5373\u6240\u5F97\u3001\u5373\u65F6\u6E32\u67D3\uFF08\u7C7B\u4F3C Typora\uFF09\u548C\u5206\u5C4F\u9884\u89C8\u6A21\u5F0F\u3002\n        \u5B83\u4F7F\u7528 TypeScript \u5B9E\u73B0\uFF0C\u652F\u6301\u539F\u751F JavaScript \u4EE5\u53CA Vue\u3001React\u3001Angular \u548C Svelte \u7B49\u6846\u67B6\u3002\n    </div>\n</div>\n<div style=\"display: flex;flex-wrap: wrap;\">\n    <ul style=\"list-style: none;flex: 1;min-width:148px\">\n        <li>\n        \u9879\u76EE\u5730\u5740\uFF1A<a href=\"https://b3log.org/vditor\" target=\"_blank\">b3log.org/vditor</a>\n        </li>\n        <li>\n        \u5F00\u6E90\u534F\u8BAE\uFF1AMIT\n        </li>\n    </ul>\n    <ul style=\"list-style: none;margin-right: 18px\">\n        <li>\n        \u7EC4\u4EF6\u7248\u672C\uFF1AVditor v".concat(constants/* VDITOR_VERSION */.g, " / Lute v").concat(Lute.Version, "\n        </li>\n        <li>\n        \u8D5E\u52A9\u6350\u8D60\uFF1A<a href=\"https://ld246.com/sponsor\" target=\"_blank\">https://ld246.com/sponsor</a>\n        </li>\n    </ul>\n</div>\n</div>"), 0);
         });
         return _this;
     }
@@ -13711,7 +15109,7 @@ var Info = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/InsertAfter.ts
+;// ./src/ts/toolbar/InsertAfter.ts
 var InsertAfter_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13735,9 +15133,9 @@ var InsertAfter = /** @class */ (function (_super) {
     InsertAfter_extends(InsertAfter, _super);
     function InsertAfter(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED) ||
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED) ||
                 vditor.currentMode === "sv") {
                 return;
             }
@@ -13749,7 +15147,7 @@ var InsertAfter = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/InsertBefore.ts
+;// ./src/ts/toolbar/InsertBefore.ts
 var InsertBefore_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13773,9 +15171,9 @@ var InsertBefore = /** @class */ (function (_super) {
     InsertBefore_extends(InsertBefore, _super);
     function InsertBefore(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED) ||
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED) ||
                 vditor.currentMode === "sv") {
                 return;
             }
@@ -13787,7 +15185,7 @@ var InsertBefore = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Outdent.ts
+;// ./src/ts/toolbar/Outdent.ts
 var Outdent_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13813,14 +15211,14 @@ var Outdent = /** @class */ (function (_super) {
     Outdent_extends(Outdent, _super);
     function Outdent(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED) ||
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED) ||
                 vditor.currentMode === "sv") {
                 return;
             }
-            var range = (0,selection/* getEditorRange */.zh)(vditor);
-            var liElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "LI");
+            var range = (0,selection/* getEditorRange */.RN)(vditor);
+            var liElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "LI");
             if (liElement) {
                 listOutdent(vditor, liElement, range, liElement.parentElement);
             }
@@ -13831,7 +15229,7 @@ var Outdent = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Outline.ts
+;// ./src/ts/toolbar/Outline.ts
 var Outline_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13850,6 +15248,7 @@ var Outline_extends = (undefined && undefined.__extends) || (function () {
 
 
 
+
 var Outline_Outline = /** @class */ (function (_super) {
     Outline_extends(Outline, _super);
     function Outline(vditor, menuItem) {
@@ -13857,14 +15256,15 @@ var Outline_Outline = /** @class */ (function (_super) {
         if (vditor.options.outline) {
             _this.element.firstElementChild.classList.add("vditor-menu--current");
         }
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
             var btnElement = vditor.toolbar.elements.outline.firstElementChild;
-            if (btnElement.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (btnElement.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             vditor.options.outline.enable = !_this.element.firstElementChild.classList.contains("vditor-menu--current");
             vditor.outline.toggle(vditor, vditor.options.outline.enable);
+            notifyConfigChange(vditor);
         });
         return _this;
     }
@@ -13872,7 +15272,7 @@ var Outline_Outline = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Preview.ts
+;// ./src/ts/toolbar/Preview.ts
 var Preview_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -13902,13 +15302,13 @@ var Preview_Preview = /** @class */ (function (_super) {
     }
     Preview.prototype._bindEvent = function (vditor) {
         var _this = this;
-        this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
             var btnElement = _this.element.firstElementChild;
-            if (btnElement.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (btnElement.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
-            var toolbars = constants/* Constants.EDIT_TOOLBARS.concat */.g.EDIT_TOOLBARS.concat(["both", "edit-mode", "devtools"]);
+            var toolbars = constants/* Constants */.Y.EDIT_TOOLBARS.concat(["both", "edit-mode", "devtools"]);
             if (btnElement.classList.contains("vditor-menu--current")) {
                 btnElement.classList.remove("vditor-menu--current");
                 if (vditor.currentMode === "sv") {
@@ -13950,7 +15350,7 @@ var Preview_Preview = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/util/RecordMedia.ts
+;// ./src/ts/util/RecordMedia.ts
 var RecordMedia = /** @class */ (function () {
     function RecordMedia(e) {
         this.SAMPLE_RATE = 5000; // 44100 suggested by demos;
@@ -14096,7 +15496,7 @@ var RecordMedia = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Record.ts
+;// ./src/ts/toolbar/Record.ts
 var Record_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -14127,9 +15527,9 @@ var Record = /** @class */ (function (_super) {
     Record.prototype._bindEvent = function (vditor) {
         var _this = this;
         var mediaRecorder;
-        this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             var editorElement = vditor[vditor.currentMode].element;
@@ -14163,6 +15563,12 @@ var Record = /** @class */ (function (_super) {
             if (mediaRecorder.isRecording) {
                 mediaRecorder.stopRecording();
                 vditor.tip.hide();
+                if (vditor.currentMode === "sv") {
+                    vditor.sv.element.disabled = false;
+                }
+                else {
+                    editorElement.setAttribute("contenteditable", "true");
+                }
                 var file = new File([mediaRecorder.buildWavFileBlob()], "record".concat((new Date()).getTime(), ".wav"), { type: "video/webm" });
                 uploadFiles(vditor, [file]);
                 _this.element.children[0].classList.remove("vditor-menu--current");
@@ -14184,7 +15590,7 @@ var Record = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Redo.ts
+;// ./src/ts/toolbar/Redo.ts
 var Redo_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -14209,9 +15615,9 @@ var Redo = /** @class */ (function (_super) {
     function Redo(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
         disableToolbar({ redo: _this.element }, ["redo"]);
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             vditor.undo.redo(vditor);
@@ -14222,7 +15628,7 @@ var Redo = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Undo.ts
+;// ./src/ts/toolbar/Undo.ts
 var Undo_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -14247,9 +15653,9 @@ var Undo = /** @class */ (function (_super) {
     function Undo(vditor, menuItem) {
         var _this = _super.call(this, vditor, menuItem) || this;
         disableToolbar({ undo: _this.element }, ["undo"]);
-        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+        _this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
             event.preventDefault();
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 return;
             }
             vditor.undo.undo(vditor);
@@ -14260,7 +15666,7 @@ var Undo = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/Upload.ts
+;// ./src/ts/toolbar/Upload.ts
 var Upload_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -14297,15 +15703,15 @@ var Upload_Upload = /** @class */ (function (_super) {
     }
     Upload.prototype._bindEvent = function (vditor) {
         var _this = this;
-        this.element.children[0].addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+        this.element.children[0].addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 event.stopPropagation();
                 event.preventDefault();
                 return;
             }
         });
         this.element.querySelector("input").addEventListener("change", function (event) {
-            if (_this.element.firstElementChild.classList.contains(constants/* Constants.CLASS_MENU_DISABLED */.g.CLASS_MENU_DISABLED)) {
+            if (_this.element.firstElementChild.classList.contains(constants/* Constants */.Y.CLASS_MENU_DISABLED)) {
                 event.stopPropagation();
                 event.preventDefault();
                 return;
@@ -14320,7 +15726,51 @@ var Upload_Upload = /** @class */ (function (_super) {
 }(MenuItem));
 
 
-;// CONCATENATED MODULE: ./src/ts/toolbar/index.ts
+;// ./src/ts/toolbar/Find.ts
+var Find_extends = (undefined && undefined.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+var Find_assign = (undefined && undefined.__assign) || function () {
+    Find_assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return Find_assign.apply(this, arguments);
+};
+
+
+var Find = /** @class */ (function (_super) {
+    Find_extends(Find, _super);
+    function Find(vditor, menuItem) {
+        var _this = _super.call(this, vditor, Find_assign(Find_assign({}, menuItem), { tip: menuItem.tip || window.VditorI18n.find || "Find" })) || this;
+        _this.element.firstElementChild.addEventListener((0,compatibility/* getEventName */.y3)(), function (event) {
+            event.preventDefault();
+            vditor.find.open();
+        });
+        return _this;
+    }
+    return Find;
+}(MenuItem));
+
+
+;// ./src/ts/toolbar/index.ts
+
 
 
 
@@ -14362,7 +15812,7 @@ var Toolbar = /** @class */ (function () {
             if (menuItem.toolbar) {
                 var panelElement_1 = document.createElement("div");
                 panelElement_1.className = "vditor-hint vditor-panel--arrow";
-                panelElement_1.addEventListener((0,compatibility/* getEventName */.Le)(), function (event) {
+                panelElement_1.addEventListener((0,compatibility/* getEventName */.y3)(), function () {
                     panelElement_1.style.display = "none";
                 });
                 menuItem.toolbar.forEach(function (subMenuItem, subI) {
@@ -14405,6 +15855,9 @@ var Toolbar = /** @class */ (function () {
     Toolbar.prototype.genItem = function (vditor, menuItem, index) {
         var menuItemObj;
         switch (menuItem.name) {
+            case "find":
+                menuItemObj = new Find(vditor, menuItem);
+                break;
             case "bold":
             case "italic":
             case "more":
@@ -14511,8 +15964,13 @@ var Toolbar = /** @class */ (function () {
 
 
 // EXTERNAL MODULE: ./node_modules/.pnpm/diff-match-patch@1.0.5/node_modules/diff-match-patch/index.js
-var diff_match_patch = __webpack_require__(132);
-;// CONCATENATED MODULE: ./src/ts/undo/index.ts
+var diff_match_patch = __webpack_require__(533);
+// EXTERNAL MODULE: ./src/ts/util/codeDOM.ts
+var codeDOM = __webpack_require__(71);
+;// ./src/ts/undo/index.ts
+
+
+
 
 
 
@@ -14526,7 +15984,7 @@ var undo_Undo = /** @class */ (function () {
     function Undo() {
         this.stackSize = 50;
         this.resetStack();
-        // @ts-ignore
+        // @ts-expect-error CommonJS 导出在运行时是可构造函数。
         this.dmp = new diff_match_patch();
     }
     Undo.prototype.clearStack = function (vditor) {
@@ -14551,10 +16009,11 @@ var undo_Undo = /** @class */ (function () {
         }
     };
     Undo.prototype.undo = function (vditor) {
-        if (vditor.currentMode === "sv" ? vditor.sv.element.disabled :
-            vditor[vditor.currentMode].element.getAttribute("contenteditable") === "false") {
+        if (vditor[vditor.currentMode].composingLock || (vditor.currentMode === "sv" ? vditor.sv.element.disabled :
+            vditor[vditor.currentMode].element.getAttribute("contenteditable") === "false")) {
             return;
         }
+        this.flushPendingUndoStack(vditor);
         if (this[vditor.currentMode].undoStack.length < 2) {
             return;
         }
@@ -14569,16 +16028,24 @@ var undo_Undo = /** @class */ (function () {
         hidePanel(vditor, ["hint"]);
     };
     Undo.prototype.redo = function (vditor) {
-        if (vditor.currentMode === "sv" ? vditor.sv.element.disabled :
-            vditor[vditor.currentMode].element.getAttribute("contenteditable") === "false") {
+        if (vditor[vditor.currentMode].composingLock || (vditor.currentMode === "sv" ? vditor.sv.element.disabled :
+            vditor[vditor.currentMode].element.getAttribute("contenteditable") === "false")) {
             return;
         }
+        this.flushPendingUndoStack(vditor);
         var state = this[vditor.currentMode].redoStack.pop();
         if (!state) {
             return;
         }
         this[vditor.currentMode].undoStack.push(state);
         this.renderDiff(state, vditor, true);
+    };
+    Undo.prototype.flushPendingUndoStack = function (vditor) {
+        if (vditor[vditor.currentMode].pendingUndoStack) {
+            // 输入通知、计数和缓存共用该定时器，记录快照后仍需执行回调。
+            vditor[vditor.currentMode].pendingUndoStack = false;
+            this.addToUndoStack(vditor);
+        }
     };
     Undo.prototype.recordFirstPosition = function (vditor, event) {
         if (vditor.currentMode !== "sv" && getSelection().rangeCount === 0) {
@@ -14588,11 +16055,11 @@ var undo_Undo = /** @class */ (function () {
             this[vditor.currentMode].redoStack.length > 0) {
             return;
         }
-        if ((0,compatibility/* isFirefox */.vU)() && event.key === "Backspace") {
+        if ((0,compatibility/* isFirefox */.gm)() && event.key === "Backspace") {
             // Firefox 第一次删除无效
             return;
         }
-        if ((0,compatibility/* isSafari */.G6)()) {
+        if ((0,compatibility/* isSafari */.nr)()) {
             // Safari keydown 在 input 之后，不需要重复记录历史
             return;
         }
@@ -14607,8 +16074,14 @@ var undo_Undo = /** @class */ (function () {
         // 不能添加 setSelectionFocus(cloneRange); 否则 windows chrome 首次输入会烂
     };
     Undo.prototype.addToUndoStack = function (vditor) {
-        // afterRenderEvent.ts 已经 debounce
+        if (vditor[vditor.currentMode].composingLock) {
+            return;
+        }
         var text = this.addCaret(vditor, true);
+        if (this[vditor.currentMode].undoStack.length > 0 &&
+            text.replace("<wbr>", "") === this[vditor.currentMode].lastText.replace("<wbr>", "")) {
+            return;
+        }
         var diff = this.dmp.diff_main(text, this[vditor.currentMode].lastText, true);
         var patchList = this.dmp.patch_make(text, this[vditor.currentMode].lastText, diff);
         if (patchList.length === 0 && this[vditor.currentMode].undoStack.length > 0) {
@@ -14671,12 +16144,15 @@ var undo_Undo = /** @class */ (function () {
             });
             if (!vditor[vditor.currentMode].element.querySelector("wbr")) {
                 // Safari 第一次输入没有光标，需手动定位到结尾
-                var range = getSelection().getRangeAt(0);
-                range.setEndBefore(vditor[vditor.currentMode].element);
+                var element = vditor[vditor.currentMode].element;
+                var range = element.ownerDocument.createRange();
+                range.selectNodeContents(element);
                 range.collapse(false);
+                element.focus();
+                (0,selection/* setSelectionFocus */.jl)(range);
             }
             else {
-                (0,selection/* setRangeByWbr */.ib)(vditor[vditor.currentMode].element, vditor[vditor.currentMode].element.ownerDocument.createRange());
+                (0,selection/* setRangeByWbr */.ir)(vditor[vditor.currentMode].element, vditor[vditor.currentMode].element.ownerDocument.createRange());
                 scrollCenter(vditor);
             }
         }
@@ -14692,6 +16168,15 @@ var undo_Undo = /** @class */ (function () {
         vditor[vditor.currentMode].element.querySelectorAll(".vditor-".concat(vditor.currentMode, "__preview[data-render='2']"))
             .forEach(function (item) {
             processCodeRender(item, vditor);
+        });
+        vditor[vditor.currentMode].element.querySelectorAll(".vditor-code__preview")
+            .forEach(function (item) {
+            highlightEditableCode(item, vditor);
+            (0,codeRender/* codeRender */.o)(item, vditor.options.preview.hljs);
+            // 快照可能早于异步高亮完成，普通预览需补齐其渲染结果。
+            if (!item.querySelector("code.hljs")) {
+                (0,highlightRender/* highlightRender */.$)(vditor.options.preview.hljs, item, vditor.options.cdn);
+            }
         });
         if (this[vditor.currentMode].undoStack.length > 1) {
             enableToolbar(vditor.toolbar.elements, ["undo"]);
@@ -14743,34 +16228,40 @@ var undo_Undo = /** @class */ (function () {
                 range.insertNode(wbrElement);
             }
         }
-        // 移除数学公式、echart 渲染 https://github.com/Vanessa219/vditor/issues/1738
-        var cloneElement = vditor[vditor.currentMode].element.cloneNode(true);
-        cloneElement.querySelectorAll(".vditor-".concat(vditor.currentMode, "__preview[data-render='1']"))
-            .forEach(function (item) {
-            if (!item.firstElementChild) {
-                return;
-            }
-            if (item.firstElementChild.classList.contains("language-echarts") ||
-                item.firstElementChild.classList.contains("language-plantuml") ||
-                item.firstElementChild.classList.contains("language-mindmap")) {
-                item.firstElementChild.removeAttribute("_echarts_instance_");
-                item.firstElementChild.removeAttribute("data-processed");
-                item.firstElementChild.innerHTML = item.previousElementSibling.firstElementChild.innerHTML;
-                item.setAttribute("data-render", "2");
-            }
-            else if (item.firstElementChild.classList.contains("language-math")) {
-                item.setAttribute("data-render", "2");
-                item.firstElementChild.textContent = item.firstElementChild.getAttribute("data-math");
-                item.firstElementChild.removeAttribute("data-math");
-            }
-        });
-        var text = cloneElement.innerHTML;
+        var snapshotElement = vditor[vditor.currentMode].element;
+        var previewSelector = ".vditor-".concat(vditor.currentMode, "__preview[data-render='1']");
+        // 仅需要清理渲染内容时复制 DOM，普通文档可直接序列化。
+        if (snapshotElement.querySelector("code[data-code-highlight], ".concat(previewSelector))) {
+            snapshotElement = snapshotElement.cloneNode(true);
+            (0,codeDOM/* normalizeCodeDOM */.j)(snapshotElement);
+            // 移除数学公式、echart 渲染 https://github.com/Vanessa219/vditor/issues/1738
+            snapshotElement.querySelectorAll(previewSelector)
+                .forEach(function (item) {
+                if (!item.firstElementChild) {
+                    return;
+                }
+                if (item.firstElementChild.classList.contains("language-echarts") ||
+                    item.firstElementChild.classList.contains("language-plantuml") ||
+                    item.firstElementChild.classList.contains("language-mindmap")) {
+                    item.firstElementChild.removeAttribute("_echarts_instance_");
+                    item.firstElementChild.removeAttribute("data-processed");
+                    item.firstElementChild.innerHTML = item.previousElementSibling.firstElementChild.innerHTML;
+                    item.setAttribute("data-render", "2");
+                }
+                else if (item.firstElementChild.classList.contains("language-math")) {
+                    item.setAttribute("data-render", "2");
+                    item.firstElementChild.textContent = item.firstElementChild.getAttribute("data-math");
+                    item.firstElementChild.removeAttribute("data-math");
+                }
+            });
+        }
+        var text = snapshotElement.innerHTML;
         vditor[vditor.currentMode].element.querySelectorAll(".vditor-wbr").forEach(function (item) {
             item.remove();
             // 使用 item.outerHTML = "" 会产生 https://github.com/Vanessa219/vditor/pull/686;
         });
         if (setFocus && cloneRange) {
-            (0,selection/* setSelectionFocus */.Hc)(cloneRange);
+            (0,selection/* setSelectionFocus */.jl)(cloneRange);
         }
         return text.replace('<span class="vditor-wbr"></span>', "<wbr>");
     };
@@ -14779,8 +16270,8 @@ var undo_Undo = /** @class */ (function () {
 
 
 // EXTERNAL MODULE: ./src/ts/util/merge.ts
-var merge = __webpack_require__(673);
-;// CONCATENATED MODULE: ./src/ts/util/Options.ts
+var merge = __webpack_require__(656);
+;// ./src/ts/util/Options.ts
 
 
 var Options = /** @class */ (function () {
@@ -14791,7 +16282,7 @@ var Options = /** @class */ (function () {
             cache: {
                 enable: true,
             },
-            cdn: constants/* Constants.CDN */.g.CDN,
+            cdn: constants/* Constants */.Y.CDN,
             classes: {
                 preview: "",
             },
@@ -14820,7 +16311,7 @@ var Options = /** @class */ (function () {
                     "smile": "😄",
                     "tada": "🎉️",
                 },
-                emojiPath: "".concat(constants/* Constants.CDN */.g.CDN, "/dist/images/emoji"),
+                emojiPath: "".concat(constants/* Constants */.Y.CDN, "/dist/images/emoji"),
                 extend: [],
                 parse: true,
             },
@@ -14832,16 +16323,18 @@ var Options = /** @class */ (function () {
                 position: "left",
             },
             placeholder: "",
+            plantuml: constants/* Constants */.Y.PLANTUML_OPTIONS,
             preview: {
                 actions: ["desktop", "tablet", "mobile", "mp-wechat", "zhihu"],
                 delay: 1000,
-                hljs: constants/* Constants.HLJS_OPTIONS */.g.HLJS_OPTIONS,
-                markdown: constants/* Constants.MARKDOWN_OPTIONS */.g.MARKDOWN_OPTIONS,
-                math: constants/* Constants.MATH_OPTIONS */.g.MATH_OPTIONS,
+                hljs: constants/* Constants */.Y.HLJS_OPTIONS,
+                markdown: constants/* Constants */.Y.MARKDOWN_OPTIONS,
+                math: constants/* Constants */.Y.MATH_OPTIONS,
                 maxWidth: 800,
                 mode: "both",
-                theme: constants/* Constants.THEME_OPTIONS */.g.THEME_OPTIONS,
+                theme: constants/* Constants */.Y.THEME_OPTIONS,
                 render: {
+                    diagram: { enable: true },
                     media: {
                         enable: true,
                     }
@@ -14849,6 +16342,7 @@ var Options = /** @class */ (function () {
             },
             link: {
                 isOpen: true,
+                ctrlClick: false,
             },
             image: {
                 isPreview: true,
@@ -14891,6 +16385,7 @@ var Options = /** @class */ (function () {
                 {
                     name: "more",
                     toolbar: [
+                        "find",
                         "both",
                         "code-theme",
                         "content-theme",
@@ -14954,7 +16449,7 @@ var Options = /** @class */ (function () {
                 }
             }
         }
-        var mergedOptions = (0,merge/* merge */.T)(this.defaultOptions, this.options);
+        var mergedOptions = (0,merge/* merge */.h)(this.defaultOptions, this.options);
         if (mergedOptions.cache.enable && !mergedOptions.cache.id) {
             throw new Error("need options.cache.id, see https://ld246.com/article/1549638745630#options");
         }
@@ -14963,6 +16458,12 @@ var Options = /** @class */ (function () {
     Options.prototype.mergeToolbar = function (toolbar) {
         var _this = this;
         var toolbarItem = [
+            {
+                name: "find",
+                hotkey: "⌘F",
+                icon: '<svg><use xlink:href="#vditor-icon-search"></use></svg>',
+                tipPosition: "ne",
+            },
             {
                 icon: '<svg><use xlink:href="#vditor-icon-export"></use></svg>',
                 name: "export",
@@ -15217,7 +16718,8 @@ var Options = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/ts/wysiwyg/index.ts
+;// ./src/ts/wysiwyg/index.ts
+
 
 
 
@@ -15236,6 +16738,7 @@ var Options = /** @class */ (function () {
 var WYSIWYG = /** @class */ (function () {
     function WYSIWYG(vditor) {
         var _this = this;
+        this.pendingUndoStack = false;
         this.composingLock = false;
         this.commentIds = [];
         var divElement = document.createElement("div");
@@ -15307,23 +16810,23 @@ var WYSIWYG = /** @class */ (function () {
                         }
                     }
                 });
-                var startElement = (0,hasClosest/* hasClosestBlock */.F9)(rangeClone.startContainer);
+                var startElement = (0,hasClosest/* hasClosestBlock */.pt)(rangeClone.startContainer);
                 if (startElement) {
                     if (blockStartElement) {
                         startElement.insertAdjacentHTML("beforeend", blockStartElement.innerHTML);
                         blockStartElement.remove();
                     }
-                    else if (startElement.textContent.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "" && removeStart) {
+                    else if (startElement.textContent.trim().replace(constants/* Constants */.Y.ZWSP, "") === "" && removeStart) {
                         startElement.remove();
                     }
                 }
-                var endElement = (0,hasClosest/* hasClosestBlock */.F9)(rangeClone.endContainer);
+                var endElement = (0,hasClosest/* hasClosestBlock */.pt)(rangeClone.endContainer);
                 if (endElement) {
                     if (blockEndElement) {
                         endElement.insertAdjacentHTML("afterbegin", blockEndElement.innerHTML);
                         blockEndElement.remove();
                     }
-                    else if (endElement.textContent.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "" && removeEnd) {
+                    else if (endElement.textContent.trim().replace(constants/* Constants */.Y.ZWSP, "") === "" && removeEnd) {
                         endElement.remove();
                     }
                 }
@@ -15378,7 +16881,7 @@ var WYSIWYG = /** @class */ (function () {
         }
     };
     WYSIWYG.prototype.showComment = function () {
-        var position = (0,selection/* getCursorPosition */.Ny)(this.element);
+        var position = (0,selection/* getCursorPosition */.Ey)(this.element);
         this.selectPopover.setAttribute("style", "left:".concat(position.left, "px;display:block;top:").concat(Math.max(-8, position.top - 21), "px"));
     };
     WYSIWYG.prototype.hideComment = function () {
@@ -15394,8 +16897,8 @@ var WYSIWYG = /** @class */ (function () {
         }
         event.stopPropagation();
         event.preventDefault();
-        var codeElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "CODE");
-        var codeEndElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.endContainer, "CODE");
+        var codeElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "CODE");
+        var codeEndElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.endContainer, "CODE");
         if (codeElement && codeEndElement && codeEndElement.isSameNode(codeElement)) {
             var codeText = "";
             if (codeElement.parentElement.tagName === "PRE") {
@@ -15408,8 +16911,8 @@ var WYSIWYG = /** @class */ (function () {
             event.clipboardData.setData("text/html", "");
             return;
         }
-        var aElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.startContainer, "A");
-        var aEndElement = (0,hasClosest/* hasClosestByMatchTag */.lG)(range.endContainer, "A");
+        var aElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.startContainer, "A");
+        var aEndElement = (0,hasClosest/* hasClosestByMatchTag */._Y)(range.endContainer, "A");
         if (aElement && aEndElement && aEndElement.isSameNode(aElement)) {
             var aTitle = aElement.getAttribute("title") || "";
             if (aTitle) {
@@ -15417,6 +16920,12 @@ var WYSIWYG = /** @class */ (function () {
             }
             event.clipboardData.setData("text/plain", "[".concat(range.toString(), "](").concat(aElement.getAttribute("href")).concat(aTitle, ")"));
             event.clipboardData.setData("text/html", "");
+            return;
+        }
+        var tableClip = buildTableSelectionClipboard(vditor, range);
+        if (tableClip) {
+            event.clipboardData.setData("text/html", tableClip.html);
+            event.clipboardData.setData("text/plain", tableClip.plain);
             return;
         }
         var tempElement = document.createElement("div");
@@ -15476,18 +16985,18 @@ var WYSIWYG = /** @class */ (function () {
         this.element.addEventListener("paste", function (event) {
             paste(vditor, event, {
                 pasteCode: function (code) {
-                    var range = (0,selection/* getEditorRange */.zh)(vditor);
+                    var range = (0,selection/* getEditorRange */.RN)(vditor);
                     var node = document.createElement("template");
                     node.innerHTML = code;
                     range.insertNode(node.content.cloneNode(true));
-                    var blockElement = (0,hasClosest/* hasClosestByAttribute */.a1)(range.startContainer, "data-block", "0");
+                    var blockElement = (0,hasClosest/* hasClosestByAttribute */.Th)(range.startContainer, "data-block", "0");
                     if (blockElement) {
                         blockElement.outerHTML = vditor.lute.SpinVditorDOM(blockElement.outerHTML);
                     }
                     else {
                         vditor.wysiwyg.element.innerHTML = vditor.lute.SpinVditorDOM(vditor.wysiwyg.element.innerHTML);
                     }
-                    (0,selection/* setRangeByWbr */.ib)(vditor.wysiwyg.element, range);
+                    (0,selection/* setRangeByWbr */.ir)(vditor.wysiwyg.element, range);
                 },
             });
         });
@@ -15496,16 +17005,19 @@ var WYSIWYG = /** @class */ (function () {
             _this.composingLock = true;
         });
         this.element.addEventListener("compositionend", function (event) {
-            var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.W)(getSelection().getRangeAt(0).startContainer);
+            var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.c)(getSelection().getRangeAt(0).startContainer);
             if (headingElement && headingElement.textContent === "") {
                 // heading 为空删除 https://github.com/Vanessa219/vditor/issues/150
                 renderToc(vditor);
                 return;
             }
-            if (!(0,compatibility/* isFirefox */.vU)()) {
+            if (!(0,compatibility/* isFirefox */.gm)()) {
                 input_input(vditor, getSelection().getRangeAt(0).cloneRange(), event);
             }
             _this.composingLock = false;
+            if (vditor.options.undoDelay === 0 && !(0,compatibility/* isFirefox */.gm)()) {
+                vditor.undo.addToUndoStack(vditor);
+            }
         });
         this.element.addEventListener("input", function (event) {
             if (event.inputType === "deleteByDrag" || event.inputType === "insertFromDrop") {
@@ -15522,17 +17034,17 @@ var WYSIWYG = /** @class */ (function () {
                 return;
             }
             var range = getSelection().getRangeAt(0);
-            var blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+            var blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
             if (!blockElement) {
                 // 没有被块元素包裹
                 modifyPre(vditor, range);
-                blockElement = (0,hasClosest/* hasClosestBlock */.F9)(range.startContainer);
+                blockElement = (0,hasClosest/* hasClosestBlock */.pt)(range.startContainer);
             }
             if (!blockElement) {
                 return;
             }
             // 前后空格处理
-            var startOffset = (0,selection/* getSelectPosition */.im)(blockElement, vditor.wysiwyg.element, range).start;
+            var startOffset = (0,selection/* getSelectPosition */.ED)(blockElement, vditor.wysiwyg.element, range).start;
             // 开始可以输入空格
             var startSpace = true;
             for (var i = startOffset - 1; i > blockElement.textContent.substr(0, startOffset).lastIndexOf("\n"); i--) {
@@ -15558,7 +17070,7 @@ var WYSIWYG = /** @class */ (function () {
             if (endSpace && /^#{1,6} $/.test(blockElement.textContent)) {
                 endSpace = false;
             }
-            var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.W)(getSelection().getRangeAt(0).startContainer);
+            var headingElement = (0,hasClosestByHeadings/* hasClosestByHeadings */.c)(getSelection().getRangeAt(0).startContainer);
             if (headingElement && headingElement.textContent === "") {
                 // heading 为空删除 https://github.com/Vanessa219/vditor/issues/150
                 renderToc(vditor);
@@ -15589,7 +17101,7 @@ var WYSIWYG = /** @class */ (function () {
                 }
                 _this.preventInput = true;
                 if (getSelection().rangeCount > 0) {
-                    (0,selection/* setSelectionFocus */.Hc)(getSelection().getRangeAt(0));
+                    (0,selection/* setSelectionFocus */.jl)(getSelection().getRangeAt(0));
                 }
                 afterRenderEvent(vditor);
                 return;
@@ -15606,38 +17118,40 @@ var WYSIWYG = /** @class */ (function () {
                 return;
             }
             // 打开链接
-            var a = (0,hasClosest/* hasClosestByMatchTag */.lG)(event.target, "A");
+            var a = (0,hasClosest/* hasClosestByMatchTag */._Y)(event.target, "A");
             if (a) {
-                if (vditor.options.link.click) {
-                    vditor.options.link.click(a);
-                }
-                else if (vditor.options.link.isOpen) {
-                    window.open(a.getAttribute("href"));
-                }
                 event.preventDefault();
-                return;
+                if (!vditor.options.link.ctrlClick || (0,compatibility/* isCtrl */._0)(event)) {
+                    if (vditor.options.link.click) {
+                        vditor.options.link.click(a);
+                    }
+                    else if (vditor.options.link.isOpen) {
+                        window.open(a.getAttribute("href"));
+                    }
+                    return;
+                }
             }
-            var range = (0,selection/* getEditorRange */.zh)(vditor);
+            var range = (0,selection/* getEditorRange */.RN)(vditor);
             if (event.target.isEqualNode(_this.element) && _this.element.lastElementChild && range.collapsed) {
                 var lastRect = _this.element.lastElementChild.getBoundingClientRect();
                 if (event.y > lastRect.top + lastRect.height) {
                     if (_this.element.lastElementChild.tagName === "P" &&
-                        _this.element.lastElementChild.textContent.trim().replace(constants/* Constants.ZWSP */.g.ZWSP, "") === "") {
+                        _this.element.lastElementChild.textContent.trim().replace(constants/* Constants */.Y.ZWSP, "") === "") {
                         range.selectNodeContents(_this.element.lastElementChild);
                         range.collapse(false);
                     }
                     else {
-                        _this.element.insertAdjacentHTML("beforeend", "<p data-block=\"0\">".concat(constants/* Constants.ZWSP */.g.ZWSP, "<wbr></p>"));
-                        (0,selection/* setRangeByWbr */.ib)(_this.element, range);
+                        _this.element.insertAdjacentHTML("beforeend", "<p data-block=\"0\">".concat(constants/* Constants */.Y.ZWSP, "<wbr></p>"));
+                        (0,selection/* setRangeByWbr */.ir)(_this.element, range);
                     }
                 }
             }
             highlightToolbarWYSIWYG(vditor);
             // 点击后光标落于预览区，需展开代码块
-            var previewElement = (0,hasClosest/* hasClosestByClassName */.fb)(event.target, "vditor-wysiwyg__preview");
+            var previewElement = (0,hasClosest/* hasClosestByClassName */.KJ)(event.target, "vditor-wysiwyg__preview");
             if (!previewElement) {
                 previewElement =
-                    (0,hasClosest/* hasClosestByClassName */.fb)((0,selection/* getEditorRange */.zh)(vditor).startContainer, "vditor-wysiwyg__preview");
+                    (0,hasClosest/* hasClosestByClassName */.KJ)((0,selection/* getEditorRange */.RN)(vditor).startContainer, "vditor-wysiwyg__preview");
             }
             if (previewElement) {
                 showCode(previewElement, vditor);
@@ -15645,7 +17159,7 @@ var WYSIWYG = /** @class */ (function () {
             clickToc(event, vditor);
         });
         this.element.addEventListener("keyup", function (event) {
-            if (event.isComposing || (0,compatibility/* isCtrl */.yl)(event)) {
+            if (event.isComposing || (0,compatibility/* isCtrl */._0)(event)) {
                 return;
             }
             // 除 md 处理、cell 内换行、table 添加新行/列、代码块语言切换、block render 换行、跳出/逐层跳出 blockquote、h6 换行、
@@ -15661,10 +17175,10 @@ var WYSIWYG = /** @class */ (function () {
                 // 为空时显示 placeholder
                 vditor.wysiwyg.element.innerHTML = "";
             }
-            var range = (0,selection/* getEditorRange */.zh)(vditor);
+            var range = (0,selection/* getEditorRange */.RN)(vditor);
             if (event.key === "Backspace") {
                 // firefox headings https://github.com/Vanessa219/vditor/issues/211
-                if ((0,compatibility/* isFirefox */.vU)() && range.startContainer.textContent === "\n" && range.startOffset === 1) {
+                if ((0,compatibility/* isFirefox */.gm)() && range.startContainer.textContent === "\n" && range.startOffset === 1) {
                     range.startContainer.textContent = "";
                 }
             }
@@ -15679,7 +17193,7 @@ var WYSIWYG = /** @class */ (function () {
                 vditor.hint.render(vditor);
             }
             // 上下左右，删除遇到块预览的处理
-            var previewElement = (0,hasClosest/* hasClosestByClassName */.fb)(range.startContainer, "vditor-wysiwyg__preview");
+            var previewElement = (0,hasClosest/* hasClosestByClassName */.KJ)(range.startContainer, "vditor-wysiwyg__preview");
             if (!previewElement && range.startContainer.nodeType !== 3 && range.startOffset > 0) {
                 // table 前删除遇到代码块
                 var blockRenderElement = range.startContainer;
@@ -15739,7 +17253,555 @@ var WYSIWYG = /** @class */ (function () {
 }());
 
 
-;// CONCATENATED MODULE: ./src/index.ts
+;// ./src/ts/find/text.ts
+var findPattern = function (query, caseSensitive) {
+    return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), caseSensitive ? "gu" : "giu");
+};
+var countMatches = function (text, query, caseSensitive) {
+    if (!query)
+        return 0;
+    var pattern = findPattern(query, caseSensitive);
+    var count = 0;
+    while (pattern.exec(text))
+        count++;
+    return count;
+};
+var findUnits = function (root) {
+    var units = [];
+    var unit = { text: "", nodes: [] };
+    var flush = function () {
+        if (unit.text)
+            units.push(unit);
+        unit = { text: "", nodes: [] };
+    };
+    var walk = function (node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            var text = node.textContent.replace(/\u200b/g, "");
+            if (text) {
+                unit.nodes.push({ node: node, start: unit.text.length, end: unit.text.length + text.length });
+                unit.text += text;
+            }
+            return;
+        }
+        if (!(node instanceof Element))
+            return;
+        if (node.matches(".vditor-ir__preview, .vditor-wysiwyg__preview, .vditor-wbr, " +
+            '.vditor-ir__marker:not(pre), [data-type="code-block-open-marker"], [data-type="code-block-close-marker"], ' +
+            '[data-type="code-block-info"], [data-type="backslash"] > span, input, button, script, style'))
+            return;
+        if (node.matches('img, br, hr, [data-type="img"], [data-type="math-inline"], [data-type="math-block"], ' +
+            '[data-type="html-inline"], [data-type="html-block"], [data-type="toc-block"]')) {
+            flush();
+            return;
+        }
+        var block = node.matches("p, h1, h2, h3, h4, h5, h6, li, td, th, pre");
+        if (block)
+            flush();
+        node.childNodes.forEach(walk);
+        if (block)
+            flush();
+    };
+    root.childNodes.forEach(walk);
+    flush();
+    return units;
+};
+var findOffset = function (node, offset, end) {
+    if (end === void 0) { end = false; }
+    var count = 0;
+    for (var index = 0; index < node.length; index++) {
+        if (node.data[index] === "\u200b")
+            continue;
+        if (count === offset)
+            return index;
+        count++;
+        if (end && count === offset)
+            return index + 1;
+    }
+    return node.length;
+};
+var findRange = function (unit, start, end) {
+    var first = unit.nodes.find(function (item) { return item.end > start; });
+    var last = unit.nodes.find(function (item) { return item.end >= end; });
+    var range = first.node.ownerDocument.createRange();
+    range.setStart(first.node, findOffset(first.node, start - first.start));
+    range.setEnd(last.node, findOffset(last.node, end - last.start, true));
+    return range;
+};
+var findText = function (element, query, caseSensitive, index) {
+    if (index === void 0) { index = 0; }
+    if (!query)
+        return { total: 0, index: -1 };
+    var source = element instanceof HTMLTextAreaElement;
+    var units = source ? [{ text: element.value, nodes: [] }] : findUnits(element);
+    var pattern = findPattern(query, caseSensitive);
+    var total = 0;
+    var chosen;
+    var first;
+    for (var _i = 0, units_1 = units; _i < units_1.length; _i++) {
+        var unit = units_1[_i];
+        pattern.lastIndex = 0;
+        var match = void 0;
+        while ((match = pattern.exec(unit.text))) {
+            if (!first || total === index) {
+                var result = { start: match.index, end: match.index + match[0].length,
+                    range: source ? undefined : findRange(unit, match.index, match.index + match[0].length) };
+                first = first || result;
+                if (total === index)
+                    chosen = result;
+            }
+            total++;
+        }
+    }
+    return { total: total, index: total ? chosen ? index : 0 : -1, match: chosen || first };
+};
+var normalizeCodeMarker = function (code) {
+    var block = code.closest('[data-type="code-block"]');
+    var inline = code.parentElement.closest('[data-type="code"]');
+    var open = block ? block.querySelector('[data-type="code-block-open-marker"]') :
+        inline === null || inline === void 0 ? void 0 : inline.querySelector(".vditor-ir__marker");
+    var close = block ? block.querySelector('[data-type="code-block-close-marker"]') :
+        inline === null || inline === void 0 ? void 0 : inline.lastElementChild;
+    var container = block || code;
+    var original = container.getAttribute("data-marker") || (open === null || open === void 0 ? void 0 : open.textContent.trim()) || (block ? "```" : "`");
+    var runs = code.textContent.match(original[0] === "~" ? /~+/g : /`+/g) || [];
+    var width = runs.reduce(function (size, run) { return Math.max(size, run.length + 1); }, original.length);
+    var marker = original[0].repeat(width);
+    var content = code.textContent.replace(/\u200b/g, "");
+    var padding = !block && (content.startsWith("`") || content.endsWith("`") ||
+        content.startsWith(" ") && content.endsWith(" ") && !/^ +$/.test(content)) ? " " : "";
+    // 替换内容中的分隔符必须短于代码边界，保存后才能按原内容读回。
+    if (open && close) {
+        open.textContent = marker + padding;
+        close.textContent = padding + marker;
+    }
+    else {
+        container.setAttribute("data-marker", marker);
+    }
+};
+var replaceText = function (element, query, replacement, caseSensitive, index) {
+    if (!query)
+        return 0;
+    var pattern = findPattern(query, caseSensitive);
+    var count = 0;
+    var ordinal = 0;
+    var escapedReplacement = replacement.replace(/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/g, "\\$&");
+    if (element instanceof HTMLTextAreaElement) {
+        element.value = element.value.replace(pattern, function (value) {
+            var replace = index === undefined || ordinal === index;
+            ordinal++;
+            if (!replace)
+                return value;
+            count++;
+            return replacement;
+        });
+        return count;
+    }
+    var codeNodes = new Set();
+    for (var _i = 0, _a = findUnits(element); _i < _a.length; _i++) {
+        var unit = _a[_i];
+        pattern.lastIndex = 0;
+        var edits = new Map();
+        var match = void 0;
+        var cursor = 0;
+        while ((match = pattern.exec(unit.text))) {
+            var replace = index === undefined || ordinal === index;
+            ordinal++;
+            if (!replace)
+                continue;
+            count++;
+            var start = match.index;
+            var end = start + match[0].length;
+            while (unit.nodes[cursor].end <= start)
+                cursor++;
+            // 正文标点转为 Markdown 转义，代码内容由代码节点保留字面语义。
+            var text = unit.nodes[cursor].node.parentElement.closest("code") ? replacement : escapedReplacement;
+            for (var position = cursor; position < unit.nodes.length && unit.nodes[position].start < end; position++) {
+                var part = unit.nodes[position];
+                var list = edits.get(part.node) || [];
+                list.push({ start: findOffset(part.node, Math.max(0, start - part.start)),
+                    end: findOffset(part.node, Math.min(part.end, end) - part.start, true),
+                    text: position === cursor ? text : "" });
+                edits.set(part.node, list);
+            }
+        }
+        edits.forEach(function (changes, node) {
+            var _a;
+            var offset = 0;
+            var fragments = [];
+            for (var _i = 0, changes_1 = changes; _i < changes_1.length; _i++) {
+                var change = changes_1[_i];
+                fragments.push(node.data.slice(offset, change.start), change.text);
+                offset = change.end;
+            }
+            fragments.push(node.data.slice(offset));
+            node.data = fragments.join("");
+            var code = node.parentElement.closest("code");
+            if (code)
+                codeNodes.add(code);
+            var escaped = node.parentElement.closest('[data-type="backslash"]');
+            if (escaped) {
+                (_a = escaped.querySelector("span")) === null || _a === void 0 ? void 0 : _a.remove();
+                escaped.replaceWith.apply(escaped, Array.from(escaped.childNodes));
+            }
+        });
+    }
+    codeNodes.forEach(normalizeCodeMarker);
+    return count;
+};
+var displayRange = function (range) {
+    var _a;
+    var pre = (_a = range.startContainer.parentElement) === null || _a === void 0 ? void 0 : _a.closest("pre");
+    var preview = pre === null || pre === void 0 ? void 0 : pre.nextElementSibling;
+    if (!(preview === null || preview === void 0 ? void 0 : preview.matches(".vditor-code__preview")))
+        return range;
+    var prefix = range.cloneRange();
+    prefix.selectNodeContents(pre);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    var start = prefix.toString().length;
+    var unit = { text: "", nodes: [] };
+    var code = preview.querySelector("code");
+    if (!code)
+        return range;
+    var walker = range.startContainer.ownerDocument.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    var node;
+    while ((node = walker.nextNode())) {
+        unit.nodes.push({ node: node, start: unit.text.length, end: unit.text.length + node.textContent.length });
+        unit.text += node.textContent;
+    }
+    return unit.text.length >= start + range.toString().length ? findRange(unit, start, start + range.toString().length) : range;
+};
+
+;// ./src/ts/find/index.ts
+
+
+
+
+
+
+
+
+var instanceCount = 0;
+var find_Find = /** @class */ (function () {
+    function Find(vditor) {
+        var _a;
+        var _this = this;
+        this.vditor = vditor;
+        this.replaceButtons = [];
+        this.navigationButtons = [];
+        this.index = 0;
+        this.total = 0;
+        this.composing = false;
+        this.timer = 0;
+        this.revealPending = false;
+        this.events = new AbortController();
+        this.highlightName = "vditor-find-".concat(++instanceCount);
+        var labels = {
+            find: "Find", replace: "Replace", replaceAll: "Replace all", matchCase: "Match case",
+            previousMatch: "Previous", nextMatch: "Next", close: "Close",
+        };
+        var label = function (key) { var _a; return ((_a = vditor.options.i18n) === null || _a === void 0 ? void 0 : _a[key]) || window.VditorI18n[key] || labels[key]; };
+        this.element = document.createElement("section");
+        this.element.className = "vditor-find";
+        this.element.hidden = true;
+        this.element.setAttribute("aria-label", label("find"));
+        var row = document.createElement("div");
+        row.className = "vditor-find__row";
+        this.element.appendChild(row);
+        this.query = this.input(label("find"));
+        this.query.type = "search";
+        row.appendChild(this.query);
+        this.count = document.createElement("output");
+        this.count.setAttribute("aria-live", "polite");
+        row.appendChild(this.count);
+        this.navigationButtons = [this.button(label("previousMatch"), function () { return _this.move(-1); }),
+            this.button(label("nextMatch"), function () { return _this.move(1); })];
+        row.append.apply(row, this.navigationButtons);
+        var sensitive = document.createElement("label");
+        this.sensitive = document.createElement("input");
+        this.sensitive.type = "checkbox";
+        sensitive.append(this.sensitive, document.createTextNode(label("matchCase")));
+        row.appendChild(sensitive);
+        var toggle = this.button(label("replace"), function () {
+            _this.replaceRow.hidden = !_this.replaceRow.hidden;
+            toggle.setAttribute("aria-expanded", String(!_this.replaceRow.hidden));
+            if (!_this.replaceRow.hidden)
+                _this.replacement.focus();
+        });
+        toggle.setAttribute("aria-expanded", "false");
+        row.appendChild(toggle);
+        row.appendChild(this.button(label("close"), function () { return _this.close(true); }));
+        this.replaceRow = document.createElement("div");
+        this.replaceRow.className = "vditor-find__row";
+        this.replaceRow.hidden = true;
+        this.replacement = this.input(label("replace"));
+        this.replaceRow.appendChild(this.replacement);
+        this.replaceButtons = [this.button(label("replace"), function () { return _this.replaceCurrent(false); }),
+            this.button(label("replaceAll"), function () { return _this.replaceCurrent(true); })];
+        (_a = this.replaceRow).append.apply(_a, this.replaceButtons);
+        this.element.append(this.replaceRow);
+        var signal = this.events.signal;
+        this.query.addEventListener("input", function () {
+            _this.index = 0;
+            _this.schedule(true);
+        }, { signal: signal });
+        this.sensitive.addEventListener("change", function () {
+            _this.index = 0;
+            _this.refresh();
+        }, { signal: signal });
+        this.element.addEventListener("compositionstart", function () { _this.composing = true; }, { signal: signal });
+        this.element.addEventListener("compositionend", function (event) {
+            _this.composing = false;
+            _this.schedule(event.target === _this.query);
+        }, { signal: signal });
+        vditor.element.addEventListener("keydown", function (event) {
+            if (event.isComposing || _this.composing || vditor[vditor.currentMode].composingLock)
+                return;
+            if ((0,compatibility/* isCtrl */._0)(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "f") {
+                event.preventDefault();
+                event.stopPropagation();
+                _this.open();
+            }
+            else if (!_this.element.hidden && event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                _this.close(true);
+            }
+            else if (_this.element.contains(event.target) && event.key === "Enter") {
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.target === _this.replacement)
+                    _this.replaceCurrent(false);
+                else
+                    _this.move(event.shiftKey ? -1 : 1);
+            }
+        }, { capture: true, signal: signal });
+        this.observer = new MutationObserver(function () { return _this.schedule(); });
+        for (var _i = 0, _b = ["sv", "ir", "wysiwyg"]; _i < _b.length; _i++) {
+            var mode = _b[_i];
+            this.observer.observe(vditor[mode].element, { childList: true, characterData: true, subtree: true,
+                attributes: true, attributeFilter: ["contenteditable", "disabled"] });
+        }
+        vditor.element.addEventListener("input", function (event) {
+            if (!_this.element.contains(event.target))
+                _this.schedule();
+        }, { signal: signal });
+        vditor.sv.element.addEventListener("scroll", function () { return _this.scrollSourceHighlight(); }, { signal: signal });
+        this.resizeObserver = new ResizeObserver(function () {
+            if (_this.sourceMatch)
+                _this.highlightSource(_this.sourceMatch, false);
+        });
+        this.resizeObserver.observe(vditor.sv.element);
+        this.highlightStyle = document.createElement("style");
+        this.highlightStyle.textContent = "::highlight(".concat(this.highlightName, ") {background-color: var(--find-background-color); color: var(--find-text-color);}");
+        document.head.appendChild(this.highlightStyle);
+    }
+    Find.prototype.open = function () {
+        this.element.hidden = false;
+        this.refresh();
+        this.query.focus();
+        this.query.select();
+    };
+    Find.prototype.close = function (focus) {
+        if (focus === void 0) { focus = false; }
+        this.element.hidden = true;
+        window.clearTimeout(this.timer);
+        this.revealPending = false;
+        this.clearHighlight();
+        if (focus)
+            this.vditor[this.vditor.currentMode].element.focus();
+    };
+    Find.prototype.refresh = function (reveal) {
+        var _this = this;
+        if (reveal === void 0) { reveal = true; }
+        if (this.element.hidden || this.composing || this.vditor[this.vditor.currentMode].composingLock)
+            return;
+        window.clearTimeout(this.timer);
+        this.revealPending = false;
+        var result = this.findMatch(this.query.value, { caseSensitive: this.sensitive.checked, index: this.index }, reveal);
+        this.index = Math.max(0, result.index);
+        this.total = result.total;
+        this.count.textContent = "".concat(result.index + 1, "/").concat(result.total);
+        this.navigationButtons.forEach(function (button) { button.disabled = !result.total; });
+        this.replaceButtons.forEach(function (button) { button.disabled = !result.total || !_this.editable(); });
+    };
+    Find.prototype.find = function (query, options) {
+        if (options === void 0) { options = {}; }
+        return this.findMatch(query, options, true);
+    };
+    Find.prototype.findMatch = function (query, options, reveal) {
+        this.clearHighlight();
+        var result = findText(this.vditor[this.vditor.currentMode].element, query, !!options.caseSensitive, options.index || 0);
+        if (result.match && !this.vditor[this.vditor.currentMode].composingLock) {
+            if (this.vditor.currentMode === "sv") {
+                var element = this.vditor.sv.element;
+                if (reveal)
+                    element.setSelectionRange(result.match.start, result.match.end);
+                this.highlightSource(result.match, reveal);
+            }
+            else {
+                var range = displayRange(result.match.range);
+                var css = window.CSS;
+                var HighlightClass = window.Highlight;
+                if ((css === null || css === void 0 ? void 0 : css.highlights) && HighlightClass)
+                    css.highlights.set(this.highlightName, new HighlightClass(range));
+                if (reveal) {
+                    var rect = range.getBoundingClientRect();
+                    var element = this.vditor[this.vditor.currentMode].element;
+                    var viewport = element.getBoundingClientRect();
+                    if (rect.top < viewport.top || rect.bottom > viewport.bottom) {
+                        element.scrollTop += rect.top - viewport.top - element.clientHeight / 2;
+                    }
+                }
+            }
+        }
+        return result;
+    };
+    Find.prototype.replace = function (query, replacement, options) {
+        var _a, _b;
+        if (options === void 0) { options = {}; }
+        if (!this.editable() || this.composing || !query)
+            return 0;
+        var vditor = this.vditor;
+        var surface = vditor[vditor.currentMode].element;
+        var clone = surface.cloneNode(true);
+        var count = replaceText(clone, query, replacement, !!options.caseSensitive, options.index);
+        if (!count)
+            return 0;
+        if (vditor.currentMode !== "sv")
+            (0,codeDOM/* normalizeCodeDOM */.j)(clone);
+        var markdown = vditor.currentMode === "sv" ? clone.value :
+            vditor.currentMode === "ir" ? vditor.lute.VditorIRDOM2Md(clone.innerHTML) : vditor.lute.VditorDOM2Md(clone.innerHTML);
+        if (markdown === getMarkdown(vditor))
+            return 0;
+        if (((_b = (_a = vditor.options).beforeReplace) === null || _b === void 0 ? void 0 : _b.call(_a, markdown)) === false)
+            return 0;
+        vditor.undo.addToUndoStack(vditor);
+        this.clearHighlight();
+        var target = vditor[vditor.currentMode].element;
+        var renderOptions = { enableAddUndoStack: false, enableHint: false, enableInput: true };
+        if (vditor.currentMode === "sv") {
+            vditor.sv.element.value = markdown;
+            vditor.outline.render(vditor);
+        }
+        else if (vditor.currentMode === "wysiwyg") {
+            renderDomByMd(vditor, markdown, renderOptions);
+        }
+        else {
+            target.innerHTML = vditor.lute.Md2VditorIRDOM(markdown);
+            target.querySelectorAll(".vditor-ir__preview[data-render='2']").forEach(function (item) {
+                processCodeRender(item, vditor);
+            });
+        }
+        renderToc(vditor);
+        // 替换独立记录历史，输入通知继续使用各模式的渲染流程。
+        if (vditor.currentMode !== "wysiwyg")
+            execAfterRender(vditor, renderOptions);
+        vditor.undo.addToUndoStack(vditor);
+        this.schedule();
+        return count;
+    };
+    Find.prototype.destroy = function () {
+        this.close();
+        this.events.abort();
+        this.observer.disconnect();
+        this.resizeObserver.disconnect();
+        this.highlightStyle.remove();
+        this.element.remove();
+    };
+    Find.prototype.editable = function () {
+        var vditor = this.vditor;
+        var surface = vditor[vditor.currentMode].element;
+        return !vditor[vditor.currentMode].composingLock && !vditor.element.closest("[inert]") &&
+            (vditor.currentMode === "sv" ? !vditor.sv.element.disabled : surface.getAttribute("contenteditable") !== "false");
+    };
+    Find.prototype.replaceCurrent = function (all) {
+        var query = this.query.value;
+        var replacement = this.replacement.value;
+        var count = this.replace(query, replacement, { caseSensitive: this.sensitive.checked,
+            index: all ? undefined : this.index });
+        if (count && !all)
+            this.index += countMatches(replacement, query, this.sensitive.checked);
+        this.refresh();
+    };
+    Find.prototype.move = function (direction) {
+        this.index = this.total ? (this.index + direction + this.total) % this.total : 0;
+        this.refresh();
+    };
+    Find.prototype.schedule = function (reveal) {
+        var _this = this;
+        if (reveal === void 0) { reveal = false; }
+        if (this.element.hidden)
+            return;
+        // 查询输入和正文更新共用定时器，查询框仍有焦点时才定位待显示的命中。
+        this.revealPending || (this.revealPending = reveal);
+        window.clearTimeout(this.timer);
+        this.timer = window.setTimeout(function () { return _this.refresh(_this.revealPending && document.activeElement === _this.query); }, 120);
+    };
+    Find.prototype.clearHighlight = function () {
+        var _a, _b, _c;
+        (_b = (_a = window.CSS) === null || _a === void 0 ? void 0 : _a.highlights) === null || _b === void 0 ? void 0 : _b.delete(this.highlightName);
+        (_c = this.sourceHighlight) === null || _c === void 0 ? void 0 : _c.remove();
+        this.sourceHighlight = undefined;
+        this.sourceContent = undefined;
+        this.sourceMatch = undefined;
+    };
+    Find.prototype.input = function (label) {
+        var input = document.createElement("input");
+        input.className = "vditor-input";
+        input.placeholder = label;
+        input.setAttribute("aria-label", label);
+        return input;
+    };
+    Find.prototype.button = function (label, action) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "vditor-button";
+        button.textContent = label;
+        button.addEventListener("click", action, { signal: this.events.signal });
+        return button;
+    };
+    Find.prototype.highlightSource = function (match, reveal) {
+        var element = this.vditor.sv.element;
+        this.sourceMatch = match;
+        if (!this.sourceHighlight) {
+            this.sourceHighlight = document.createElement("div");
+            this.sourceHighlight.className = "vditor-find__source";
+            this.sourceHighlight.setAttribute("aria-hidden", "true");
+            this.sourceContent = document.createElement("div");
+            this.sourceHighlight.appendChild(this.sourceContent);
+            element.parentElement.appendChild(this.sourceHighlight);
+        }
+        var mirror = this.sourceContent;
+        var computed = getComputedStyle(element);
+        for (var _i = 0, _a = ["font-family", "font-size", "font-style", "font-weight", "font-variant", "line-height",
+            "letter-spacing", "tab-size", "padding", "word-break", "overflow-wrap", "text-indent", "text-align", "direction"]; _i < _a.length; _i++) {
+            var property = _a[_i];
+            mirror.style.setProperty(property, computed.getPropertyValue(property));
+        }
+        Object.assign(this.sourceHighlight.style, { left: "".concat(element.offsetLeft + element.clientLeft, "px"),
+            top: "".concat(element.offsetTop + element.clientTop, "px"), width: "".concat(element.clientWidth, "px"), height: "".concat(element.clientHeight, "px") });
+        Object.assign(mirror.style, { whiteSpace: element.wrap === "off" ? "pre" : "pre-wrap", width: "".concat(element.clientWidth, "px") });
+        var marker = document.createElement("mark");
+        marker.textContent = element.value.slice(match.start, match.end);
+        var lineEnd = element.value.indexOf("\n", match.end);
+        mirror.replaceChildren(document.createTextNode(element.value.slice(0, match.start)), marker, document.createTextNode(element.value.slice(match.end, lineEnd === -1 ? undefined : lineEnd)));
+        var top = marker.getBoundingClientRect().top - mirror.getBoundingClientRect().top;
+        if (reveal && (top < element.scrollTop || top > element.scrollTop + element.clientHeight)) {
+            element.scrollTop = Math.max(0, top - element.clientHeight / 2);
+        }
+        this.scrollSourceHighlight();
+    };
+    Find.prototype.scrollSourceHighlight = function () {
+        if (!this.sourceContent)
+            return;
+        var element = this.vditor.sv.element;
+        this.sourceContent.style.transform = "translate(".concat(-element.scrollLeft, "px, ").concat(-element.scrollTop, "px)");
+    };
+    return Find;
+}());
+
+
+;// ./src/index.ts
 var src_extends = (undefined && undefined.__extends) || (function () {
     var extendStatics = function (d, b) {
         extendStatics = Object.setPrototypeOf ||
@@ -15793,6 +17855,10 @@ var src_extends = (undefined && undefined.__extends) || (function () {
 
 
 
+
+
+
+
 var Vditor = /** @class */ (function (_super) {
     src_extends(Vditor, _super);
     /**
@@ -15802,7 +17868,7 @@ var Vditor = /** @class */ (function (_super) {
     function Vditor(id, options) {
         var _this = _super.call(this) || this;
         _this.isDestroyed = false;
-        _this.version = constants/* VDITOR_VERSION */.H;
+        _this.version = constants/* VDITOR_VERSION */.g;
         if (typeof id === "string") {
             if (!options) {
                 options = {
@@ -15827,7 +17893,7 @@ var Vditor = /** @class */ (function (_super) {
         var mergedOptions = getOptions.merge();
         // 支持自定义国际化
         if (!mergedOptions.i18n) {
-            if (!["de_DE", "en_US", "es_ES", "fr_FR", "ja_JP", "ko_KR", "pt_BR", "ru_RU", "sv_SE", "vi_VN", "zh_CN", "zh_TW"].includes(mergedOptions.lang)) {
+            if (!["ar_SA", "de_DE", "en_US", "es_ES", "fr_FR", "ja_JP", "ko_KR", "pt_BR", "ru_RU", "sv_SE", "vi_VN", "zh_CN", "zh_TW"].includes(mergedOptions.lang)) {
                 throw new Error("options.lang error, see https://ld246.com/article/1549638745630#options");
             }
             else {
@@ -15838,10 +17904,10 @@ var Vditor = /** @class */ (function (_super) {
                         document.head.removeChild(el);
                     }
                 });
-                (0,addScript/* addScript */.G)("".concat(mergedOptions.cdn, "/dist/js/i18n/").concat(mergedOptions.lang, ".js"), i18nScriptID_1).then(function () {
+                (0,addScript/* addScript */.Z)("".concat(mergedOptions.cdn, "/dist/js/i18n/").concat(mergedOptions.lang, ".js"), i18nScriptID_1).then(function () {
                     _this.init(id, mergedOptions);
-                }).catch(function (error) {
-                    _this.showErrorTip("GET ".concat(mergedOptions.cdn, "/dist/js/i18n/").concat(mergedOptions.lang, ".js net::ERR_ABORTED 404 (Not Found)"));
+                }, function () {
+                    _this.showErrorTip("Failed to load ".concat(mergedOptions.cdn, "/dist/js/i18n/").concat(mergedOptions.lang, ".js"));
                 });
             }
         }
@@ -15865,16 +17931,40 @@ var Vditor = /** @class */ (function (_super) {
         setTheme(this.vditor);
         if (contentTheme) {
             this.vditor.options.preview.theme.current = contentTheme;
-            (0,setContentTheme/* setContentTheme */.Z)(contentTheme, contentThemePath || this.vditor.options.preview.theme.path);
+            (0,setContentTheme/* setContentTheme */.H)(contentTheme, contentThemePath || this.vditor.options.preview.theme.path);
         }
         if (codeTheme) {
             this.vditor.options.preview.hljs.style = codeTheme;
-            (0,setCodeTheme/* setCodeTheme */.Y)(codeTheme, this.vditor.options.cdn);
+            (0,setCodeTheme/* setCodeTheme */.h)(codeTheme, this.vditor.options.cdn);
         }
+        notifyConfigChange(this.vditor);
     };
     /** 获取 Markdown 内容 */
     Vditor.prototype.getValue = function () {
         return getMarkdown(this.vditor);
+    };
+    Vditor.prototype.openFind = function () {
+        this.vditor.find.open();
+    };
+    Vditor.prototype.closeFind = function () {
+        this.vditor.find.close();
+    };
+    Vditor.prototype.find = function (query, options) {
+        return this.vditor.find.find(query, options);
+    };
+    Vditor.prototype.replace = function (query, replacement, options) {
+        return this.vditor.find.replace(query, replacement, options);
+    };
+    Vditor.prototype.getOutline = function () {
+        var content = document.createElement("div");
+        content.innerHTML = getHTML(this.vditor);
+        var rendered = (0,outlineRender/* getOutlineHeadings */._)(content);
+        var source = this.vditor.currentMode === "sv" ? content : this.vditor[this.vditor.currentMode].element;
+        return (0,outlineRender/* getOutlineHeadings */._)(source, true).map(function (heading, index) { return ({
+            text: (rendered[index] || heading).textContent.replace(/\u200b/g, ""),
+            level: Number(heading.tagName.substring(1)),
+            id: heading.id,
+        }); });
     };
     /** 获取编辑器当前编辑模式 */
     Vditor.prototype.getCurrentMode = function () {
@@ -15907,7 +17997,7 @@ var Vditor = /** @class */ (function (_super) {
     /** 禁用编辑器 */
     Vditor.prototype.disabled = function () {
         hidePanel(this.vditor, ["subToolbar", "hint", "popover"]);
-        disableToolbar(this.vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS.concat */.g.EDIT_TOOLBARS.concat(["undo", "redo", "fullscreen", "edit-mode"]));
+        disableToolbar(this.vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS.concat(["undo", "redo", "fullscreen", "edit-mode"]));
         if (this.vditor.currentMode === "sv") {
             this.vditor.sv.element.disabled = true;
         }
@@ -15917,7 +18007,7 @@ var Vditor = /** @class */ (function (_super) {
     };
     /** 解除编辑器禁用 */
     Vditor.prototype.enable = function () {
-        enableToolbar(this.vditor.toolbar.elements, constants/* Constants.EDIT_TOOLBARS.concat */.g.EDIT_TOOLBARS.concat(["undo", "redo", "fullscreen", "edit-mode"]));
+        enableToolbar(this.vditor.toolbar.elements, constants/* Constants */.Y.EDIT_TOOLBARS.concat(["undo", "redo", "fullscreen", "edit-mode"]));
         this.vditor.undo.resetIcon(this.vditor);
         if (this.vditor.currentMode === "sv") {
             this.vditor.sv.element.disabled = false;
@@ -15953,7 +18043,7 @@ var Vditor = /** @class */ (function (_super) {
                 top: line * lineHeight - element.scrollTop,
             };
         }
-        return (0,selection/* getCursorPosition */.Ny)(this.vditor[this.vditor.currentMode].element);
+        return (0,selection/* getCursorPosition */.Ey)(this.vditor[this.vditor.currentMode].element);
     };
     /** 上传是否还在进行中 */
     Vditor.prototype.isUploading = function () {
@@ -15961,7 +18051,7 @@ var Vditor = /** @class */ (function (_super) {
     };
     /** 清除缓存 */
     Vditor.prototype.clearCache = function () {
-        if (this.vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.pK)()) {
+        if (this.vditor.options.cache.enable && (0,compatibility/* accessLocalStorage */.D)()) {
             localStorage.removeItem(this.vditor.options.cache.id);
         }
     };
@@ -16030,7 +18120,7 @@ var Vditor = /** @class */ (function (_super) {
             }
             return;
         }
-        var range = (0,selection/* getEditorRange */.zh)(this.vditor);
+        var range = (0,selection/* getEditorRange */.RN)(this.vditor);
         range.collapse(true);
         // https://github.com/Vanessa219/vditor/issues/716
         // https://github.com/Vanessa219/vditor/issues/917
@@ -16055,10 +18145,10 @@ var Vditor = /** @class */ (function (_super) {
     Vditor.prototype.insertMD = function (md) {
         // https://github.com/Vanessa219/vditor/issues/1640
         if (this.vditor.currentMode === "ir") {
-            (0,selection/* insertHTML */.oC)(this.vditor.lute.Md2VditorIRDOM(md), this.vditor);
+            (0,selection/* insertHTML */.Z2)(this.vditor.lute.Md2VditorIRDOM(md), this.vditor);
         }
         else if (this.vditor.currentMode === "wysiwyg") {
-            (0,selection/* insertHTML */.oC)(this.vditor.lute.Md2VditorDOM(md), this.vditor);
+            (0,selection/* insertHTML */.Z2)(this.vditor.lute.Md2VditorDOM(md), this.vditor);
         }
         else {
             processPaste(this.vditor, md);
@@ -16070,6 +18160,7 @@ var Vditor = /** @class */ (function (_super) {
     Vditor.prototype.setValue = function (markdown, clearStack) {
         var _this = this;
         if (clearStack === void 0) { clearStack = false; }
+        this.vditor.find.close();
         if (this.vditor.currentMode === "sv") {
             this.vditor.sv.element.value = markdown;
             processAfterRender(this.vditor, {
@@ -16098,7 +18189,12 @@ var Vditor = /** @class */ (function (_super) {
                 enableInput: false,
             });
         }
-        this.vditor.outline.render(this.vditor);
+        if (this.vditor.currentMode === "sv") {
+            this.vditor.outline.render(this.vditor);
+        }
+        else {
+            renderToc(this.vditor);
+        }
         if (!markdown) {
             hidePanel(this.vditor, ["emoji", "headings", "submenu", "hint"]);
             if (this.vditor.wysiwyg.popover) {
@@ -16121,6 +18217,9 @@ var Vditor = /** @class */ (function (_super) {
     };
     /** 销毁编辑器 */
     Vditor.prototype.destroy = function () {
+        this.vditor.find.destroy();
+        this.vditor.hint.destroy();
+        this.vditor.tip.hide();
         this.vditor.element.innerHTML = this.vditor.originalInnerHTML;
         this.vditor.element.classList.remove("vditor");
         this.vditor.element.removeAttribute("style");
@@ -16208,7 +18307,7 @@ var Vditor = /** @class */ (function (_super) {
             });
             if (ids.length === 0) {
                 item.outerHTML = item.innerHTML;
-                (0,selection/* getEditorRange */.zh)(_this.vditor).collapse(true);
+                (0,selection/* getEditorRange */.RN)(_this.vditor).collapse(true);
             }
             else {
                 item.setAttribute("data-cmtids", ids.join(" "));
@@ -16247,13 +18346,14 @@ var Vditor = /** @class */ (function (_super) {
             options: mergedOptions,
             originalInnerHTML: id.innerHTML,
             outline: new Outline(window.VditorI18n.outline),
-            tip: new Tip(),
+            tip: new Tip(mergedOptions.tips),
         };
         this.vditor.sv = new Editor(this.vditor);
         this.vditor.undo = new undo_Undo();
         this.vditor.wysiwyg = new WYSIWYG(this.vditor);
         this.vditor.ir = new IR(this.vditor);
         this.vditor.toolbar = new Toolbar(this.vditor);
+        this.vditor.find = new find_Find(this.vditor);
         if (mergedOptions.resize.enable) {
             this.vditor.resize = new Resize(this.vditor);
         }
@@ -16263,7 +18363,7 @@ var Vditor = /** @class */ (function (_super) {
         if (mergedOptions.upload.url || mergedOptions.upload.handler) {
             this.vditor.upload = new Upload();
         }
-        (0,addScript/* addScript */.G)(mergedOptions._lutePath ||
+        (0,addScript/* addScript */.Z)(mergedOptions._lutePath ||
             "".concat(mergedOptions.cdn, "/dist/js/lute/lute.min.js"), "vditorLuteScript").then(function () {
             _this.vditor.lute = (0,setLute/* setLute */.X)({
                 autoSpace: _this.vditor.options.preview.markdown.autoSpace,
@@ -16277,6 +18377,7 @@ var Vditor = /** @class */ (function (_super) {
                 fixTermTypo: _this.vditor.options.preview.markdown.fixTermTypo,
                 footnotes: _this.vditor.options.preview.markdown.footnotes,
                 headingAnchor: false,
+                imgPathAllowSpace: _this.vditor.options.preview.markdown.imgPathAllowSpace,
                 inlineMathDigit: _this.vditor.options.preview.math.inlineDigit,
                 linkBase: _this.vditor.options.preview.markdown.linkBase,
                 linkPrefix: _this.vditor.options.preview.markdown.linkPrefix,
@@ -16298,7 +18399,7 @@ var Vditor = /** @class */ (function (_super) {
             }
             if (mergedOptions.icon) {
                 // 防止初始化 2 个编辑器时加载 2 次
-                (0,addScript/* addScriptSync */.J)("".concat(mergedOptions.cdn, "/dist/js/icons/").concat(mergedOptions.icon, ".js"), "vditorIconScript");
+                (0,addScript/* addScript */.Z)("".concat(mergedOptions.cdn, "/dist/js/icons/").concat(mergedOptions.icon, ".js"), "vditorIconScript");
             }
         });
     };

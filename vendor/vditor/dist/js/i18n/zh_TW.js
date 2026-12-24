@@ -1,4 +1,10 @@
 window.VditorI18n = {
+  "find": "尋找",
+  "replace": "取代",
+  "replaceAll": "全部取代",
+  "matchCase": "區分大小寫",
+  "previousMatch": "上一個",
+  "nextMatch": "下一個",
   'alignCenter': '置中',
   'alignLeft': '置左',
   'alignRight': '置右',

@@ -1,4 +1,10 @@
 window.VditorI18n = {
+  "find": "Tìm",
+  "replace": "Thay thế",
+  "replaceAll": "Thay thế tất cả",
+  "matchCase": "Phân biệt hoa thường",
+  "previousMatch": "Trước",
+  "nextMatch": "Tiếp",
   'alignCenter': 'Căn giữa',
   'alignLeft': 'Căn trái',
   'alignRight': 'Căn phải',

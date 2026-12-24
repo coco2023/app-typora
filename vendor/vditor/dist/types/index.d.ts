@@ -36,6 +36,12 @@ interface IObject {
     [key: string]: string;
 }
 
+interface IOutlineItem {
+    text: string;
+    level: number;
+    id: string;
+}
+
 interface ILuteNode {
     TokensStr: () => string;
     __internal_object__: {
@@ -216,6 +222,8 @@ declare class Lute {
 
     public SetSup(enable: boolean): void;
 
+    public SetImgPathAllowSpace(enable: boolean): void;
+
     public PutEmojis(emojis: IObject): void;
 
     public GetEmojis(): IObject;
@@ -359,6 +367,7 @@ interface ITips {
 }
 
 interface II18n {
+    ar_SA: ITips;
     de_DE: ITips;
     en_US: ITips;
     es_ES: ITips;
@@ -392,6 +401,9 @@ interface IUpload {
     /** 剪切板中包含图片地址时，使用此 url 重新上传 */
     linkToImgUrl?: string;
 
+    /** 自定义外链图片转存，返回替换 URL；空字符串保留原图，异常通过提示显示；优先于 linkToImgUrl */
+    linkToImgHandler?(url: string): string | Promise<string>;
+
     /** 剪切板中包含图片地址时，使用此方法进行自定义 */
     renderLinkDest?(vditor: IVditor, node: ILuteNode, entering: boolean): [string, number];
 
@@ -403,7 +415,7 @@ interface IUpload {
     withCredentials?: boolean;
     /** 请求头设置 */
     headers?: IObject;
-    /** 额外请求参数 */
+    /** 额外请求参数；linkToImgUrl 的 JSON 请求仅发送字符串值，url 字段由当前图片地址提供 */
     extraData?: {[key: string]: string | Blob};
     /** 是否允许多文件上传。默认值：true */
     multiple?: boolean;
@@ -544,6 +556,8 @@ interface IMarkdownConfig {
     sup?: boolean;
     /** 支持下标 */
     sub?: boolean;
+    /** 允许图片和链接路径包含未转义的空格。默认值: false */
+    imgPathAllowSpace?: boolean;
 }
 
 /** @link https://ld246.com/article/1549638745630#options-preview */
@@ -576,6 +590,10 @@ interface IPreview {
 }
 
 interface IPreviewRender {
+    /** 是否自动渲染内置图表，默认为 true。关闭后仍可注册 customRenders。 */
+    diagram?: {
+        enable?: boolean;
+    };
     media?: {
         enable?: boolean;
     };
@@ -594,6 +612,15 @@ interface IPreviewActionCustom {
     tooltip?: string;
     /** 点击回调 */
     click: (key: string) => void;
+}
+
+interface IPlantumlOptions {
+    /** PlantUML 服务地址，需以 `/` 结尾。默认值: 'https://www.plantuml.com/plantuml/svg/' */
+    server?: string;
+    /** 自定义渲染。传入后不再请求 PlantUML 服务，可用于接入离线渲染引擎，实现方式参见
+     * https://github.com/Vanessa219/vditor#optionsplantuml
+     */
+    renderer?: (code: string, element: HTMLElement) => void | Promise<void>;
 }
 
 interface IPreviewOptions {
@@ -615,6 +642,8 @@ interface IPreviewOptions {
     theme?: IPreviewTheme;
     icon?: "ant" | "material" | undefined;
     render?: IPreviewRender;
+    /** @link https://github.com/Vanessa219/vditor#optionsplantuml */
+    plantuml?: IPlantumlOptions;
 
     transform?(html: string): string;
 
@@ -679,6 +708,8 @@ interface IOutline {
     enable: boolean;
     /** 大纲位置：'left', 'right'。默认值: 'left' */
     position: "left" | "right";
+    /** 大纲初始宽度（像素），拖拽时更新；未设置时沿用 CSS 宽度 */
+    width?: number;
 }
 
 interface IResize {
@@ -689,11 +720,33 @@ interface IResize {
 }
 
 /** @link https://ld246.com/article/1549638745630#options */
+interface IEditorPreferences {
+    mode: "wysiwyg" | "ir" | "sv";
+    theme: "classic" | "dark";
+    preview: {
+        mode: "both" | "editor";
+        theme: {current: string};
+        hljs: {style: string};
+    };
+    outline: IOutline;
+}
+
+interface ICustomTips {
+    show(text: string, time: number): void;
+    hide(): void;
+}
+
 interface IOptions {
+    /** 工具栏、模式快捷键及主题/预览 API 操作后的偏好快照；不在初始化或正文输入时调用 */
+    configChange?(preferences: IEditorPreferences): void;
+    /** 自定义消息提示；time 为 0 时保持显示，其他情况到期调用 hide */
+    tips?: ICustomTips;
     /** RTL */
     rtl?: boolean;
-    /** 历史记录间隔 */
+    /** 历史记录间隔；0 表示在每次编辑完成时同步记录，输入法候选期间不记录中间态 */
     undoDelay?: number;
+    /** 替换前接收完整 Markdown；返回 false 可阻止替换 */
+    beforeReplace?(markdown: string): boolean | void;
     /** 内部调试时使用 */
     _lutePath?: string;
     /** 编辑器初始化值。默认值: '' */
@@ -761,10 +814,14 @@ interface IOptions {
     mode?: "wysiwyg" | "sv" | "ir";
     /** @link https://ld246.com/article/1549638745630#options-preview */
     preview?: IPreview;
+    /** @link https://github.com/Vanessa219/vditor#optionsplantuml */
+    plantuml?: IPlantumlOptions;
     /** @link https://ld246.com/article/1549638745630#options-link */
     link?: {
         /** 是否打开链接地址。默认值: true */
         isOpen?: boolean;
+        /** 编辑区链接是否按住 Ctrl（macOS 为 ⌘）点击才跳转。默认值: false */
+        ctrlClick?: boolean;
         /** 点击链接事件 */
         click?: (bom: Element) => void;
     },
@@ -842,7 +899,30 @@ interface IEChart {
     resize(): void;
 }
 
+interface IFindOptions {
+    /** 默认不区分大小写 */
+    caseSensitive?: boolean;
+    /** 从 0 开始；查找默认首项，替换时省略表示替换全部 */
+    index?: number;
+}
+
+interface IFindResult {
+    total: number;
+    index: number;
+    /** 正文偏移相对当前段落、列表项、单元格或代码块，SV 偏移相对全文；range 仅在正文模式提供 */
+    match?: {start: number; end: number; range?: Range};
+}
+
 interface IVditor {
+    find?: {
+        element: HTMLElement;
+        open(): void;
+        close(focus?: boolean): void;
+        refresh(): void;
+        find(query: string, options?: IFindOptions): IFindResult;
+        replace(query: string, replacement: string, options?: IFindOptions): number;
+        destroy(): void;
+    };
     element: HTMLElement;
     options: IOptions;
     originalInnerHTML: string;
@@ -854,6 +934,8 @@ interface IVditor {
     };
     outline: {
         element: HTMLElement,
+        resizeElement: HTMLElement,
+        bindResize(vditor: IVditor): void,
         render(vditor: IVditor): string,
         toggle(vditor: IVditor, show?: boolean, focus?: boolean): void,
     };
@@ -878,6 +960,8 @@ interface IVditor {
         timeId: number
         element: HTMLDivElement
         recentLanguage: string
+        hide(): void;
+        destroy(): void;
         fillEmoji(element: HTMLElement, vditor: IVditor): void
         render(vditor: IVditor): void,
         genHTML(data: IHintData[], key: string, vditor: IVditor): void
@@ -910,6 +994,7 @@ interface IVditor {
         selectPopover: HTMLDivElement,
         popover: HTMLDivElement,
         afterRenderTimeoutId: number,
+        pendingUndoStack: boolean,
         hlToolbarTimeoutId: number,
         preventInput: boolean,
         composingLock: boolean,
@@ -926,11 +1011,13 @@ interface IVditor {
         composingLock: boolean,
         preventInput: boolean,
         processTimeoutId: number,
+        pendingUndoStack: boolean,
         hlToolbarTimeoutId: number,
     };
     sv?: {
         element: HTMLTextAreaElement,
         processTimeoutId: number,
+        pendingUndoStack: boolean,
         composingLock: boolean,
     };
 }

@@ -1,4 +1,10 @@
 window.VditorI18n = {
+  "find": "찾기",
+  "replace": "바꾸기",
+  "replaceAll": "모두 바꾸기",
+  "matchCase": "대소문자 구분",
+  "previousMatch": "이전",
+  "nextMatch": "다음",
   'alignCenter': '가운데',
   'alignLeft': '왼쪽',
   'alignRight': '오른쪽',

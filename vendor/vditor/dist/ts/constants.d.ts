@@ -18,6 +18,7 @@ export declare abstract class Constants {
         codeBlockPreview: boolean;
         fixTermTypo: boolean;
         footnotes: boolean;
+        imgPathAllowSpace: boolean;
         imageCaption: boolean;
         linkBase: string;
         linkPrefix: string;
@@ -37,6 +38,7 @@ export declare abstract class Constants {
         style: string;
     };
     static readonly MATH_OPTIONS: IMath;
+    static readonly PLANTUML_OPTIONS: IPlantumlOptions;
     static readonly THEME_OPTIONS: {
         current: string;
         list: {

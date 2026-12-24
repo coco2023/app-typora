@@ -16,6 +16,11 @@ declare class Vditor extends VditorMethod {
     setTheme(theme: "dark" | "classic", contentTheme?: string, codeTheme?: string, contentThemePath?: string): void;
     /** 获取 Markdown 内容 */
     getValue(): string;
+    openFind(): void;
+    closeFind(): void;
+    find(query: string, options?: IFindOptions): IFindResult;
+    replace(query: string, replacement: string, options?: IFindOptions): number;
+    getOutline(): IOutlineItem[];
     /** 获取编辑器当前编辑模式 */
     getCurrentMode(): "sv" | "wysiwyg" | "ir";
     /** 聚焦到编辑器 */

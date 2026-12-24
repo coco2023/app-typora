@@ -1,31 +1,5 @@
 /*!
- * Vditor v4.0.1 - A markdown editor written in TypeScript.
- *
- * MIT License
- *
- * Copyright (c) 2018-present B3log 开源, b3log.org
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- *
- */
-/*!
- * Vditor v4.0.1 - A markdown editor written in TypeScript.
+ * Vditor v4.0.2-alpha.15 - A markdown editor written in TypeScript.
  *
  * MIT License
  *
@@ -51,6 +25,8 @@
  *
  */
 .vditor {
+  --find-background-color: #f6c644;
+  --find-text-color: #24292e;
   --border-color: #d1d5da;
   --second-color: rgba(88, 96, 105, 0.36);
   --panel-background-color: #fff;
@@ -173,8 +149,8 @@
 .vditor-tooltipped:hover::after,
 .vditor-tooltipped:active::before,
 .vditor-tooltipped:active::after,
-.vditor-tooltipped:focus::before,
-.vditor-tooltipped:focus::after {
+.vditor-tooltipped:focus:not(.vditor-menu--disabled)::before,
+.vditor-tooltipped:focus:not(.vditor-menu--disabled)::after {
   display: inline-block;
   text-decoration: none;
   animation-name: tooltip-appear;
@@ -363,6 +339,77 @@
   float: left;
   fill: currentColor;
   pointer-events: none;
+}
+.vditor-find {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--toolbar-background-color);
+  color: var(--textarea-text-color);
+  max-height: 45vh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.vditor-find__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vditor-find__row + .vditor-find__row {
+  margin-top: 8px;
+}
+.vditor-find__row > .vditor-input {
+  flex: 1 1 160px;
+  min-width: 100px;
+}
+.vditor-find__row > label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vditor-find__row[hidden] {
+  display: none;
+}
+.vditor-find__source {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  color: transparent;
+  z-index: 1;
+}
+.vditor-find__source > div {
+  box-sizing: border-box;
+}
+.vditor-find__source mark {
+  color: var(--find-text-color);
+  background-color: var(--find-background-color);
+}
+.vditor-button {
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--toolbar-icon-color);
+  background-color: var(--panel-background-color);
+  cursor: pointer;
+}
+.vditor-button:focus-visible {
+  outline: 2px solid var(--toolbar-icon-hover-color);
+  outline-offset: 1px;
+}
+.vditor-button:hover {
+  color: var(--toolbar-icon-hover-color);
+}
+.vditor-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (pointer: coarse) {
+  .vditor-find .vditor-button,
+  .vditor-find .vditor-input,
+  .vditor-find label {
+    min-height: 44px;
+  }
 }
 .vditor-toolbar {
   background-color: var(--toolbar-background-color);
@@ -822,6 +869,11 @@
   float: left;
   margin-right: 3px;
 }
+@media (hover: none) and (pointer: coarse) {
+  .vditor-hint__hotkey {
+    display: none;
+  }
+}
 .vditor-reset {
   color: #24292e;
   font-variant-ligatures: no-common-ligatures;
@@ -1098,6 +1150,12 @@
 .vditor-reset .language-graphviz parsererror {
   overflow: auto;
 }
+.vditor-reset p.indent--2 {
+  text-indent: 2em;
+}
+.vditor-reset--indent p[data-block="0"] {
+  text-indent: 2em;
+}
 .vditor-reset kbd {
   display: inline-block;
   padding: 3px 5px;
@@ -1339,10 +1397,23 @@
 }
 .vditor-outline {
   width: 250px;
+  max-width: calc(100% - 140px);
+  flex-shrink: 0;
   border-right: 1px solid var(--border-color);
   background-color: var(--panel-background-color);
   display: none;
   overflow: auto;
+}
+.vditor-outline__resize {
+  display: none;
+  width: 5px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  touch-action: none;
+}
+.vditor-outline__resize:hover,
+.vditor-outline__resize:focus-visible {
+  background-color: var(--border-color);
 }
 .vditor-outline--right {
   border-right: 0;
@@ -1393,6 +1464,11 @@
 }
 .vditor-outline__action--close {
   transform: rotate(-90deg);
+}
+@media (pointer: coarse) {
+  .vditor-outline__resize {
+    width: 16px;
+  }
 }
 .vditor-reset .callout,
 .vditor-wysiwyg blockquote.callout,
@@ -1548,9 +1624,14 @@
 .vditor-wysiwyg h6:empty::after {
   content: ' ';
 }
-.vditor-wysiwyg code[data-marker="`"] {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+.vditor-wysiwyg__kbd-marker:not(.vditor-wysiwyg__kbd-marker--expand) {
+  display: none;
+}
+.vditor-wysiwyg__block[data-type="code-block"] > pre:not([style*="display:none"]):not([style*="display: none"]) + .vditor-code__preview {
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 .vditor-wysiwyg__block pre:first-child {
   margin-bottom: -1em;
@@ -1726,6 +1807,12 @@
   transition: all 0.15s ease-in-out;
 }
 .vditor-ir__node--hidden .vditor-ir__marker {
+  visibility: hidden;
+}
+.vditor-ir__node--expand[data-type="code-block"] > .vditor-code__preview {
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
   visibility: hidden;
 }
 .vditor-ir__node--expand .vditor-ir__marker {

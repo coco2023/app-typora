@@ -57,6 +57,9 @@ Vditor 在这些方面做了努力，希望能为现代化的通用 Markdown 编
 ## ✨  特性
 
 * 支持三种编辑模式：所见即所得（wysiwyg）、即时渲染（ir）、分屏预览（sv）
+* 选中文本后输入引号、反引号或左括号可包裹所选内容，支持中英文配对符号及撤销重做
+* 光标位于空的配对符号中间时，Backspace 或 Delete 可同时删除两侧符号，支持括号、引号、反引号及空的 `*`、`~`、`$` 对
+* 鼠标悬停在横向溢出的表格中时，普通滚轮可横向滚动表格；到达边界后继续滚动页面，保留触控板横向滚动及浏览器缩放操作
 * 支持大纲、数学公式、脑图、图表、流程图、甘特图、时序图、数字波形图、五线谱、[多媒体](https://ld246.com/article/1589813914768)、语音阅读、标题锚点、代码高亮及复制、graphviz 渲染、[plantuml](https://plantuml.com)UML图
 * 导出、图片懒加载、任务列表、多平台预览、多主题切换、复制到微信公众号/知乎功能
 * 实现 CommonMark 和 GFM 规范，可对 Markdown 进行格式化和语法树查看，并支持[10+项](https://ld246.com/article/1549638745630#options-preview-markdown)配置
@@ -66,6 +69,7 @@ Vditor 在这些方面做了努力，希望能为现代化的通用 Markdown 编
 * 实时保存内容，防止意外丢失
 * 录音支持，用户可直接发布语音
 * 粘贴 HTML 自动转换为 Markdown，如粘贴中包含外链图片可通过指定接口上传到服务器
+* 在普通文本位置粘贴单个网址时自动生成链接，使用选中文字或网址本身作为链接文字；在源码模式的链接地址、图片地址、代码和公式内保留粘贴原文
 * 支持主窗口大小拖拽、字符计数
 * 多主题支持，内置黑白绿三套主题
 * 多语言支持，内置中、英、韩文本地化
@@ -94,6 +98,10 @@ Vditor 在这些方面做了努力，希望能为现代化的通用 Markdown 编
 传统的*分屏预览*模式适合大屏下的 Markdown 编辑。
 
 ![vditor-sv](https://b3logfile.com/file/2020/07/sv-595dcb28.gif)
+
+### 任务列表导航
+
+WYSIWYG 和 IR 模式中，单独按左右方向键会跳过任务列表复选框及分隔空格，在正文之间移动。文档开头的任务会将光标留在正文开头。Shift 选择、修饰键和 Backspace 沿用现有规则，Markdown 中的空格保持不变。
 
 ## 🍱 语法支持
 
@@ -141,6 +149,17 @@ import "~vditor/src/assets/less/index"
 
 const vditor = new Vditor(id, {options...})
 ```
+
+### ESM
+
+支持 `module` 字段的打包工具会使用 `dist/index.mjs`，也可以直接导入 ESM 入口；静态渲染方法位于 `dist/method.mjs`。样式仍需单独引入，UMD / CommonJS 入口保持可用。
+
+```ts
+import Vditor from "vditor/dist/index.mjs";
+import "vditor/dist/index.css";
+```
+
+在浏览器中使用 `<script type="module">` 时，将导入地址替换为自托管的 `.mjs` 地址，并通过 `<link>` 加载 `index.css`。
 
 ### HTML script
 
@@ -201,12 +220,13 @@ Markdown 输出的 HTML 所展现的外观。内置 ant-design, light，dark，w
 | - | - | - |
 | i18n | 多语言，参见 ITips | - |
 | undoDelay | 历史记录间隔 | - |
+| beforeReplace(markdown: string): boolean &#124; void | 替换前校验完整 Markdown，返回 false 可阻止替换 | - |
 | after | 编辑器异步渲染完成后的回调方法 | - |
 | height | 编辑器总高度 | 'auto' |
 | minHeight | 编辑区域最小高度 | - |
 | width | 编辑器总宽度，支持 % | 'auto' |
 | placeholder | 输入区域为空时的提示 | '' |
-| lang | 语言种类：de_DE, en_US, es_ES, fr_FR, ja_JP, ko_KR, pt_BR, ru_RU, sv_SE, vi_VN, zh_CN, zh_TW | 'zh_CN' |
+| lang | 语言种类：ar_SA, de_DE, en_US, es_ES, fr_FR, ja_JP, ko_KR, pt_BR, ru_RU, sv_SE, vi_VN, zh_CN, zh_TW | 'zh_CN' |
 | input(value: string) | 输入后触发  | - |
 | focus(value: string) | 聚焦后触发 | - |
 | blur(value: string) | 失焦后触发 | - |
@@ -216,7 +236,9 @@ Markdown 输出的 HTML 所展现的外观。内置 ant-design, light，dark，w
 | select(value: string) | 编辑器中选中文字后触发 | - |
 | unSelect() | 编辑器中未选中文字后触发 | - |
 | tab | <kbd>tab</kbd> 键操作字符串，支持 `\t` 及任意字符串 | - |
-| typewriterMode | 是否启用打字机模式 | false |
+| typewriterMode | 是否启用打字机模式；输入及方向键、Home/End、PageUp/PageDown 导航后居中光标 | false |
+| tips: {show(text: string, time: number): void, hide(): void} | 接管消息提示；time 单位为毫秒，0 表示持续显示；到期、手动隐藏和销毁时调用 hide，替换消息会重置计时 | - |
+| configChange(preferences: IEditorPreferences): void | 编辑模式、主题、内容主题、代码主题、大纲显隐及分屏预览设置操作后的回调；不在初始化或正文输入时调用。快照可 JSON 序列化后保存，并作为下一次初始化选项合并传入；Vditor 不自动持久化 | - |
 | cdn | 配置自建 CDN 地址 | `https://unpkg.com/vditor@${VDITOR_VERSION}` |
 | mode | 可选模式：sv, ir, wysiwyg | 'ir' |
 | debugger | 是否显示日志 | false |
@@ -340,6 +362,7 @@ new Vditor('vditor', {
 | mark | 启用 mark 标记 | false |
 | sup | 上标 | false |
 | sub | 下标 | false |
+| imgPathAllowSpace | 允许图片和链接路径包含未转义的空格 | false |
 
 #### options.preview.theme
 
@@ -377,6 +400,46 @@ new Vditor('vditor', {
 |--------|-----------|------|
 | enable | 是否启用多媒体渲染 | true |
 
+设置 `options.preview.render.diagram.enable` 为 `false` 可以关闭内置图表渲染。该配置也适用于 `Vditor.preview` 的 `render.diagram.enable`。数学公式及 `customRenders` 继续生效。默认值为 `true`。
+
+#### options.plantuml
+
+|   | 说明 | 默认值 |
+| - | - | - |
+| server | PlantUML 服务地址，需以 `/` 结尾 | `https://www.plantuml.com/plantuml/svg/` |
+| renderer(code: string, element: HTMLElement) | 自定义渲染。传入后不再请求 PlantUML 服务，可用于接入离线渲染引擎 | - |
+
+不配置时使用 PlantUML 官方服务，自建服务只需替换地址：
+
+```js
+new Vditor('vditor', {
+  plantuml: {server: 'https://plantuml.example.com/plantuml/svg/'},
+})
+```
+
+需要浏览器端完全离线渲染时，可在应用中安装 [@plantuml/core](https://www.npmjs.com/package/@plantuml/core) 与 [@viz-js/viz](https://www.npmjs.com/package/@viz-js/viz) 这两个 npm 包，在 `renderer` 中调用：
+
+```js
+import Vditor from 'vditor'
+
+const renderPlantuml = async (code) => {
+  const viz = await import('@viz-js/viz')
+  globalThis.PLANTUML_VIZ = viz
+  const {renderToString} = await import('@plantuml/core')
+  return new Promise((resolve, reject) => {
+    renderToString(code.split(/\r\n|\r|\n/), resolve, reject)
+  })
+}
+
+new Vditor('vditor', {
+  plantuml: {
+    renderer: async (code, element) => {
+      element.innerHTML = await renderPlantuml(code)
+    },
+  },
+})
+```
+
 #### options.image
 
 |   | 说明 | 默认值 |
@@ -389,6 +452,7 @@ new Vditor('vditor', {
 |   | 说明 | 默认值 |
 | - | - | - |
 | isOpen | 是否打开链接地址 | true |
+| ctrlClick | 编辑区普通点击编辑链接，Ctrl（macOS 为 ⌘）点击才跳转；不影响预览区 | false |
 | click(bom: Element) => void | 点击链接事件 | - |
 
 #### options.hint
@@ -480,6 +544,7 @@ if (xhr.status === 200) {
 | url | 上传 url，为空则不会触发上传相关事件 | '' |
 | max | 上传文件最大 Byte | 10 * 1024 * 1024 |
 | linkToImgUrl | 剪切板中包含图片地址时，使用此 url 重新上传 | '' |
+| linkToImgHandler(url: string): string \| Promise&lt;string&gt; | 自定义外链图片转存，返回替换 URL；空字符串保留原图，抛出异常显示错误；优先于 linkToImgUrl，接管请求时不调用 linkToImgFormat / linkToImgCallback | - |
 | linkToImgCallback(responseText: string) | 图片地址上传回调 | - |
 | linkToImgFormat(responseText: string): string | 对图片地址上传的返回值进行格式化 | - |
 | success(editor: HTMLPreElement, msg: string) | 上传成功回调 | - |
@@ -495,7 +560,7 @@ if (xhr.status === 200) {
 | file(files: File[]): File[] \| Promise<File[]> | 将上传的文件处理后再返回 | - |
 | cancel(files: File[]): void | 取消正在上传的文件 | - |
 | setHeaders(): { [key: string]: string } | 上传前使用返回值设置头 | - |
-| extraData: { [key: string]: string \| Blob } | 为 FormData 添加额外的参数 | - |
+| extraData: { [key: string]: string \| Blob } | 为 FormData 添加额外的参数；linkToImgUrl 的 JSON 请求仅发送字符串值，url 始终为当前图片地址 | - |
 | multiple | 上传文件是否为多个 | true |
 | fieldName | 上传字段名称 | 'file[]' |
 | renderLinkDest?(vditor: IVditor, node: ILuteNode, entering: boolean): [string, number] | 处理剪贴板中的图片地址 | '' |
@@ -526,13 +591,20 @@ if (xhr.status === 200) {
 | - | - | - |
 | enable | 初始化是否展现大纲 | false |
 | position | 大纲位置：'left', 'right' | 'left' |
+| width | 初始宽度（像素）；未设置时使用 CSS 宽度。可拖动边界调整，或聚焦分隔条后用左右方向键（Shift 加大步长）、Home/End 调整；宽度可通过 configChange 保存 | - |
 
 #### methods
+
+查找替换使用字面文本匹配。IR 和 WYSIWYG 模式搜索正文及代码，SV 模式搜索完整 Markdown 源码。正文匹配可跨行内格式，匹配范围限制在同一段落或表格单元格。查找不会触发 `input`，替换在输入法组合或只读状态下返回 0。宿主可通过 `options.beforeReplace` 校验替换后的完整 Markdown，返回 false 可阻止替换。
 
 |   | 说明 |
 | - | - |
 | exportJSON(markdown: string) | 根据 Markdown 获取对应 JSON |
 | getValue() | 获取 Markdown 内容 |
+| openFind() / closeFind() | 打开或关闭查找替换面板，也可使用工具栏 `find` 项和 Ctrl/Cmd+F 打开，Esc 关闭 |
+| find(query: string, options?: IFindOptions): IFindResult | 查找字面文本，返回匹配总数 total、当前序号 index（从 0 开始，无匹配为 -1）及当前 match；caseSensitive 默认 false，index 默认 0，超出范围时回到首项 |
+| replace(query: string, replacement: string, options?: IFindOptions): number | 替换字面文本，返回替换数量；省略 index 时替换全部，指定 index 时替换该项；一次调用形成一步撤销，触发 input 回调 |
+| getOutline(): IOutlineItem[] | 获取与内置大纲范围一致的顶层标题，返回文本 text、标题级别 level 和标题 ID id；SV 模式下的 ID 对应内置预览渲染后的标题 |
 | getHTML() | 获取 HTML 内容 |
 | insertValue(value: string, render = true) | 在焦点处插入内容，并默认进行 Markdown 渲染 |
 | focus() | 聚焦到编辑器 |
@@ -620,12 +692,12 @@ options?: IPreviewOptions {
 | md2html(mdText: string, options?: IPreviewOptions): Promise\<string> | Markdown 文本转换为 HTML，该方法需使用[异步编程](https://ld246.com/article/1546828434083?r=Vanessa#toc_h3_1) |
 | preview(previewElement: HTMLDivElement, markdown: string, options?: IPreviewOptions) | 页面 Markdown 文章渲染 |
 | highlightRender(hljsOption?: IHljs, element?: HTMLElement \| Document, cdn = options.cdn) | 为 element 中的代码块进行高亮渲染 |
-| mediaRender(element: HTMLElement) | 为[特定链接](https://ld246.com/article/1589813914768)分别渲染为视频、音频、嵌入的 iframe |
+| mediaRender(element: HTMLElement) | 为[特定链接](https://ld246.com/article/1589813914768)分别渲染为视频、音频（含 AAC）、嵌入的 iframe |
 | mathRender(element: HTMLElement, options?: {cdn?: string, math?: IMath}) | 对数学公式进行渲染 |
 | speechRender(element: HTMLElement, lang?: (keyof II18nLang)) | 对选中的文字进行阅读 |
-| graphvizRender(element: HTMLElement, cdn?: string) | 对 graphviz 进行渲染 |
+| graphvizRender(element: HTMLElement, cdn?: string) | 对 graphviz 进行渲染，需要浏览器支持 WebAssembly 和 Worker |
 | wavedromRender(element: (HTMLElement \| Document) = document, cdn = options.cdn) | 对数字波形图进行渲染 |
-| outlineRender(contentElement: HTMLElement, targetElement: Element) | 对大纲进行渲染 |
+| outlineRender(contentElement: HTMLElement, targetElement: Element, click?: (heading: HTMLElement, event: Event) => void) | 对大纲进行渲染；配置 click 后由调用方处理标题点击及滚动，折叠按钮保持原有行为；第三参数仍兼容原有 IVditor |
 | lazyLoadImageRender(element: (HTMLElement \| Document) = document) | 对启用懒加载的图片进行渲染 |
 | setCodeTheme(codeTheme: string, cdn = options.cdn) | 设置代码主题，codeTheme 参见 options.preview.hljs.style |
 | setContentTheme(contentTheme: string, path: string) | 设置内容主题，contentTheme 参见 options.preview.theme.list |

@@ -5,6 +5,7 @@ declare class WYSIWYG {
     popover: HTMLDivElement;
     selectPopover: HTMLDivElement;
     afterRenderTimeoutId: number;
+    pendingUndoStack: boolean;
     hlToolbarTimeoutId: number;
     preventInput: boolean;
     composingLock: boolean;

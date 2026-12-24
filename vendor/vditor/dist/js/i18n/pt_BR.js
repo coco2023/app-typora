@@ -1,4 +1,10 @@
 window.VditorI18n = {
+  "find": "Localizar",
+  "replace": "Substituir",
+  "replaceAll": "Substituir tudo",
+  "matchCase": "Diferenciar maiúsculas",
+  "previousMatch": "Anterior",
+  "nextMatch": "Próximo",
   'alignCenter': 'Centralizar',
   'alignLeft': 'Alinhar à esquerda',
   'alignRight': 'Alinhar à direita',

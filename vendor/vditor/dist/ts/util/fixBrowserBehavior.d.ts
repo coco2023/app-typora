@@ -1,4 +1,5 @@
 export declare const fixGSKeyBackspace: (event: KeyboardEvent, vditor: IVditor, startContainer: Node) => boolean;
+export declare const deleteEmptyHeading: (event: KeyboardEvent, vditor: IVditor, range: Range) => boolean;
 export declare const fixCJKPosition: (range: Range, vditor: IVditor, event: KeyboardEvent) => void;
 export declare const fixCursorDownInlineMath: (range: Range, key: string) => void;
 export declare const insertEmptyBlock: (vditor: IVditor, position: InsertPosition) => void;

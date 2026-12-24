@@ -1,4 +1,10 @@
 window.VditorI18n = {
+  "find": "Suchen",
+  "replace": "Ersetzen",
+  "replaceAll": "Alle ersetzen",
+  "matchCase": "Groß-/Kleinschreibung beachten",
+  "previousMatch": "Zurück",
+  "nextMatch": "Weiter",
   'alignCenter': 'Zentriert',
   'alignLeft': 'Linksbündig',
   'alignRight': 'Rechtsbündig',
