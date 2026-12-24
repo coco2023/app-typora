@@ -782,11 +782,15 @@ button:disabled {
 .editor-width-edge {
   position: absolute;
   width: 14px;
-  margin-left: -7px;
   cursor: ew-resize;
   pointer-events: auto;
   touch-action: none;
 }
+
+/* Keep the resize targets entirely in the margins, clear of the first/last glyph. */
+#editor-width-left { margin-left: -14px; }
+#editor-width-left::after { left: 12px; }
+#editor-width-right::after { left: 0; }
 
 .editor-width-edge::after {
   content: "";
@@ -1050,7 +1054,12 @@ body.resizing, body.resizing * {
 
 /* Typora-style clean canvas: heading syntax markers stay out of the way. */
 #editor .vditor-ir__marker--heading {
-  display: none !important;
+  /* Keep an inline caret boundary even when the heading has no text yet. */
+  display: inline-block !important;
+  width: 0;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: bottom;
 }
 
 #editor .vditor-ir .vditor-reset > h1::before,

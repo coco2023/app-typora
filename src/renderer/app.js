@@ -815,12 +815,41 @@ graph TD
     }
   }
 
+  let composingIR = false;
+
+  function bindIRComposition() {
+    const root = editor.vditor.ir.element;
+    root.addEventListener("compositionstart", () => {
+      composingIR = true;
+      window.clearTimeout(syncTimer);
+    });
+    const finish = () => {
+      if (!composingIR) return;
+      composingIR = false;
+      scheduleEditorSync();
+    };
+    root.addEventListener("compositionend", finish);
+    root.addEventListener("blur", finish);
+
+    // Vditor sets composingLock from each keydown. A Process key with a missing
+    // composing flag can unlock DOM rendering while Chromium still owns the range.
+    const guard = event => {
+      if (!root.contains(event.target)) return;
+      if (composingIR || event.isComposing || event.keyCode === 229 || event.key === "Process") {
+        event.stopPropagation(); // Keep the native IME default action.
+      }
+    };
+    els.editor.addEventListener("keydown", guard, true);
+    els.editor.addEventListener("keyup", guard, true);
+  }
+
   function scheduleEditorSync(delay = 160) {
     window.clearTimeout(syncTimer);
     syncTimer = window.setTimeout(syncEditorState, delay);
   }
 
   function syncEditorState() {
+    if (composingIR) return;
     if (activeKind !== "markdown") return;
     if (!editor) return;
     const markdown = currentValue();
@@ -845,6 +874,33 @@ graph TD
     if (state.suppressDepth > 0 || state.readOnly) return;
     scheduleEditorSync(160);
     if (state.findOpen) scheduleFindRefresh();
+  }
+
+  function insertParagraphBeforeHeading(event) {
+    if (event.inputType !== "insertParagraph" || composingIR || event.isComposing || state.readOnly ||
+        !event.cancelable || event.defaultPrevented || editor.getCurrentMode() !== "ir") return;
+    const root = editor.vditor.ir.element;
+    const selection = window.getSelection();
+    if (event.target !== root || !selection?.isCollapsed || !selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const node = range.startContainer;
+    const heading = (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)
+      ?.closest("h1,h2,h3,h4,h5,h6");
+    if (!heading || heading.parentElement !== root) return;
+    const marker = heading.querySelector(".vditor-ir__marker--heading");
+    if (!marker || !heading.textContent.slice(marker.textContent.length).trim()) return;
+    const prefix = range.cloneRange();
+    prefix.setStart(heading, 0);
+    if (!marker.textContent.startsWith(prefix.toString())) return;
+
+    // Splitting an IR heading at the marker would leave an orphan heading above it.
+    event.preventDefault();
+    const paragraph = document.createElement("p");
+    paragraph.dataset.block = "0";
+    paragraph.append(document.createElement("br"));
+    heading.before(paragraph);
+    selection.collapse(paragraph, 0);
+    root.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertParagraph" }));
   }
 
   function pasteTableLines(event) {
@@ -1448,6 +1504,7 @@ graph TD
       return;
     }
 
+    els.editor.addEventListener("beforeinput", insertParagraphBeforeHeading, true);
     els.editor.addEventListener("input", onDomInput, true);
     els.editor.addEventListener("paste", pasteTableLines, true);
     els.editor.addEventListener("click", onEditorClick, true);
@@ -1456,6 +1513,7 @@ graph TD
   }
 
   async function afterEditorReady() {
+    bindIRComposition();
     applyAllSettings({ persist: false });
     updateModeUI();
     const info = state.initialInfo || {};
@@ -1584,13 +1642,13 @@ graph TD
 
   async function saveDocument({ saveAs = false, silent = false, forClose = false } = {}) {
     if (preview || !editor || state.saving || state.readOnly) return false;
-    if (!saveAs && state.currentFilePath && !state.dirty) {
+    const markdown = currentValue();
+    if (!saveAs && state.currentFilePath && !state.dirty && markdown === state.savedContent) {
       if (!silent) showToast("已保存", "success", 1000);
       return true;
     }
     state.saving = true;
     try {
-      const markdown = currentValue();
       const previousPath = state.currentFilePath;
       let filePath = previousPath;
 
@@ -2583,12 +2641,9 @@ graph TD
     if (selected && selected.length <= 100 && document.activeElement !== els.findInput) {
       els.findInput.value = selected;
     }
-    window.requestAnimationFrame(() => {
-      if (!state.findOpen) return;
-      const target = replace ? els.replaceInput : els.findInput;
-      target.focus();
-      if (!replace) els.findInput.select();
-    });
+    const target = replace ? els.replaceInput : els.findInput;
+    target.focus();
+    if (!replace) els.findInput.select();
     if (els.findInput.value.trim()) recomputeFind();
     else resetFindResults();
   }
@@ -2757,7 +2812,81 @@ graph TD
       localStorage.setItem(modeKey(state.currentFilePath), mode);
       return;
     }
-    if (activeKind === "markdown") changeVditorMode(mode);
+    if (activeKind === "markdown" && !composingIR && mode !== readUiMode()) {
+      const view = captureModeSelection();
+      changeVditorMode(mode);
+      restoreModeSelection(view);
+    }
+  }
+
+  // Map editable text runs in document order. Skip rendered copies (math, diagrams)
+  // and never inject temporary cursor markers into the user's Markdown.
+  function modeTextRuns(root, markdown) {
+    const runs = [];
+    let cursor = 0;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node; (node = walker.nextNode());) {
+      if (node.parentElement.closest(".vditor-ir__preview, .vditor-copy, style, script")) continue;
+      const text = node.data.replace(/^\u200b+/, "");
+      if (!text || !text.trim()) continue;
+      const start = markdown.indexOf(text, cursor);
+      if (start < 0) continue;
+      cursor = start + text.length;
+      runs.push({ node, start, end: cursor, skip: node.length - text.length });
+    }
+    return runs;
+  }
+
+  function captureModeSelection() {
+    const root = findRoot();
+    const scroller = findScrollContainer(root) || root;
+    const ratio = scroller.scrollTop / Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+    if (root.tagName === "TEXTAREA") {
+      return { ratio, start: root.selectionStart, end: root.selectionEnd, direction: root.selectionDirection };
+    }
+    const selection = window.getSelection();
+    if (!selection.rangeCount || !root.contains(selection.anchorNode) || !root.contains(selection.focusNode)) return { ratio };
+    const range = selection.getRangeAt(0);
+    const runs = modeTextRuns(root, editor.getValue());
+    function offset(node, index) {
+      const run = runs.find(item => item.node === node);
+      if (run) return run.start + Math.max(0, index - run.skip);
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      // A selection can end on the paragraph itself, after its last child.
+      // Compare each endpoint independently so a multi-block range stays intact.
+      const boundary = document.createRange();
+      boundary.setStart(node, index);
+      boundary.collapse(true);
+      if (index > 0) {
+        const previous = runs.findLast(item => boundary.comparePoint(item.node, item.node.length) <= 0);
+        if (previous) return previous.end;
+      }
+      const next = runs.find(item => boundary.comparePoint(item.node, item.skip) >= 0);
+      return next?.start ?? runs.at(-1)?.end;
+    }
+    return { ratio, start: offset(range.startContainer, range.startOffset),
+      end: offset(range.endContainer, range.endOffset), direction: selection.direction };
+  }
+
+  function restoreModeSelection(view) {
+    const root = findRoot();
+    root.focus({ preventScroll: true });
+    const scroller = findScrollContainer(root) || root;
+    scroller.scrollTop = view.ratio * (scroller.scrollHeight - scroller.clientHeight);
+    if (view.start == null || view.end == null) return;
+    if (root.tagName === "TEXTAREA") {
+      root.setSelectionRange(view.start, view.end, view.direction);
+      return;
+    }
+    const runs = modeTextRuns(root, editor.vditor.sv.element.value);
+    if (!runs.length) return;
+    function point(offset) {
+      const run = runs.find(item => item.start === offset) || runs.find(item => item.end >= offset) || runs.at(-1);
+      return [run.node, run.skip + Math.max(0, Math.min(run.end, offset) - run.start)];
+    }
+    const start = point(view.start), end = point(view.end);
+    const backwards = view.direction === "backward";
+    window.getSelection().setBaseAndExtent(...(backwards ? end : start), ...(backwards ? start : end));
   }
 
   function changeVditorMode(mode) {
@@ -3240,6 +3369,7 @@ graph TD
           document.execCommand(command);
         } else {
           triggerToolbar(command);
+          scheduleEditorSync(0);
         }
         break;
       case "find":
@@ -3445,6 +3575,23 @@ graph TD
       if (!els.contextMenu.hidden && !els.contextMenu.contains(event.target)) hideContextMenu();
     });
 
+    // Vditor history can replace the IR DOM without an immediate input event.
+    const afterHistory = () => {
+      if (!composingIR && !state.readOnly && !state.suppressDepth && activeKind === "markdown") {
+        window.setTimeout(syncEditorState, 0);
+      }
+    };
+    els.editor.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.isComposing &&
+          ["z", "y"].includes(event.key.toLowerCase())) afterHistory();
+    }, true);
+    els.editor.addEventListener("click", event => {
+      if (event.target.closest('[data-type="undo"], [data-type="redo"]')) afterHistory();
+    }, true);
+
+    els.modeSwitch.addEventListener("mousedown", event => {
+      if (event.button === 0 && event.target.closest("button[data-mode]")) event.preventDefault();
+    });
     els.modeSwitch.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-mode]");
       if (button) setMode(button.dataset.mode);
@@ -3641,7 +3788,7 @@ graph TD
     window.addEventListener(
       "keydown",
       (event) => {
-        if (event.defaultPrevented || event.repeat) return;
+        if (event.defaultPrevented || event.repeat || event.isComposing || composingIR || event.keyCode === 229) return;
         if (activeDialog || !els.settingsModal.hidden || $("#update-dialog").open) return;
         const ctrl = event.ctrlKey || event.metaKey;
         const alt = event.altKey;
@@ -3719,7 +3866,7 @@ graph TD
 
   function startAutoSave() {
     window.setInterval(async () => {
-      if (preview || state.readOnly || !state.settings.autoSave) return;
+      if (composingIR || preview || state.readOnly || !state.settings.autoSave) return;
       if (!state.currentFilePath || !state.dirty || state.saving) return;
       await saveDocument({ silent: true });
     }, 20000);
