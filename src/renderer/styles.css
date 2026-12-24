@@ -1727,12 +1727,26 @@ html[data-theme="sepia"] #editor .vditor-reset table th {
   text-align: left;
 }
 
-.context-menu button:hover {
+.context-menu button:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
+.context-menu button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+.context-menu button:disabled:hover {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
 .context-menu button.danger {
+  color: var(--danger);
+}
+
+.context-menu button.danger:hover:not(:disabled) {
   color: var(--danger);
 }
 

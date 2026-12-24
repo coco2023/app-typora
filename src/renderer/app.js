@@ -48,6 +48,7 @@
     math: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5H6l6 7-6 7h12"/></svg>',
     mermaid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="6" height="4" rx="1"/><rect x="15" y="14" width="6" height="4" rx="1"/><path d="M9 6h4v10h2"/></svg>',
     table: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M9 4v16"/></svg>',
+    tableOps: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="8" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r=".9" fill="currentColor" stroke="none"/></svg>',
   };
 
   const els = {
@@ -304,6 +305,8 @@ graph TD
   let activeKind = "markdown";
   let preview = null;
   let opening = 0;
+  let tableToolbarContext = null;
+  let tableToolbarRaf = 0;
 
   const editorModes = ["ir", "source", "split"];
   const isTxt = (file = state.currentFilePath) => formats.extension(file) === "txt";
@@ -371,6 +374,7 @@ graph TD
     }
     $("#status-format").textContent = reader ? "只读" : "UTF-8";
     updateCursorStatus();
+    scheduleTableToolbarRefresh();
   }
 
   async function openExternally(path) {
@@ -397,6 +401,7 @@ graph TD
     } else {
       editor.enable();
     }
+    scheduleTableToolbarRefresh();
   }
 
   plain.addEventListener("input", () => {
@@ -862,6 +867,7 @@ graph TD
     scheduleOutline(markdown);
     updateCursorStatus();
     if (state.findOpen) scheduleFindRefresh();
+    scheduleTableToolbarRefresh();
   }
 
   function markDirtyForProgrammaticEdit(graceMs = 600) {
@@ -933,6 +939,294 @@ graph TD
     setDirty(true);
     scheduleEditorSync(160);
     if (state.findOpen) scheduleFindRefresh();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Table editing                                                    */
+  /* ---------------------------------------------------------------- */
+
+  function tableEditorRoot() {
+    if (!editor || !editor.vditor?.ir || preview || state.readOnly ||
+        activeKind !== "markdown" || isTxt() || els.editorHost.hidden) return null;
+    if (editor.getCurrentMode() !== "ir") return null;
+    const root = editor.vditor.ir.element;
+    return root && root.isConnected ? root : null;
+  }
+
+  function tableContextFromCell(cell, root = tableEditorRoot()) {
+    if (!root || !cell || cell.nodeType !== Node.ELEMENT_NODE || !root.contains(cell)) return null;
+    if (cell.tagName !== "TD" && cell.tagName !== "TH") return null;
+    const table = cell.closest("table");
+    const row = cell.parentElement;
+    if (!table || !row || !table.contains(row) || !root.contains(table)) return null;
+    return { cell, table, row };
+  }
+
+  function tableContextFromSelection() {
+    const root = tableEditorRoot();
+    if (!root) return null;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return null;
+    if (!root.contains(selection.anchorNode) && !root.contains(selection.focusNode)) return null;
+    const range = selection.getRangeAt(0);
+    for (const node of [range.startContainer, range.endContainer]) {
+      if (!root.contains(node)) continue;
+      const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+      const context = tableContextFromCell(element?.closest?.("td, th"), root);
+      if (context) return context;
+    }
+    return null;
+  }
+
+  function tableOperationsButton() {
+    return editor?.vditor?.toolbar?.elements?.["app-table"]?.querySelector('button[data-type="app-table"]') || null;
+  }
+
+  function refreshTableToolbar() {
+    const button = tableOperationsButton();
+    if (!button) return;
+    const context = tableEditorRoot() ? tableContextFromSelection() : null;
+    if (!context) {
+      tableToolbarContext = null;
+      button.classList.add("vditor-menu--disabled");
+      button.title = "表格操作（请先将光标放在表格内）";
+      button.setAttribute("aria-label", "表格操作（请先将光标放在表格内）");
+      return;
+    }
+    tableToolbarContext = context;
+    button.classList.remove("vditor-menu--disabled");
+    button.title = "表格操作";
+    button.setAttribute("aria-label", "表格操作");
+  }
+
+  function scheduleTableToolbarRefresh() {
+    if (tableToolbarRaf) return;
+    tableToolbarRaf = window.requestAnimationFrame(() => {
+      tableToolbarRaf = 0;
+      refreshTableToolbar();
+    });
+  }
+
+  function openTableOperationsMenu(anchor) {
+    const root = tableEditorRoot();
+    let context = root ? tableContextFromSelection() : null;
+    if (!context && root && tableToolbarContext?.cell?.isConnected && root.contains(tableToolbarContext.cell)) {
+      context = tableToolbarContext;
+    }
+    if (!context) {
+      showToast("请先将光标放在表格内", "info", 1800);
+      return;
+    }
+    tableToolbarContext = context;
+    const rect = anchor?.getBoundingClientRect?.();
+    const x = rect ? rect.left : window.innerWidth / 2;
+    const y = rect ? rect.bottom + 4 : 100;
+    showContextMenu(x, y, tableMenuItems(context.cell));
+  }
+
+  function placeTableCaret(element, atEnd) {
+    const root = tableEditorRoot();
+    if (!root || !element?.isConnected) return false;
+    root.focus({ preventScroll: true });
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    range.collapse(!atEnd);
+    range.insertNode(document.createElement("wbr"));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range.cloneRange());
+    return true;
+  }
+
+  function ensureTableSelection(cell) {
+    const root = tableEditorRoot();
+    const selection = window.getSelection();
+    if (!root || !selection) return;
+    const range = selection.rangeCount ? selection.getRangeAt(0) : null;
+    if (range && cell.contains(range.startContainer) && cell.contains(range.endContainer)) return;
+    root.focus({ preventScroll: true });
+    const plain = document.createRange();
+    plain.selectNodeContents(cell);
+    plain.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(plain);
+  }
+
+  function recordTableUndoBaseline() {
+    const vditor = editor?.vditor;
+    if (!vditor?.undo?.addToUndoStack) return;
+    vditor.undo.addToUndoStack(vditor);
+  }
+
+  function makeTableRow(cells) {
+    const row = document.createElement("tr");
+    for (const source of cells) {
+      const cell = document.createElement("td");
+      const align = source.getAttribute("align");
+      if (align) cell.setAttribute("align", align);
+      cell.textContent = " ";
+      row.appendChild(cell);
+    }
+    return row;
+  }
+
+  function promoteTableHeader(table, row) {
+    const thead = table.tHead || document.createElement("thead");
+    if (!table.tHead) table.insertBefore(thead, table.firstChild);
+    const oldHeader = thead.rows[0];
+    const headerRow = document.createElement("tr");
+    for (const [index, source] of Array.from(row.cells).entries()) {
+      const cell = document.createElement("th");
+      for (const attr of Array.from(source.attributes)) cell.setAttribute(attr.name, attr.value);
+      if (!cell.hasAttribute("align") && oldHeader?.cells[index]?.hasAttribute("align")) {
+        cell.setAttribute("align", oldHeader.cells[index].getAttribute("align"));
+      }
+      while (source.firstChild) cell.appendChild(source.firstChild);
+      headerRow.appendChild(cell);
+    }
+    row.remove();
+    thead.replaceChildren(headerRow);
+    for (const body of Array.from(table.tBodies)) {
+      if (!body.rows.length) body.remove();
+    }
+    return headerRow;
+  }
+
+  function replaceTableWithParagraph(table) {
+    const paragraph = document.createElement("p");
+    paragraph.setAttribute("data-block", "0");
+    paragraph.appendChild(document.createTextNode("\n"));
+    table.replaceWith(paragraph);
+    return paragraph;
+  }
+
+  function commitTableEdit(root) {
+    root.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: null }));
+    scheduleTableToolbarRefresh();
+  }
+
+  function runTableAction(action, cell) {
+    const root = tableEditorRoot();
+    if (!root) return false;
+    const context = tableContextFromCell(cell, root);
+    if (!context) return false;
+    const actions = new Set([
+      "insert-row-above", "insert-row-below", "insert-column-left", "insert-column-right",
+      "delete-row", "delete-column", "delete-table",
+    ]);
+    if (!actions.has(action)) return false;
+    const { table, row } = context;
+    const inHeader = row.parentElement?.tagName === "THEAD";
+    if (action === "insert-row-above" && inHeader) return false;
+    const column = Array.from(row.cells).indexOf(context.cell);
+    if (column < 0) return false;
+
+    ensureTableSelection(context.cell);
+    recordTableUndoBaseline();
+
+    let target = null;
+    let atEnd = true;
+    if (action === "insert-row-above") {
+      const newRow = makeTableRow(Array.from(row.cells));
+      row.before(newRow);
+      target = newRow.cells[column];
+      atEnd = false;
+    } else if (action === "insert-row-below") {
+      const newRow = makeTableRow(Array.from(row.cells));
+      if (inHeader) {
+        let body = table.tBodies[0];
+        if (!body) {
+          body = document.createElement("tbody");
+          table.appendChild(body);
+        }
+        body.insertBefore(newRow, body.firstElementChild || null);
+      } else {
+        row.after(newRow);
+      }
+      target = newRow.cells[column];
+      atEnd = false;
+    } else if (action === "insert-column-left" || action === "insert-column-right") {
+      const side = action === "insert-column-left" ? "before" : "after";
+      for (const currentRow of Array.from(table.rows)) {
+        const reference = currentRow.cells[column];
+        if (!reference) continue;
+        const newCell = document.createElement(reference.tagName === "TH" ? "th" : "td");
+        const align = reference.getAttribute("align");
+        if (align) newCell.setAttribute("align", align);
+        newCell.textContent = " ";
+        reference[side](newCell);
+        if (currentRow === row) target = newCell;
+      }
+      atEnd = false;
+    } else if (action === "delete-row") {
+      if (inHeader) {
+        const nextRow = table.rows[1];
+        if (!nextRow) {
+          target = replaceTableWithParagraph(table);
+          atEnd = false;
+        } else {
+          const headerRow = promoteTableHeader(table, nextRow);
+          target = headerRow.cells[Math.min(column, headerRow.cells.length - 1)];
+          atEnd = false;
+        }
+      } else {
+        const body = row.parentElement;
+        const nextRow = row.nextElementSibling;
+        const previousRow = row.previousElementSibling;
+        const targetRow = previousRow || nextRow || table.tHead?.rows[0] || null;
+        atEnd = !!previousRow;
+        row.remove();
+        if (body && body.tagName === "TBODY" && !body.rows.length) body.remove();
+        target = targetRow?.cells[Math.min(column, targetRow.cells.length - 1)] || null;
+      }
+    } else if (action === "delete-column") {
+      if (row.cells.length <= 1) {
+        target = replaceTableWithParagraph(table);
+        atEnd = false;
+      } else {
+        for (const currentRow of Array.from(table.rows)) currentRow.cells[column]?.remove();
+        target = row.cells[column - 1] || row.cells[column] || null;
+        atEnd = column > 0;
+      }
+    } else if (action === "delete-table") {
+      target = replaceTableWithParagraph(table);
+      atEnd = false;
+    }
+    if (!target || !target.isConnected) return false;
+    placeTableCaret(target, atEnd);
+    commitTableEdit(root);
+    return true;
+  }
+
+  function tableMenuItems(cell) {
+    const context = tableContextFromCell(cell);
+    if (!context) return [];
+    const inHeader = context.row.parentElement?.tagName === "THEAD";
+    const onlyRow = context.table.rows.length === 1;
+    const onlyColumn = context.row.cells.length === 1;
+    return [
+      {
+        label: "在上方插入行",
+        disabled: inHeader,
+        title: inHeader ? "表头行上方不能再插入行" : "",
+        action: () => runTableAction("insert-row-above", cell),
+      },
+      { label: "在下方插入行", action: () => runTableAction("insert-row-below", cell) },
+      { label: "在左侧插入列", action: () => runTableAction("insert-column-left", cell) },
+      { label: "在右侧插入列", action: () => runTableAction("insert-column-right", cell) },
+      { separator: true },
+      {
+        label: "删除整行",
+        title: onlyRow ? "将删除整个表格" : "",
+        action: () => runTableAction("delete-row", cell),
+      },
+      {
+        label: "删除整列",
+        title: onlyColumn ? "仅剩一列，将同时删除整个表格" : "",
+        action: () => runTableAction("delete-column", cell),
+      },
+      { label: "删除表格", danger: true, action: () => runTableAction("delete-table", cell) },
+    ];
   }
 
   /* ---------------------------------------------------------------- */
@@ -1356,6 +1650,8 @@ graph TD
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = item.label;
+      button.disabled = !!item.disabled;
+      if (item.title) button.title = item.title;
       if (item.danger) button.classList.add("danger");
       button.addEventListener("click", () => {
         hideContextMenu();
@@ -1406,6 +1702,15 @@ graph TD
       "code",
       "inline-code",
       "table",
+      {
+        name: "app-table",
+        tip: "表格操作（光标放在表格内时可用）",
+        icon: ICON.tableOps,
+        click: (event) => {
+          if (event) event.preventDefault();
+          openTableOperationsMenu(event?.currentTarget);
+        },
+      },
       "|",
       {
         name: "app-image",
@@ -1510,6 +1815,7 @@ graph TD
     els.editor.addEventListener("click", onEditorClick, true);
     els.editor.addEventListener("auxclick", onEditorClick, true);
     els.editor.addEventListener("contextmenu", onEditorContextMenu, true);
+    els.editor.addEventListener("focusin", scheduleTableToolbarRefresh);
   }
 
   async function afterEditorReady() {
@@ -1583,6 +1889,7 @@ graph TD
     state.savedContent = editor.getValue();
     setDirty(false);
     scheduleEditorSync(0);
+    scheduleTableToolbarRefresh();
   }
 
   async function createDocumentWithContent(content, { name = "未命名.md", skipConfirm = false } = {}) {
@@ -2916,6 +3223,7 @@ graph TD
       if (state.settings.focusMode) scheduleFocusDim();
       if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
       updateCursorStatus();
+      scheduleTableToolbarRefresh();
     }, 80);
   }
 
@@ -2998,6 +3306,14 @@ graph TD
           action: () => navigator.clipboard?.writeText(href).catch(() => {}),
         },
       ]);
+      return;
+    }
+    const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+    const tableCell = element?.closest?.("td, th");
+    const tableContext = tableCell ? tableContextFromCell(tableCell) : null;
+    if (tableContext) {
+      event.preventDefault();
+      showContextMenu(event.clientX, event.clientY, tableMenuItems(tableCell));
       return;
     }
     event.preventDefault();
@@ -3768,11 +4084,13 @@ graph TD
     document.addEventListener("selectionchange", () => {
       if (state.settings.focusMode) scheduleFocusDim();
       updateCursorStatus();
+      scheduleTableToolbarRefresh();
     });
     window.addEventListener("resize", () => {
       if (!editor) return;
       applyEditorWidth();
       if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
+      scheduleTableToolbarRefresh();
     });
     window.addEventListener("keyup", (event) => {
       if (event.key === "F8" || event.key === "F9" || event.key.startsWith("F")) return;

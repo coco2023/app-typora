@@ -1,7 +1,7 @@
 ---
 title: App Typora 文档
 status: active
-updated: 2026-12-20
+updated: 2026-12-24
 canonical: this file
 ---
 
@@ -11,6 +11,7 @@ canonical: this file
 - [v0.5.0 需求设计 · 多窗口管理与正文宽度调整](v0.5.0-requirements.md)
 
 - [自动更新与发布](updates.md)
+- [主编辑区表格操作](table-editing.md)：参考语雀表格编辑设计的 GFM 行、列、整表操作说明与约束。
 - [TXT 编辑模式](../README.md#txt-编辑模式)
 - [多工作区](../README.md#多工作区)
 - [文件支持范围](../README.md#文件支持范围)
