@@ -1,4 +1,4 @@
-# App Typora · v0.6.14
+# App Typora · v0.6.15
 
 一个免费、离线的 Windows 桌面 Markdown 编辑器，核心写作体验参考 Typora：**即时渲染、专注写作、文件树、大纲、主题和导出**。
 
