@@ -909,6 +909,84 @@ graph TD
     root.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertParagraph" }));
   }
 
+  function inlineCodeWrapper(node) {
+    const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+    return element?.closest?.('.vditor-ir__node[data-type="code"]') || null;
+  }
+
+  function visibleInlineCodeText(wrapper) {
+    const clone = wrapper.cloneNode(true);
+    clone.querySelectorAll(".vditor-ir__marker").forEach(marker => marker.remove());
+    return clone.textContent;
+  }
+
+  function visibleOffsetInWrapper(wrapper, node, offset) {
+    const code = wrapper.querySelector("code");
+    if (!code) return 0;
+    if (code === node || code.contains(node)) {
+      const before = document.createRange();
+      before.setStart(code, 0);
+      before.setEnd(node, offset);
+      return before.toString().length;
+    }
+    return node.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING
+      ? 0 : code.textContent.length;
+  }
+
+  function adjacentInlineCodeWrappers(cell, node, offset) {
+    const wrappers = [];
+    const isCode = candidate => candidate?.nodeType === Node.ELEMENT_NODE &&
+      candidate.matches('.vditor-ir__node[data-type="code"]');
+    if (node === cell) {
+      if (isCode(cell.childNodes[offset - 1])) wrappers.push(cell.childNodes[offset - 1]);
+      if (isCode(cell.childNodes[offset])) wrappers.push(cell.childNodes[offset]);
+    } else if (node.nodeType === Node.TEXT_NODE) {
+      if (offset === 0 && isCode(node.previousSibling)) wrappers.push(node.previousSibling);
+      if (offset === node.data.length && isCode(node.nextSibling)) wrappers.push(node.nextSibling);
+    }
+    return wrappers;
+  }
+
+  // Vditor IR stores inline code as <span data-type="code"><code>…</code></span>.
+  // Updating the cell with Markdown while the caret is still inside that span makes
+  // the next SpinVditorIRDOM turn the broken code span into a new table row.
+  // Promote the code at the paste boundary to its visible text first, so the normal
+  // Markdown-aware paste below inserts the text into this cell only.
+  function prepareTableCellMultilinePaste(cell, range) {
+    const startWrapper = inlineCodeWrapper(range.startContainer);
+    const endWrapper = inlineCodeWrapper(range.endContainer);
+    const collapsed = range.collapsed || range.toString() === "";
+    if (startWrapper && startWrapper === endWrapper) {
+      const text = visibleInlineCodeText(startWrapper);
+      const startOffset = visibleOffsetInWrapper(startWrapper, range.startContainer, range.startOffset);
+      const endOffset = visibleOffsetInWrapper(startWrapper, range.endContainer, range.endOffset);
+      const node = document.createTextNode(text);
+      startWrapper.replaceWith(node);
+      range.setStart(node, startOffset);
+      range.setEnd(node, collapsed ? startOffset : endOffset);
+      return true;
+    }
+    if (collapsed) {
+      const wrapper = startWrapper || endWrapper;
+      if (wrapper) {
+        const offset = startWrapper
+          ? visibleOffsetInWrapper(wrapper, range.startContainer, range.startOffset)
+          : visibleOffsetInWrapper(wrapper, range.endContainer, range.endOffset);
+        const node = document.createTextNode(visibleInlineCodeText(wrapper));
+        wrapper.replaceWith(node);
+        range.setStart(node, offset);
+        range.collapse(true);
+        return true;
+      }
+      const adjacent = adjacentInlineCodeWrappers(cell, range.startContainer, range.startOffset);
+      for (const codeWrapper of adjacent) {
+        codeWrapper.replaceWith(document.createTextNode(visibleInlineCodeText(codeWrapper)));
+      }
+      return adjacent.length > 0;
+    }
+    return false;
+  }
+
   function pasteTableLines(event) {
     if (state.readOnly || activeKind !== "markdown" || event.defaultPrevented) return;
     const root = getEditingRoot();
@@ -926,6 +1004,7 @@ graph TD
     // Block-level paste in IR splits a Markdown row. Insert inline breaks instead.
     event.preventDefault();
     event.stopPropagation();
+    prepareTableCellMultilinePaste(cell, range);
     editor.updateValue(escapeHtml(text).replace(/\r\n?|\n/g, "<br>"));
   }
 
