@@ -1108,6 +1108,38 @@ body.resizing, body.resizing * {
   background: var(--bg-hover);
 }
 
+/*
+ * Vditor keeps table cells on one line by default. That lets a long cell push
+ * the table past the editor width while the remaining columns collapse to the
+ * width of a single word. Wrap normally, break truly unbreakable runs, and
+ * keep a readable minimum for every column.
+ */
+#editor .vditor-reset table {
+  --table-cell-min-width: 5em;
+  word-break: normal !important;
+}
+
+#editor .vditor-reset table th,
+#editor .vditor-reset table td {
+  min-width: var(--table-cell-min-width, 5em);
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: anywhere !important;
+  vertical-align: top;
+}
+
+#editor.app-column-resize-hover .vditor-ir .vditor-reset table,
+#editor.app-column-resize-hover .vditor-ir .vditor-reset table th,
+#editor.app-column-resize-hover .vditor-ir .vditor-reset table td {
+  cursor: col-resize;
+}
+
+body.resizing-table-column,
+body.resizing-table-column * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
 #editor .vditor-preview {
   border-left: 1px solid var(--border);
 }

@@ -307,6 +307,9 @@ graph TD
   let opening = 0;
   let tableToolbarContext = null;
   let tableToolbarRaf = 0;
+  let tableLayoutRecords = [];
+  let tableLayoutMatches = [];
+  let tableColumnDrag = null;
 
   const editorModes = ["ir", "source", "split"];
   const isTxt = (file = state.currentFilePath) => formats.extension(file) === "txt";
@@ -868,6 +871,7 @@ graph TD
     updateCursorStatus();
     if (state.findOpen) scheduleFindRefresh();
     scheduleTableToolbarRefresh();
+    if (tableLayoutRecords.length || tableLayoutMatches.some(Boolean)) syncTableLayouts();
   }
 
   function markDirtyForProgrammaticEdit(graceMs = 600) {
@@ -1283,7 +1287,7 @@ graph TD
     const inHeader = context.row.parentElement?.tagName === "THEAD";
     const onlyRow = context.table.rows.length === 1;
     const onlyColumn = context.row.cells.length === 1;
-    return [
+    const items = [
       {
         label: "在上方插入行",
         disabled: inHeader,
@@ -1304,8 +1308,312 @@ graph TD
         title: onlyColumn ? "仅剩一列，将同时删除整个表格" : "",
         action: () => runTableAction("delete-column", cell),
       },
-      { label: "删除表格", danger: true, action: () => runTableAction("delete-table", cell) },
     ];
+    if (tableLayoutForTable(context.table)) {
+      items.push({ label: "重置列宽", action: () => resetTableColumnWidths(context.table) });
+    }
+    items.push({ label: "删除表格", danger: true, action: () => runTableAction("delete-table", cell) });
+    return items;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Table column widths                                              */
+  /* ---------------------------------------------------------------- */
+
+  const TABLE_LAYOUT_STORAGE_PREFIX = "appTypora.table-layouts:";
+  const TABLE_LAYOUT_STYLE_ID = "app-table-layout-styles";
+  const TABLE_COLUMN_HIT_WIDTH = 5;
+
+  function tableLayoutStorageKey(filePath = state.currentFilePath) {
+    if (!filePath) return "";
+    return TABLE_LAYOUT_STORAGE_PREFIX + normalizeCompare(filePath);
+  }
+
+  function readTableLayouts(filePath = state.currentFilePath) {
+    const key = tableLayoutStorageKey(filePath);
+    if (!key) return [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || "[]");
+      if (!Array.isArray(raw)) return [];
+      return raw.flatMap((record) => {
+        if (!record || typeof record.header !== "string" || !Array.isArray(record.columns)) return [];
+        const columns = record.columns.map(Number).filter((width) => Number.isFinite(width) && width > 0);
+        if (!columns.length || columns.length !== record.columns.length) return [];
+        const total = columns.reduce((sum, width) => sum + width, 0);
+        if (!(total > 0)) return [];
+        return [{ header: record.header, columns: columns.map((width) => (width / total) * 100) }];
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  function writeTableLayouts(filePath = state.currentFilePath, records = tableLayoutRecords) {
+    const key = tableLayoutStorageKey(filePath);
+    if (!key) return;
+    try {
+      if (records.length) localStorage.setItem(key, JSON.stringify(records));
+      else localStorage.removeItem(key);
+    } catch {
+      // Table widths are a local view preference; storage failures must not affect editing.
+    }
+  }
+
+  function moveTableLayoutStorage(fromPath, toPath) {
+    if (!fromPath || !toPath || isSamePath(fromPath, toPath)) return;
+    const fromKey = tableLayoutStorageKey(fromPath);
+    const toKey = tableLayoutStorageKey(toPath);
+    if (!fromKey || !toKey) return;
+    try {
+      const raw = localStorage.getItem(fromKey);
+      if (raw) {
+        localStorage.setItem(toKey, raw);
+        localStorage.removeItem(fromKey);
+      }
+    } catch {
+      // Ignore local view-preference storage failures.
+    }
+  }
+
+  function topLevelEditorTables(root = editor?.vditor?.ir?.element) {
+    if (!root) return [];
+    return Array.from(root.children).filter((node) => node.tagName === "TABLE");
+  }
+
+  function tableColumnCount(table) {
+    return table?.rows?.[0]?.cells?.length || 0;
+  }
+
+  function tableHeaderSignature(table) {
+    const cells = table?.tHead?.rows?.[0]?.cells || table?.rows?.[0]?.cells || [];
+    return Array.from(cells).map((cell) => (cell.textContent || "").replace(/\s+/g, " ").trim()).join("\u001f");
+  }
+
+  function matchTableLayoutRecords(tables, records) {
+    const matches = new Array(tables.length).fill(null);
+    const used = new Set();
+    tables.forEach((table, index) => {
+      const header = tableHeaderSignature(table);
+      const columnCount = tableColumnCount(table);
+      const recordIndex = records.findIndex((record, candidate) =>
+        !used.has(candidate) && record.header === header && record.columns.length === columnCount);
+      if (recordIndex >= 0) {
+        used.add(recordIndex);
+        matches[index] = records[recordIndex];
+      }
+    });
+    tables.forEach((table, index) => {
+      if (matches[index]) return;
+      const record = records[index];
+      if (!record || used.has(index) || record.columns.length !== tableColumnCount(table)) return;
+      used.add(index);
+      matches[index] = record;
+    });
+    return matches;
+  }
+
+  function renderTableLayoutCss() {
+    let style = document.getElementById(TABLE_LAYOUT_STYLE_ID);
+    if (!style) {
+      style = document.createElement("style");
+      style.id = TABLE_LAYOUT_STYLE_ID;
+      document.head.appendChild(style);
+    }
+    const rules = [];
+    tableLayoutMatches.forEach((record, index) => {
+      if (!record || !Array.isArray(record.columns) || !record.columns.length) return;
+      const tableNumber = index + 1;
+      const irTable = `#editor .vditor-ir .vditor-reset > table:nth-of-type(${tableNumber})`;
+      const previewTable = `#editor .vditor-preview .vditor-reset > table:nth-of-type(${tableNumber})`;
+      rules.push(`${irTable}, ${previewTable} { table-layout: fixed !important; display: block !important; width: 100% !important; }`);
+      record.columns.forEach((width, columnIndex) => {
+        if (!Number.isFinite(width) || width <= 0) return;
+        const columnNumber = columnIndex + 1;
+        rules.push(
+          `${irTable} th:nth-child(${columnNumber}), ${irTable} td:nth-child(${columnNumber}), ` +
+          `${previewTable} th:nth-child(${columnNumber}), ${previewTable} td:nth-child(${columnNumber}) ` +
+          `{ width: ${width.toFixed(3)}% !important; }`
+        );
+      });
+    });
+    const css = rules.join("\n");
+    if (style.textContent !== css) style.textContent = css;
+  }
+
+  function syncTableLayouts({ persist = false } = {}) {
+    if (!editor || activeKind !== "markdown" || isTxt()) {
+      if (!editor || activeKind !== "markdown") tableLayoutRecords = [];
+      tableLayoutMatches = [];
+      renderTableLayoutCss();
+      return [];
+    }
+    // Source/split views share the stored layout but do not own the editable
+    // IR table DOM, so only reconcile (and prune) while instant rendering is active.
+    if (editor.getCurrentMode() !== "ir") {
+      renderTableLayoutCss();
+      return tableLayoutMatches;
+    }
+    const root = editor.vditor?.ir?.element;
+    if (!root) {
+      tableLayoutMatches = [];
+      renderTableLayoutCss();
+      return [];
+    }
+    const tables = topLevelEditorTables(root);
+    if (!tables.length) {
+      // During very large document loads the table DOM can appear after this
+      // sync. Keep the stored records; they are inert until a table matches.
+      tableLayoutMatches = [];
+      renderTableLayoutCss();
+      return [];
+    }
+    const previousRecords = tableLayoutRecords;
+    const matches = matchTableLayoutRecords(tables, tableLayoutRecords);
+    tableLayoutMatches = matches;
+    tableLayoutRecords = matches.filter(Boolean);
+    renderTableLayoutCss();
+    const changed = tableLayoutRecords.length !== previousRecords.length ||
+      tableLayoutRecords.some((record, index) => record !== previousRecords[index]);
+    if (persist || changed) writeTableLayouts();
+    return matches;
+  }
+
+  function tableLayoutForTable(table) {
+    const index = topLevelEditorTables().indexOf(table);
+    return index >= 0 ? tableLayoutMatches[index] || null : null;
+  }
+
+  function resetTableColumnWidths(table) {
+    const index = topLevelEditorTables().indexOf(table);
+    if (index < 0) return false;
+    const record = tableLayoutMatches[index];
+    if (!record) return false;
+    tableLayoutRecords = tableLayoutRecords.filter((item) => item !== record);
+    tableLayoutMatches[index] = null;
+    renderTableLayoutCss();
+    writeTableLayouts();
+    showToast("已恢复自动列宽", "info", 1500);
+    return true;
+  }
+
+  function tableColumnPercentages(table) {
+    const firstRow = table?.rows?.[0];
+    if (!firstRow) return [];
+    const widths = Array.from(firstRow.cells).map((cell) => cell.getBoundingClientRect().width);
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    if (!(total > 0)) return [];
+    const percentages = widths.map((width) => (width / total) * 100);
+    percentages[percentages.length - 1] += 100 - percentages.reduce((sum, width) => sum + width, 0);
+    return percentages;
+  }
+
+  function tableColumnBoundaryFromEvent(event) {
+    const root = tableEditorRoot();
+    if (!root) return null;
+    const cell = event.target?.closest?.("td, th");
+    if (!cell || !root.contains(cell)) return null;
+    const table = cell.closest("table");
+    if (!table || table.parentElement !== root) return null;
+    const row = cell.parentElement;
+    const cells = row ? Array.from(row.cells) : [];
+    const column = cells.indexOf(cell);
+    if (column < 0 || cells.length < 2) return null;
+    const rect = cell.getBoundingClientRect();
+    let boundaryColumn = -1;
+    let nearest = TABLE_COLUMN_HIT_WIDTH + 1;
+    if (column > 0) {
+      const distance = Math.abs(event.clientX - rect.left);
+      if (distance <= TABLE_COLUMN_HIT_WIDTH && distance < nearest) {
+        nearest = distance;
+        boundaryColumn = column - 1;
+      }
+    }
+    if (column < cells.length - 1) {
+      const distance = Math.abs(event.clientX - rect.right);
+      if (distance <= TABLE_COLUMN_HIT_WIDTH && distance < nearest) {
+        boundaryColumn = column;
+      }
+    }
+    return boundaryColumn >= 0 ? { root, table, column: boundaryColumn } : null;
+  }
+
+  function setTableColumnHover(active) {
+    if (els.editor) els.editor.classList.toggle("app-column-resize-hover", !!active);
+  }
+
+  function onTableColumnPointerMove(event) {
+    if (tableColumnDrag) return;
+    setTableColumnHover(!!tableColumnBoundaryFromEvent(event));
+  }
+
+  function onTableColumnPointerDown(event) {
+    if (event.button !== 0 || event.pointerType === "touch" || tableColumnDrag) return;
+    const boundary = tableColumnBoundaryFromEvent(event);
+    if (!boundary) return;
+    const { table, column } = boundary;
+    const tableIndex = topLevelEditorTables(boundary.root).indexOf(table);
+    const columnCount = tableColumnCount(table);
+    const columns = tableColumnPercentages(table);
+    if (tableIndex < 0 || columns.length !== columnCount || column >= columnCount - 1) return;
+    const tableWidth = table.getBoundingClientRect().width || 1;
+    const firstCell = table.rows[0]?.cells?.[0];
+    const computedMin = firstCell ? parseFloat(getComputedStyle(firstCell).minWidth) : 0;
+    const minWidth = Number.isFinite(computedMin) && computedMin > 0 ? computedMin : 72;
+    const recordedLayout = tableLayoutMatches[tableIndex];
+    const record = recordedLayout?.columns?.length === columnCount ? recordedLayout : null;
+    event.preventDefault();
+    event.stopPropagation();
+    tableColumnDrag = {
+      pointerId: event.pointerId,
+      table,
+      tableIndex,
+      column,
+      startX: event.clientX,
+      tableWidth,
+      minPercent: Math.min(50, (minWidth / tableWidth) * 100),
+      startColumns: columns.slice(),
+      record,
+      moved: false,
+    };
+    document.body.classList.add("resizing-table-column");
+    window.addEventListener("pointermove", onTableColumnDragMove, true);
+    window.addEventListener("pointerup", onTableColumnDragEnd, true);
+    window.addEventListener("pointercancel", onTableColumnDragEnd, true);
+  }
+
+  function onTableColumnDragMove(event) {
+    const drag = tableColumnDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const delta = event.clientX - drag.startX;
+    if (!drag.moved && Math.abs(delta) < 2) return;
+    event.preventDefault();
+    if (!drag.record) {
+      drag.record = { header: tableHeaderSignature(drag.table), columns: drag.startColumns.slice() };
+      tableLayoutRecords.push(drag.record);
+    }
+    drag.moved = true;
+    const pairTotal = drag.startColumns[drag.column] + drag.startColumns[drag.column + 1];
+    const minimum = Math.min(drag.minPercent, pairTotal / 2);
+    const deltaPercent = (delta / drag.tableWidth) * 100;
+    const left = Math.min(pairTotal - minimum, Math.max(minimum, drag.startColumns[drag.column] + deltaPercent));
+    const columns = drag.startColumns.slice();
+    columns[drag.column] = left;
+    columns[drag.column + 1] = pairTotal - left;
+    drag.record.columns = columns;
+    tableLayoutMatches[drag.tableIndex] = drag.record;
+    renderTableLayoutCss();
+  }
+
+  function onTableColumnDragEnd(event) {
+    const drag = tableColumnDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    tableColumnDrag = null;
+    document.body.classList.remove("resizing-table-column");
+    window.removeEventListener("pointermove", onTableColumnDragMove, true);
+    window.removeEventListener("pointerup", onTableColumnDragEnd, true);
+    window.removeEventListener("pointercancel", onTableColumnDragEnd, true);
+    if (drag.moved) syncTableLayouts({ persist: true });
+    setTableColumnHover(false);
   }
 
   /* ---------------------------------------------------------------- */
@@ -1895,6 +2203,9 @@ graph TD
     els.editor.addEventListener("auxclick", onEditorClick, true);
     els.editor.addEventListener("contextmenu", onEditorContextMenu, true);
     els.editor.addEventListener("focusin", scheduleTableToolbarRefresh);
+    els.editor.addEventListener("pointermove", onTableColumnPointerMove, true);
+    els.editor.addEventListener("pointerdown", onTableColumnPointerDown, true);
+    els.editor.addEventListener("pointerleave", () => setTableColumnHover(false), true);
   }
 
   async function afterEditorReady() {
@@ -1969,6 +2280,7 @@ graph TD
     setDirty(false);
     scheduleEditorSync(0);
     scheduleTableToolbarRefresh();
+    syncTableLayouts();
   }
 
   async function createDocumentWithContent(content, { name = "未命名.md", skipConfirm = false } = {}) {
@@ -1979,6 +2291,9 @@ graph TD
     opening++;
     state.currentFilePath = null;
     state.readOnly = false;
+    tableLayoutRecords = [];
+    tableLayoutMatches = [];
+    renderTableLayoutCss();
     markActiveTreeFile();
     showDocument("markdown");
     state.untitledName = name;
@@ -2062,6 +2377,9 @@ graph TD
 
       const value = currentValue();
       state.currentFilePath = filePath;
+      if (formats.kind(filePath) === "markdown" && !isSamePath(previousPath, filePath)) {
+        writeTableLayouts(filePath, tableLayoutRecords);
+      }
       state.savedContent = markdown;
       if (!isSamePath(previousPath, filePath) && isTxt(filePath)) {
         displayTxt(value);
@@ -2127,6 +2445,9 @@ graph TD
       const lockReadOnly = !!formats.writable(result.path) && !result.editable;
       state.readOnly = lockReadOnly;
       state.currentFilePath = result.path;
+      tableLayoutRecords = kind === "markdown" ? readTableLayouts(result.path) : [];
+      tableLayoutMatches = [];
+      renderTableLayoutCss();
       state.savedContent = decoded.content;
       state.currentEol = decoded.eol;
       state.currentBom = decoded.bom;
@@ -2151,6 +2472,7 @@ graph TD
 
       applyReadOnlyMode();
       applyEditorWidth();
+      if (kind === "markdown") syncTableLayouts();
       refreshDocumentChrome();
       addRecentFile(result.path);
       const loadedMarkdown = currentValue();
@@ -2719,11 +3041,15 @@ graph TD
     try {
       const result = await api.renameEntry(targetPath, newName);
       const newPath = result.path;
+      const previousCurrentPath = state.currentFilePath;
       const affectsCurrent = state.currentFilePath && isPathInside(targetPath, state.currentFilePath);
 
       if (affectsCurrent) {
         const suffix = state.currentFilePath.slice(targetPath.length).replace(/^[\\/]+/, "");
         state.currentFilePath = suffix ? joinFsPath(newPath, suffix) : newPath;
+        if (!isSamePath(previousCurrentPath, state.currentFilePath)) {
+          moveTableLayoutStorage(previousCurrentPath, state.currentFilePath);
+        }
         if (isTxt()) localStorage.setItem(modeKey(state.currentFilePath), readUiMode());
         setBaseForCurrentDocument();
         addRecentFile(state.currentFilePath);
@@ -3303,6 +3629,7 @@ graph TD
       if (state.findOpen) recomputeFind({ keepCurrent: true, select: false });
       updateCursorStatus();
       scheduleTableToolbarRefresh();
+      syncTableLayouts();
     }, 80);
   }
 
