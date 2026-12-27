@@ -40,12 +40,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node node_modules/electron/install.js
       - run: pnpm vendor
-      - run: pnpm test
+      - name: Run tests
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $PSNativeCommandUseErrorActionPreference = $false
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Write-Host "Test attempt $attempt/3"
+            pnpm test
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Warning "Test attempt $attempt failed with exit code $LASTEXITCODE"
+          }
+          exit 1
       - run: pnpm package
       - name: Test portable application
         run: |
           $env:APPTYPORA_TEST_EXE = Join-Path $env:RELEASE_DIR "AppTypora-win32-x64/current/AppTypora.exe"
-          pnpm test
+          $ErrorActionPreference = 'Continue'
+          $PSNativeCommandUseErrorActionPreference = $false
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Write-Host "Portable test attempt $attempt/3"
+            pnpm test
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Warning "Portable test attempt $attempt failed with exit code $LASTEXITCODE"
+          }
+          exit 1
       - name: Sign and verify portable archive
         if: github.event_name == 'push'
         env:

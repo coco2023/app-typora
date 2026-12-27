@@ -100,6 +100,7 @@ try {
   assert.equal(await page.locator(".rd-tab").count(), 1, "project tree file click must not create a new tab");
   await page.locator(".rd-project-detail .rd-code-pre").click();
   await page.keyboard.press("Control+f");
+  await page.waitForFunction(() => document.querySelector("#find-scope")?.textContent === "右侧阅读区");
   await page.locator("#find-input").fill("public class App");
   await page.waitForFunction(() => document.querySelector("#find-count").textContent === "1/1");
   await clickTree(path.join(repo, "src/main/Other.java"));

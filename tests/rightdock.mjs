@@ -103,6 +103,7 @@ try {
   await page.keyboard.press("Control+f");
   const search = page.locator("#find-input");
   await search.waitFor({timeout:3000});
+  await page.waitForFunction(() => document.querySelector("#find-scope").textContent === "右侧阅读区");
   await search.fill("右侧参考文档");
   await page.waitForFunction(() => document.querySelector("#find-count").textContent === "1/1");
   assert.equal(await page.locator("#find-scope").innerText(), "右侧阅读区");
@@ -133,6 +134,7 @@ try {
   assert.equal(await activeTitle(), "Sample.java");
   await activePanel().locator(".rd-code-pre").click();
   await page.keyboard.press("Control+f");
+  await page.waitForFunction(() => document.querySelector("#find-scope").textContent === "右侧阅读区");
   await search.fill("public class Sample");
   await page.waitForFunction(() => CSS.highlights.get("rd-current")?.size === 1);
   await search.press("Escape");

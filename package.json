@@ -1,6 +1,6 @@
 {
   "name": "app-typora",
-  "version": "0.6.16",
+  "version": "0.6.17",
   "description": "Offline Markdown and text editor with PDF, Word and spreadsheet previews for Windows.",
   "private": true,
   "main": "src/main/main.js",

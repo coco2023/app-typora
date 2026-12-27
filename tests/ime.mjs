@@ -23,6 +23,11 @@ try {
   const markdown = () => page.evaluate(() => window.__appTest.getState().markdown);
   await first.waitFor();
   const cdp = await page.context().newCDPSession(page);
+  await root.evaluate((el) => {
+    window.__imeState = { active: false };
+    el.addEventListener("compositionstart", () => { window.__imeState.active = true; });
+    el.addEventListener("compositionend", () => { window.__imeState.active = false; });
+  });
 
   const compose = text => cdp.send("Input.imeSetComposition", {
     text, selectionStart: text.length, selectionEnd: text.length,
@@ -35,12 +40,17 @@ try {
     if (mode === "enter") await key.press("Enter");
     if (mode === "click") await root.click({position: {x:150, y:270}});
     for (const text of ["C", "Cu", "Cur", "Current"]) {
-      // Some process keys report isComposing=false before compositionend.
+      // Some process keys report isComposing=false before compositionend. Make
+      // sure Chromium has actually started the composition before simulating it.
       await page.waitForTimeout(90);
-      if (text === "Cur") await root.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", {
-        key:"Process", keyCode:229, code:"KeyR", bubbles:true, cancelable:true, isComposing:false,
-      })));
+      if (text === "Cur") {
+        await page.waitForFunction(() => window.__imeState?.active === true, null, { timeout: 3000 });
+        await root.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", {
+          key:"Process", keyCode:229, code:"KeyR", bubbles:true, cancelable:true, isComposing:false,
+        })));
+      }
       await compose(text);
+      await page.waitForFunction(() => window.__imeState?.active === true, null, { timeout: 3000 });
       if (text === "Cur") await page.waitForTimeout(950);
       const result = await root.evaluate(el => {
         const sel = getSelection();
