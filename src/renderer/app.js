@@ -1341,7 +1341,10 @@ graph TD
         if (!columns.length || columns.length !== record.columns.length) return [];
         const total = columns.reduce((sum, width) => sum + width, 0);
         if (!(total > 0)) return [];
-        return [{ header: record.header, columns: columns.map((width) => (width / total) * 100) }];
+        const normalized = { header: record.header, columns: columns.map((width) => (width / total) * 100) };
+        const width = Number(record.width);
+        if (Number.isFinite(width) && width > 0) normalized.width = width;
+        return [normalized];
       });
     } catch {
       return [];
@@ -1426,13 +1429,16 @@ graph TD
       const irTable = `#editor .vditor-ir .vditor-reset > table:nth-of-type(${tableNumber})`;
       const previewTable = `#editor .vditor-preview .vditor-reset > table:nth-of-type(${tableNumber})`;
       rules.push(`${irTable}, ${previewTable} { table-layout: fixed !important; display: block !important; width: 100% !important; }`);
+      const grownEm = Number.isFinite(record.width) && record.width > 0 ? record.width : 0;
       record.columns.forEach((width, columnIndex) => {
         if (!Number.isFinite(width) || width <= 0) return;
         const columnNumber = columnIndex + 1;
+        let declarations = `width: ${width.toFixed(3)}% !important;`;
+        if (grownEm > 0) declarations += ` min-width: ${((width / 100) * grownEm).toFixed(3)}em !important;`;
         rules.push(
           `${irTable} th:nth-child(${columnNumber}), ${irTable} td:nth-child(${columnNumber}), ` +
           `${previewTable} th:nth-child(${columnNumber}), ${previewTable} td:nth-child(${columnNumber}) ` +
-          `{ width: ${width.toFixed(3)}% !important; }`
+          `{ ${declarations} }`
         );
       });
     });
@@ -1496,15 +1502,10 @@ graph TD
     return true;
   }
 
-  function tableColumnPercentages(table) {
+  function tableColumnPxWidths(table) {
     const firstRow = table?.rows?.[0];
     if (!firstRow) return [];
-    const widths = Array.from(firstRow.cells).map((cell) => cell.getBoundingClientRect().width);
-    const total = widths.reduce((sum, width) => sum + width, 0);
-    if (!(total > 0)) return [];
-    const percentages = widths.map((width) => (width / total) * 100);
-    percentages[percentages.length - 1] += 100 - percentages.reduce((sum, width) => sum + width, 0);
-    return percentages;
+    return Array.from(firstRow.cells).map((cell) => cell.getBoundingClientRect().width);
   }
 
   function tableColumnBoundaryFromEvent(event) {
@@ -1553,12 +1554,14 @@ graph TD
     const { table, column } = boundary;
     const tableIndex = topLevelEditorTables(boundary.root).indexOf(table);
     const columnCount = tableColumnCount(table);
-    const columns = tableColumnPercentages(table);
-    if (tableIndex < 0 || columns.length !== columnCount || column >= columnCount - 1) return;
-    const tableWidth = table.getBoundingClientRect().width || 1;
+    if (tableIndex < 0 || column >= columnCount - 1) return;
+    const startPx = tableColumnPxWidths(table);
+    if (startPx.length !== columnCount) return;
     const firstCell = table.rows[0]?.cells?.[0];
-    const computedMin = firstCell ? parseFloat(getComputedStyle(firstCell).minWidth) : 0;
-    const minWidth = Number.isFinite(computedMin) && computedMin > 0 ? computedMin : 72;
+    const firstStyle = firstCell ? getComputedStyle(firstCell) : null;
+    const minEm = firstStyle ? (parseFloat(firstStyle.getPropertyValue("--table-cell-min-width")) || 5) : 5;
+    const fontSizePx = firstStyle ? (parseFloat(firstStyle.fontSize) || 16) : 16;
+    const minWidth = minEm * fontSizePx;
     const recordedLayout = tableLayoutMatches[tableIndex];
     const record = recordedLayout?.columns?.length === columnCount ? recordedLayout : null;
     event.preventDefault();
@@ -1569,10 +1572,12 @@ graph TD
       tableIndex,
       column,
       startX: event.clientX,
-      tableWidth,
-      minPercent: Math.min(50, (minWidth / tableWidth) * 100),
-      startColumns: columns.slice(),
+      fontSizePx,
+      minWidth,
+      startPx,
+      startTotalPx: startPx.reduce((sum, width) => sum + width, 0),
       record,
+      wasGrown: !!record?.width,
       moved: false,
     };
     document.body.classList.add("resizing-table-column");
@@ -1588,18 +1593,22 @@ graph TD
     if (!drag.moved && Math.abs(delta) < 2) return;
     event.preventDefault();
     if (!drag.record) {
-      drag.record = { header: tableHeaderSignature(drag.table), columns: drag.startColumns.slice() };
+      drag.record = { header: tableHeaderSignature(drag.table), columns: [] };
       tableLayoutRecords.push(drag.record);
     }
     drag.moved = true;
-    const pairTotal = drag.startColumns[drag.column] + drag.startColumns[drag.column + 1];
-    const minimum = Math.min(drag.minPercent, pairTotal / 2);
-    const deltaPercent = (delta / drag.tableWidth) * 100;
-    const left = Math.min(pairTotal - minimum, Math.max(minimum, drag.startColumns[drag.column] + deltaPercent));
-    const columns = drag.startColumns.slice();
-    columns[drag.column] = left;
-    columns[drag.column + 1] = pairTotal - left;
-    drag.record.columns = columns;
+    const column = drag.column;
+    const px = drag.startPx.slice();
+    let left = px[column] + delta;
+    let right = px[column + 1] - delta;
+    if (delta > 0 && right < drag.minWidth) right = drag.minWidth;
+    else if (delta < 0 && left < drag.minWidth) left = drag.minWidth;
+    px[column] = left;
+    px[column + 1] = right;
+    const totalPx = px.reduce((sum, width) => sum + width, 0);
+    drag.record.columns = px.map((width) => (width / totalPx) * 100);
+    if (drag.wasGrown || totalPx > drag.startTotalPx + 0.5) drag.record.width = totalPx / drag.fontSizePx;
+    else delete drag.record.width;
     tableLayoutMatches[drag.tableIndex] = drag.record;
     renderTableLayoutCss();
   }

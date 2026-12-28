@@ -103,7 +103,9 @@ try {
   const startY = box.y + box.height / 2;
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX - 120, startY, { steps: 8 });
+  // Drag far enough to shrink the long-text column across a line-wrap boundary
+  // so its row is guaranteed to grow taller regardless of font metrics.
+  await page.mouse.move(startX - 300, startY, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction((beforeWidth) => {
     const table = document.querySelector("#editor .vditor-ir .vditor-reset table");
