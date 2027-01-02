@@ -57,6 +57,10 @@ try {
   await key.press("Enter");
   await key.type("Body");
   assert.equal((await markdown()).trim(), "# 标题\n\n## Second\n\nBody");
+  const deferred = await root.evaluate(el => Array.from(el.children)
+    .filter(block => getComputedStyle(block).contentVisibility !== "visible")
+    .map(block => block.tagName));
+  assert.deepEqual(deferred, [], "IR headings and body must stay laid out during typing");
   await first.click();
   await key.press("Home");
   await key.type("New");

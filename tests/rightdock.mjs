@@ -95,10 +95,9 @@ try {
   assert.equal(await page.locator("#rightdock-start").isHidden(), true);
   assert.equal(await activeTitle(), "notes.md");
   assert.match(await activePanel().locator(".rd-markdown").innerText(), /右侧参考文档/);
-  await page.waitForFunction(() => {
-    const image = document.querySelector("#rightdock-panels .rd-panel:not([hidden]) .rd-markdown img");
-    return image && image.complete && image.naturalWidth > 0;
-  });
+  const embedded = activePanel().locator(".rd-markdown img.art");
+  await embedded.waitFor({state:"visible"});
+  await embedded.evaluate(img => img.decode());
   await activePanel().locator(".rd-markdown").hover();
   await page.keyboard.press("Control+f");
   const search = page.locator("#find-input");
@@ -126,7 +125,7 @@ try {
   assert.equal(await page.locator("#find-scope").innerText(), "右侧阅读区");
   assert.equal(await page.locator("#find-expand").isVisible(), false);
   await page.keyboard.press("Escape");
-  assert.match(await activePanel().locator(".rd-markdown img").getAttribute("src"), /^doc:\/\/local\//);
+  assert.match(await embedded.getAttribute("src"), /^doc:\/\/local\//);
 
   // Java code is highlighted and read-only, and reopening activates the same tab.
   await openRightFile(code);
@@ -149,11 +148,10 @@ try {
 
   // Image and unsupported files.
   await openRightFile(image);
-  await activePanel().locator(".rd-image-view img").waitFor();
-  await page.waitForFunction(() => {
-    const image = document.querySelector("#rightdock-panels .rd-panel:not([hidden]) .rd-image-view img");
-    return image && image.complete && image.naturalWidth > 0;
-  });
+  const standalone = activePanel().locator(".rd-image-view img.art");
+  await standalone.waitFor({state:"visible"});
+  await standalone.evaluate(img => img.decode());
+  assert.ok(await standalone.evaluate(img => img.naturalWidth > 0));
   await openRightFile(unknown);
   await activePanel().locator(".rd-message").waitFor();
   assert.match(await activePanel().locator(".rd-message").innerText(), /暂不支持/);

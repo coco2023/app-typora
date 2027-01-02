@@ -99,12 +99,76 @@ window.drawings = (() => {
     } finally { tmp.remove(); }
   }
 
-  function viewer(parent, full = false) {
+  // Rebuild just the selectable glyphs. Never mount source markup, links,
+  // event handlers or stylesheets from a diagram in the editor.
+  function textLayer(img) {
+    const xml = decodeURIComponent(img.src.slice(img.src.indexOf(",")+1));
+    const source = new DOMParser().parseFromString(xml,"image/svg+xml").documentElement;
+    const svg = tag => document.createElementNS("http://www.w3.org/2000/svg",tag);
+    const layer = svg("svg");
+    layer.classList.add("text-layer");
+    const attrs = ["transform","x","y","dx","dy","font-size","font-family","font-weight",
+      "font-style","text-anchor","dominant-baseline","textLength","lengthAdjust"];
+    function copy(node,parent) {
+      const tag=node.localName;
+      if (["defs","style","script","title","desc","clipPath","mask"].includes(tag)) return;
+      const label=tag==="foreignObject";
+      const text=tag==="text" || tag==="tspan";
+      if (!text && !label && !node.querySelector("text,foreignObject")) return;
+      const item=tag==="svg" && node===source ? layer : svg(text || label ? tag : "g");
+      if (item!==layer) parent.append(item);
+      for (const a of attrs) if (node.hasAttribute(a)) item.setAttribute(a,node.getAttribute(a));
+      for (const prop of ["font-size","font-family","font-weight","font-style","text-anchor"]) {
+        if (node.style?.getPropertyValue(prop)) item.style.setProperty(prop,node.style.getPropertyValue(prop));
+      }
+      if (label) {
+        for (const a of ["width","height"]) item.setAttribute(a,node.getAttribute(a)||"0");
+        const div=el(item,"div","label");
+        const content=node.cloneNode(true);
+        content.querySelectorAll("br").forEach(br=>br.replaceWith("\n"));
+        div.textContent=content.textContent;
+        return;
+      }
+      for (const child of node.childNodes) {
+        if (child.nodeType===1) copy(child,item);
+        else if (text && child.nodeType===3) item.append(child.data);
+      }
+    }
+    copy(source,null);
+    layer.setAttribute("viewBox",source.getAttribute("viewBox") || "0 0 "+img.naturalWidth+" "+img.naturalHeight);
+    if (source.hasAttribute("preserveAspectRatio")) layer.setAttribute("preserveAspectRatio",source.getAttribute("preserveAspectRatio"));
+    return layer;
+  }
+
+  function viewer(parent, full = false, diagram = false) {
     const pane = el(parent,"div","pane");
-    const img = el(pane,"img","art");
+    const viewport = el(pane,"div","viewport");
+    const stage = el(viewport,"div","stage");
+    const img = el(stage,"img","art");
     img.draggable = false;
     const bar = el(pane,"div","tools");
     const state = new DrawingView();
+    let layer, selecting=false;
+    img.isDiagram=diagram;
+    if (diagram) {
+      const hand=button(bar,"","拖动图片",()=>{
+        selecting=!selecting;
+        if (selecting && !layer) {
+          layer=textLayer(img);
+          stage.append(layer);
+        }
+        if (!selecting && layer?.contains(getSelection().anchorNode)) getSelection().removeAllRanges();
+        syncHand();
+      });
+      hand.className="hand";
+      hand.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V5a1.7 1.7 0 0 1 3.4 0v6-8a1.7 1.7 0 0 1 3.4 0v8-6a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v7a7 7 0 0 1-7 7h-1a8 8 0 0 1-6-3L2 12a1.9 1.9 0 0 1 3-2z"/></svg>';
+      function syncHand() {
+        hand.setAttribute("aria-pressed",String(!selecting));
+        hand.title=selecting?"点击恢复拖动图片":"点击选择并复制图中文字";
+        stage.classList.toggle("selecting",selecting);
+      }
+      syncHand();
+    }
     const scale = factor => resize(state.zoom * factor);
     button(bar,"−","缩小",()=>scale(1/1.2));
     const percent = el(bar,"span","percent","100%");
@@ -114,26 +178,61 @@ window.drawings = (() => {
     button(bar,"↺","重置",reset);
     if (!full) button(bar,"⛶","全窗口预览",()=>open(img));
     function paint() {
+      if (!pane.clientWidth || !pane.clientHeight || !img.naturalWidth) return;
       state.layout(pane.clientWidth,pane.clientHeight,img.naturalWidth,img.naturalHeight);
-      const {x,y,zoom}=state;
-      img.style.transform = "translate(-50%,-50%) translate("+x+"px,"+y+"px) scale("+zoom+")";
+      const {zoom}=state;
+      const w=img.naturalWidth*zoom,h=img.naturalHeight*zoom;
+      stage.style.width=w+"px";
+      stage.style.height=h+"px";
+      img.style.transform="scale("+zoom+")";
+      viewport.scrollLeft=(w-viewport.clientWidth)/2-state.x;
+      viewport.scrollTop=(h-viewport.clientHeight)/2-state.y;
+      bar.style.setProperty("--scroll-x",pane.clientWidth-viewport.clientWidth+"px");
+      bar.style.setProperty("--scroll-y",pane.clientHeight-viewport.clientHeight+"px");
       percent.textContent = Math.round(zoom*100)+"%";
     }
-    function reset() { state.reset(); paint(); }
-    function resize(...args) { state.resize(...args); paint(); }
+    function reset() {
+      state.reset();
+      if (!img.hasAttribute("src")) { layer?.remove(); layer=null; stage.style.width=stage.style.height="0px"; }
+      else paint();
+    }
+    function resize(value,cx=0,cy=0) {
+      state.x=(viewport.scrollWidth-viewport.clientWidth)/2-viewport.scrollLeft;
+      state.y=(viewport.scrollHeight-viewport.clientHeight)/2-viewport.scrollTop;
+      state.resize(value,cx,cy);
+      paint();
+    }
     pane.onwheel = e => {
-      if (!e.ctrlKey && !full) return;
+      if (e.target.closest(".warning")) return;
+      if (!e.ctrlKey) {
+        DrawingView.scrollArea(e,viewport);
+        if (full) e.preventDefault();
+        return;
+      }
       e.preventDefault(); e.stopPropagation();
-      const r = pane.getBoundingClientRect();
-      if (e.ctrlKey) resize(state.zoom*Math.exp(-e.deltaY*0.002),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
-      else { state.pan(0,-e.deltaY); paint(); }
+      const r = viewport.getBoundingClientRect();
+      resize(state.zoom*Math.exp(-e.deltaY*0.002),e.clientX-r.left-viewport.clientWidth/2,e.clientY-r.top-viewport.clientHeight/2);
     };
-    drag(img,(dx,dy)=>{ state.pan(dx,dy); paint(); });
+    drag(img,(dx,dy)=>viewport.scrollBy(-dx,-dy));
     img.ondblclick = () => full ? state.fit ? resize(1) : reset() : open(img);
-    const observer = new ResizeObserver(paint);
+    const observer = new ResizeObserver(()=>{
+      if (!state.fit && viewport.clientWidth && viewport.clientHeight) {
+        state.x=Math.max(0,viewport.scrollWidth-viewport.clientWidth)/2-viewport.scrollLeft;
+        state.y=Math.max(0,viewport.scrollHeight-viewport.clientHeight)/2-viewport.scrollTop;
+      }
+      paint();
+    });
     observer.observe(pane);
-    img.onload = reset;
-    return {pane,img,reset,dispose:()=>observer.disconnect()};
+    img.onload = ()=>{
+      layer?.remove();
+      layer=null;
+      if (selecting) {
+        layer=textLayer(img);
+        stage.append(layer);
+      }
+      reset();
+    };
+    return {pane,viewport,img,reset,dispose:()=>observer.disconnect()};
   }
 
   function open(original) {
@@ -146,20 +245,20 @@ window.drawings = (() => {
     dialog.style.cssText = "position:fixed;inset:0;margin:0;padding:0;border:none;width:100vw;height:100vh;max-width:none;max-height:none;background:#15171bec;color:white;overflow:hidden";
     const root = el(dialog,"div","").attachShadow({mode:"open"});
     root.adoptedStyleSheets = [style];
-    const view = viewer(root,true);
+    const view = viewer(root,true,original.isDiagram);
     view.pane.classList.add("full");
     view.img.src = original.src;
     button(root,"×","关闭",()=>dialog.close()).className="close";
     let down;
     view.pane.onpointerdown = e => {
-      down = e.target === view.pane && !e.button ? e : null;
+      down = e.target === view.viewport && e.offsetX<view.viewport.clientWidth && e.offsetY<view.viewport.clientHeight && !e.button ? e : null;
     };
     view.pane.onpointermove = e => {
-      if (down && down.pointerId===e.pointerId && !DrawingView.backdrop(down,e,view.pane)) down=null;
+      if (down && down.pointerId===e.pointerId && !DrawingView.backdrop(down,e,view.viewport)) down=null;
     };
     view.pane.onpointercancel = view.pane.onpointerleave = () => { down=null; };
     view.pane.onpointerup = e => {
-      if (DrawingView.backdrop(down,e,view.pane)) dialog.close();
+      if (DrawingView.backdrop(down,e,view.viewport)) dialog.close();
       down = null;
     };
     dialog.onclose = () => {
@@ -214,10 +313,11 @@ window.drawings = (() => {
     const input = el(edit,"textarea","source");
     input.spellcheck=false;
     input.wrap="off";
+    edit.onwheel=e=>DrawingView.scrollArea(e,input);
     input.placeholder="输入或粘贴绘图代码";
     input.setAttribute("aria-label","绘图源码");
     const split = el(body,"div","split");
-    const view = viewer(body);
+    const view = viewer(body,false,!original);
     view.img.onerror=()=>{ msg.textContent="无法显示图像"; warning.hidden=false; retry.hidden=!!original; };
     const warning = el(view.pane,"div","warning");
     const msg = el(warning,"span","");
@@ -267,6 +367,7 @@ window.drawings = (() => {
       const revision=++token;
       if (!raw.trim()) {
         view.img.removeAttribute("src");
+        view.reset();
         msg.textContent="等待绘图代码";
         retry.hidden=true; warning.hidden=false;
         return;

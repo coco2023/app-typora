@@ -68,3 +68,19 @@ assert.ok(!View.backdrop(event(image,0),event(bg,1),bg));
 assert.ok(!View.backdrop(event(bg,0),event(bg,30),bg));
 assert.ok(!View.backdrop(event(image,0),event(image,1),bg));
 console.log("PASS: fit, cursor zoom, limits, isolated views, drag bounds and backdrop clicks");
+
+const area = {scrollLeft:0, scrollTop:0};
+function wheel(options) {
+  let consumed=false;
+  View.scrollArea({deltaX:0,deltaY:20,preventDefault(){consumed=true},stopPropagation(){},...options},area);
+  return consumed;
+}
+assert.ok(wheel({}));
+assert.ok(wheel({shiftKey:true}));
+assert.deepEqual(area,{scrollLeft:20,scrollTop:20});
+assert.ok(wheel({deltaX:10,deltaY:0}));
+assert.equal(area.scrollLeft,30);
+assert.ok(!wheel({ctrlKey:true}));
+Object.defineProperty(area,"scrollTop",{get:()=>20,set:()=>{}});
+assert.ok(!wheel({}),"At the boundary, allow the outer document to scroll");
+console.log("PASS: vertical, horizontal, zoom and scroll boundary routing");

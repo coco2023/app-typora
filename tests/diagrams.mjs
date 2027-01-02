@@ -52,6 +52,15 @@ try {
   await page.keyboard.up("Control");
   await page.waitForTimeout(120);
   assert.equal(await first.locator(".percent").textContent(),"180%");
+  const hand=first.locator(".hand");
+  assert.equal(await hand.getAttribute("aria-pressed"),"true");
+  await hand.click();
+  assert.equal(await hand.getAttribute("aria-pressed"),"false");
+  const layer=first.locator(".text-layer");
+  assert.match(await layer.textContent(),/A/);
+  assert.equal(await layer.locator("script,style,a,image").count(),0);
+  await hand.click();
+  assert.equal(await first.locator(".percent").textContent(),"180%");
   const transform=await image.evaluate(i=>i.style.transform);
   await image.dblclick();
   const dialog=page.locator("dialog.draw-modal");
@@ -86,6 +95,8 @@ try {
   await page.click('[data-type="app-mermaid"]');
   const source=root.locator('.box[data-mode="分屏"] textarea');
   assert.ok(await source.evaluate(i=>i.getRootNode().activeElement===i));
+  await source.fill("graph TD\n%% " + "long text ".repeat(100) + "\nA-->B");
+  assert.ok(await source.evaluate(el=>el.scrollWidth>el.clientWidth));
   await source.fill("graph TD\nStart-->Finish");
   await page.waitForFunction(()=>window.__appTest.getState().markdown.includes("Start-->Finish"));
   assert.equal(await boxes.count(),4);

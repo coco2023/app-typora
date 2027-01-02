@@ -1035,24 +1035,9 @@ body.resizing, body.resizing * {
   color: var(--text-primary) !important;
 }
 
-/*
- * Scroll performance for long, table-heavy documents.
- *
- * Vditor IR mode renders the whole document into one contenteditable DOM with
- * no offscreen culling, so wide tables (each a `display:block; overflow:auto`
- * layer) get laid out and rasterized even when far offscreen. That is what
- * makes scrolling freeze for a moment and then paint content in.
- *
- * `content-visibility: auto` lets the browser skip layout/paint for blocks
- * that are not in (or near) the viewport and render them lazily as they scroll
- * into view. It changes no visual output and keeps horizontal table scrolling.
- * `contain-intrinsic-size` gives each block a placeholder height so the
- * scrollbar stays stable before a block has been measured.
- *
- * If inline editing ever misbehaves on a block, narrow the selector to
- * `#editor .vditor-ir .vditor-reset > table` (tables only).
- */
-#editor .vditor-ir .vditor-reset > * {
+/* Keep lazy layout on large tables only. IR rewrites headings and paragraphs
+   on each keystroke and needs their caret positions immediately. */
+#editor .vditor-ir .vditor-reset > table {
   content-visibility: auto;
   contain-intrinsic-size: auto 200px;
 }

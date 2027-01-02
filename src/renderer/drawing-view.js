@@ -20,6 +20,20 @@ class DrawingView {
     this.y = cy + (this.y-cy)*z/this.zoom;
     this.zoom = z;
   }
+  static scrollArea(event,area) {
+    if (event.ctrlKey || event.defaultPrevented) return;
+    const unit=event.deltaMode===1 ? 20 : event.deltaMode===2 ? area.clientHeight : 1;
+    const horizontal=event.shiftKey || Math.abs(event.deltaX)>Math.abs(event.deltaY);
+    const delta=(horizontal ? event.deltaX || event.deltaY : event.deltaY)*unit;
+    const axis=horizontal ? "scrollLeft" : "scrollTop";
+    const before=area[axis];
+    area[axis]+=delta;
+    if (area[axis]!==before) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   static backdrop(start,end,background) {
     return !!start && start.target===background && end.target===background &&
       start.pointerId===end.pointerId && Math.hypot(end.clientX-start.clientX,end.clientY-start.clientY)<4;
