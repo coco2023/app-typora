@@ -460,6 +460,7 @@
           ...PREVIEW_MARKDOWN_CONFIG,
           linkBase: pathToDocUrl(dirName(tab.path)),
         },
+        plantuml: { renderer: window.drawings.localPlant },
         render: { media: { enable: false } },
         anchor: 0,
       });
@@ -1117,6 +1118,9 @@
       }
       return clone;
     }
+
+    window.addEventListener("draw-open", suspendWebViews);
+    window.addEventListener("draw-closed", resumeWebViews);
 
     function suspendWebViews() {
       webSuspendCount++;

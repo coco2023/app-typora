@@ -1,6 +1,6 @@
 {
   "name": "app-typora",
-  "version": "0.6.18",
+  "version": "0.7.1",
   "description": "Offline Markdown and text editor with PDF, Word and spreadsheet previews for Windows.",
   "private": true,
   "main": "src/main/main.js",
@@ -13,6 +13,8 @@
     "start": "electron .",
     "vendor": "node scripts/copy-vendor.mjs",
     "package": "node scripts/package.mjs",
+    "deploy": "scripts\\deploy.cmd",
+    "test:diagrams": "node tests/diagram-engines.cjs && node tests/diagram-parsers.cjs && node tests/diagrams.mjs",
     "test": "node tests/smoke.mjs && node tests/headings.mjs && node tests/ime.mjs && node tests/editor-modes.mjs && node tests/undo-race.mjs && node tests/table-paste.mjs && node tests/table-paste-inline.mjs && node tests/table-edit.mjs && node tests/table-width.mjs && node tests/table-grow.mjs && node tests/formats.mjs && node tests/workspaces.mjs && node tests/txt-modes.mjs && node tests/multiwindow.mjs && node tests/rightdock.mjs && node tests/rightdock-links.mjs && node tests/rightdock-project.mjs && node tests/rightdock-web.mjs && node tests/updates.mjs"
   },
   "devDependencies": {

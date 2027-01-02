@@ -15,6 +15,7 @@ window.addEventListener("keydown", (event) => {
 }, true);
 
 const api = {
+  plantuml: source => ipcRenderer.invoke("diagram:plantuml", source),
   updateCommand: command => ipcRenderer.invoke("update:command", command),
   onUpdateProgress: callback => ipcRenderer.on("update:bytes", (_event, bytes) => callback(bytes)),
   getInitialState: () => ipcRenderer.invoke("app:get-initial-state"),

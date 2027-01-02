@@ -1002,6 +1002,11 @@ async function readPreviewFile(filePath) {
 /* ------------------------------------------------------------------ */
 
 function registerIpc() {
+  ipcMain.handle("diagram:plantuml", (event, source) => {
+    if (!event.senderFrame?.url.startsWith("app://local/")) throw Error("Invalid renderer");
+    const root = app.isPackaged ? process.resourcesPath : path.join(APP_ROOT, "vendor");
+    return require("./plantuml").enqueue(source, path.join(root, "plantuml", "plantuml.jar"));
+  });
   ipcMain.handle("app:get-initial-state", (event) => {
     const info = windowInfo.get(event.sender.id) || {};
     const result = {

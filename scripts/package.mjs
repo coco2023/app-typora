@@ -85,6 +85,7 @@ const appPaths = await packager({
     OriginalFilename: `${appName}.exe`,
   },
   ignore: [
+    /^\/vendor\/plantuml($|\/)/,
     /^\/\.github($|\/)/,
     /^\/release($|\/)/,
     /^\/tests($|\/)/,
@@ -105,6 +106,7 @@ if (!appPaths || !appPaths.length) {
 const portable = appPaths[0];
 const appPath = path.join(portable, "current");
 fs.mkdirSync(appPath);
+fs.cpSync(path.join(root, "vendor/plantuml"), path.join(portable, "resources/plantuml"), { recursive: true });
 for (const file of fs.readdirSync(portable)) {
   if (file !== "current") fs.renameSync(path.join(portable,file),path.join(appPath,file));
 }

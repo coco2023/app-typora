@@ -404,6 +404,7 @@ graph TD
     } else {
       editor.enable();
     }
+    window.drawings.syncLock();
     scheduleTableToolbarRefresh();
   }
 
@@ -2128,7 +2129,7 @@ graph TD
       },
       {
         name: "app-mermaid",
-        tip: "插入 Mermaid 图表",
+        tip: "插入文本绘图",
         icon: ICON.mermaid,
         click: (event) => {
           if (event) event.preventDefault();
@@ -2152,6 +2153,7 @@ graph TD
         height: "100%",
         width: "100%",
         cdn: VENDOR_CDN,
+        plantuml: { renderer: window.drawings.localPlant },
         mode: "ir",
         theme: spec.editorTheme,
         icon: "ant",
@@ -2186,9 +2188,10 @@ graph TD
           render: { media: { enable: false } },
         },
         link: { isOpen: false },
-        image: { isPreview: true },
+        image: { isPreview: false },
         after: () => {
           editorReady = true;
+          window.drawings.connect(editor, () => state.readOnly, () => markDirtyForProgrammaticEdit(600));
           afterEditorReady().catch((error) => {
             console.error(error);
             showToast("初始化编辑器时出错：" + (error?.message || error), "error", 5000);
@@ -3616,6 +3619,7 @@ graph TD
 
     if (mode === "ir") {
       if (current !== "ir") triggerHiddenMode("ir");
+      window.drawings.reset();
     } else if (current !== "sv") {
       editor.vditor.options.preview.mode = desiredPreviewMode;
       triggerHiddenMode("sv");
@@ -3660,6 +3664,7 @@ graph TD
 
   function insertMermaidBlock() {
     if (!editor) return;
+    if (readUiMode() === "ir") return window.drawings.create();
     editor.insertMD("\n\n```mermaid\ngraph TD\n  A[开始] --> B[结束]\n```\n\n");
     afterProgrammaticInsert();
   }
@@ -3968,6 +3973,7 @@ graph TD
           inlineDigit: true,
         },
         markdown: { ...MARKDOWN_CONFIG },
+        plantuml: { renderer: window.drawings.localPlant },
         render: { media: { enable: false } },
         anchor: 0,
       });
