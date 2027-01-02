@@ -332,7 +332,7 @@ window.drawings = (() => {
     function autoHeight() {
       const {naturalWidth:w,naturalHeight:h}=view.img;
       const auto = w ? Math.max(64,Math.min(innerHeight*.7,h*Math.min(1,body.clientWidth/w))) : 160;
-      const errorHeight=warning.hidden ? 0 : 48 + Math.min(200,warning.scrollHeight);
+      const errorHeight=warning.hidden ? 0 : Math.min(200,warning.scrollHeight);
       body.style.height=(height || (mode==="即时"?Math.max(auto,errorHeight):mode==="源码"?360:420))+"px";
     }
     const observer = new ResizeObserver(autoHeight);

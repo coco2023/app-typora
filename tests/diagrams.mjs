@@ -33,7 +33,21 @@ try {
   assert.equal(await root.locator('.box[data-mode="即时"]').count(),3);
   const before=await markdown();
   await page.click("#btn-rightdock");
+  await first.scrollIntoViewIfNeeded();
+  await page.mouse.move(1,1);
+  const geometry=()=>first.evaluate(box=>{
+    const top=box.getBoundingClientRect().top;
+    const rect=selector=>box.querySelector(selector).getBoundingClientRect();
+    return [rect(".head").bottom-top,rect(".viewport").top-top,rect(".viewport").height,
+      rect(".art").top-top,rect(".art").height];
+  });
+  const resting=await geometry();
+  assert.ok(await first.locator(".head").isHidden());
   await first.hover();
+  assert.ok(await first.locator(".head").isVisible());
+  const hovered=await geometry();
+  assert.ok(hovered[0]<=hovered[1],"header must end above the scrollable preview");
+  assert.deepEqual(hovered,resting,"hover must preserve the preview and image geometry");
   await first.getByRole("button",{name:"分屏"}).click();
   assert.equal(await boxes.nth(1).getAttribute("data-mode"),"即时");
   await first.getByRole("button",{name:"即时"}).click();

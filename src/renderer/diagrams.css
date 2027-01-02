@@ -22,7 +22,7 @@ button:hover,select:hover,button[aria-pressed=true] { background:#548ee52b; }
 .edit { flex:0 0 50%; }
 .split { width:5px; background:var(--line); cursor:col-resize; }
 .split:hover,.grip:hover { background:#699de9; }
-[data-mode=即时] .head { position:absolute; top:0; left:0; right:0; z-index:3; }
+/* Keep the header in flow even when hidden, so hover never covers the viewport. */
 [data-mode=即时] :is(.edit,.split),[data-mode=源码] :is(.pane,.split) { display:none; }
 [data-mode=源码] .edit { flex:1!important; }
 [data-mode=即时]:not(:hover,.active,:focus-within) .head,
@@ -46,7 +46,7 @@ button:hover,select:hover,button[aria-pressed=true] { background:#548ee52b; }
 .full .tools { left:50%; right:auto; transform:translateX(-50%); bottom:24px; }
 .close { bottom:auto; top:16px; right:16px; font-size:24px; }
 
-[data-mode=即时] .warning { top:44px; max-height:calc(100% - 44px); }
+[data-mode=即时] .warning { max-height:100%; }
 .viewport { position:absolute; inset:0; display:flex; overflow:auto; }
 .stage { flex:none; position:relative; margin:auto; overflow:clip; }
 .full .viewport { overscroll-behavior:contain; }
